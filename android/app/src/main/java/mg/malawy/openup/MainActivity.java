@@ -46,6 +46,7 @@ public class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQUEST = 501;
     private static final int NOTIFICATION_PERMISSION_REQUEST = 502;
     private static final int MICROPHONE_PERMISSION_REQUEST = 503;
+    private static final int STARTUP_MIC_PERMISSION_REQUEST = 504;
     private PermissionRequest pendingWebPermissionRequest;
 
     private WebView webView;
@@ -480,6 +481,7 @@ public class MainActivity extends Activity {
         }
 
         requestNotificationPermission();
+        requestMicrophonePermission();
         handleNotificationIntent(getIntent());
         if (hasValidatedInternet()) checkForUpdate();
     }
@@ -516,6 +518,15 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFICATION_PERMISSION_REQUEST);
+        }
+    }
+
+    // Demande le micro dès le lancement : ainsi, au moment d'enregistrer une
+    // note vocale, la permission est déjà accordée et la requête WebView ne peut
+    // plus expirer pendant l'affichage du dialogue système.
+    private void requestMicrophonePermission() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.RECORD_AUDIO}, STARTUP_MIC_PERMISSION_REQUEST);
         }
     }
 
