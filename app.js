@@ -127,6 +127,7 @@ function ranking(){
 }
 function avatar(p){const letter=esc((p.name||p.pseudo||'?').slice(0,1).toUpperCase());return p.photo?`<img src="${esc(p.photo)}" alt="Photo ${esc(p.name||p.pseudo)}" onerror="this.remove();this.parentElement.textContent='${letter}'">`:letter}
 window.MOU_OPEN_PUBLIC_PLAYER=pseudo=>showPublicPlayer(pseudo);
+window.MOU_PLAYER_BY_NAME=pseudo=>state.players.find(x=>String(x.pseudo||'').toLowerCase()===String(pseudo||'').toLowerCase())||null;
 function showPublicPlayer(pseudo){
  const p=state.players.find(x=>String(x.pseudo||'').toLowerCase()===String(pseudo||'').toLowerCase());
  if(!p)return;

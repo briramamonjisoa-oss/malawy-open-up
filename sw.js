@@ -1,4 +1,4 @@
-const CACHE = 'malawy-v145';
+const CACHE = 'malawy-v146';
 
 const ASSETS = [
   '/',
@@ -25,6 +25,7 @@ const ASSETS = [
   '/stories-presence-ui.js?v=11',
   '/navbar-v2.js?v=meniscus-5',
   '/sensi-ui.js?v=sensi-2',
+  '/player-profile-ui.js?v=pp-1',
   '/manifest.webmanifest',
   '/icon.svg',
   '/assets/freefire-ranks-hd.webp'
@@ -74,7 +75,7 @@ self.addEventListener('fetch', event => {
     })());
     return;
   }
-  if (['/','/index.html','/app.js','/access-forms.js','/admin-access.js','/navigation-fix.js','/back-navigation.js','/access-switch.js','/tournaments-ui.js','/connection-refresh.js','/style.css','/update-gate.js','/app-version.json','/community-feed.js','/stories-presence-ui.js','/navbar-v2.js','/messages-ui.js','/friends-ui.js','/profile-hub.js','/guild-management.js','/flow-messenger.js','/sensi-ui.js'].includes(path)) {
+  if (['/','/index.html','/app.js','/access-forms.js','/admin-access.js','/navigation-fix.js','/back-navigation.js','/access-switch.js','/tournaments-ui.js','/connection-refresh.js','/style.css','/update-gate.js','/app-version.json','/community-feed.js','/stories-presence-ui.js','/navbar-v2.js','/messages-ui.js','/friends-ui.js','/profile-hub.js','/guild-management.js','/flow-messenger.js','/sensi-ui.js','/player-profile-ui.js'].includes(path)) {
     const cachedResponse=caches.match(event.request,{ignoreSearch:true});
     const networkResponse=fetch(event.request).then(response=>{
       if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(event.request,copy));}
