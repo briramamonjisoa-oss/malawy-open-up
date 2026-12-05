@@ -1,4 +1,4 @@
-const CACHE = 'malawy-v142';
+const CACHE = 'malawy-v143';
 
 const ASSETS = [
   '/',
@@ -25,7 +25,7 @@ const ASSETS = [
   '/community-feed.js?v=interactions-overlay-v6',
   '/stories-presence-ui.js?v=11',
   '/navbar-v2.js?v=meniscus-5',
-  '/sensi-ui.js?v=sensi-1',
+  '/sensi-ui.js?v=sensi-2',
   '/manifest.webmanifest',
   '/icon.svg',
   '/assets/freefire-ranks-hd.webp'

@@ -344,15 +344,15 @@ overlay.addEventListener('click',e=>{if(e.target.closest('[data-close]'))closeSe
 /* ---------------- lanceur sur l'accueil ---------------- */
 function installLauncher(){
  if($('mouSensiLaunch'))return true;
- const home=document.getElementById('home');if(!home)return false;
+ const profile=document.getElementById('profile');if(!profile)return false;
  const btn=document.createElement('button');btn.type='button';btn.id='mouSensiLaunch';btn.className='mou-sensi-launch';
  btn.innerHTML=`<span class="mou-sensi-launch-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><line x1="12" y1="1" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="1" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="23" y2="12"/></svg></span>`
   +`<span class="mou-sensi-launch-txt"><b>Trouve ton <span>SENSI</span></b><small>Réglages Free Fire adaptés à ton téléphone</small></span>`
   +`<svg class="mou-sensi-launch-arrow" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>`;
  btn.addEventListener('click',openSensi);
- const heading=home.querySelector('.mou-home-heading');
- if(heading&&heading.parentNode===home)heading.insertAdjacentElement('afterend',btn);
- else home.insertBefore(btn,home.firstChild);
+ const heading=profile.querySelector('h2');
+ if(heading&&heading.parentNode===profile)heading.insertAdjacentElement('afterend',btn);
+ else profile.insertBefore(btn,profile.firstChild);
  return true;
 }
 if(!installLauncher()){
