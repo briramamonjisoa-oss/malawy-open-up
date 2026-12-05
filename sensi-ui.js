@@ -1,0 +1,364 @@
+(function(){
+'use strict';
+if(window.__MOU_SENSI__)return;window.__MOU_SENSI__=true;
+
+/* ---------------- données ---------------- */
+const TIERS={1:{name:'Entrée de gamme',color:'#8fb4cf'},2:{name:'Milieu de gamme',color:'#7de0c3'},3:{name:'Haut de gamme',color:'#e3c87d'},4:{name:'Flagship',color:'#f3a9c8'}};
+const BASE={
+  1:{general:175,redDot:168,scope2x:150,scope4x:128,sniper:92,freeLook:175,dpi:400},
+  2:{general:185,redDot:178,scope2x:162,scope4x:140,sniper:100,freeLook:185,dpi:450},
+  3:{general:192,redDot:186,scope2x:172,scope4x:150,sniper:110,freeLook:192,dpi:500},
+  4:{general:200,redDot:196,scope2x:184,scope4x:160,sniper:120,freeLook:200,dpi:560}};
+const LABELS={general:'Général',redDot:'Viseur (point rouge)',scope2x:'Lunette 2x',scope4x:'Lunette 4x',sniper:'Lunette sniper / AWM',freeLook:'Regard libre'};
+const ICONS={
+  general:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>',
+  redDot:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/>',
+  scope2x:'<circle cx="11" cy="11" r="7"/><line x1="16" y1="16" x2="21" y2="21"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/>',
+  scope4x:'<circle cx="11" cy="11" r="7"/><line x1="16" y1="16" x2="21" y2="21"/><path d="M11 7v8M7 11h8"/>',
+  sniper:'<path d="M3 12h4M17 12h4M12 3v4M12 17v4"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
+  freeLook:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>'};
+const SIM_DEVICES=[
+  {brand:'Infinix',model:'Hot 30',ram:4,cores:8,tier:1},
+  {brand:'Tecno',model:'Spark 10',ram:4,cores:8,tier:1},
+  {brand:'itel',model:'A70',ram:3,cores:4,tier:1},
+  {brand:'Samsung',model:'Galaxy A14',ram:4,cores:8,tier:2},
+  {brand:'Xiaomi',model:'Redmi Note 12',ram:6,cores:8,tier:2},
+  {brand:'Realme',model:'11 Pro',ram:8,cores:8,tier:3},
+  {brand:'Poco',model:'X6 Pro',ram:8,cores:8,tier:3},
+  {brand:'Samsung',model:'Galaxy S23',ram:8,cores:8,tier:4},
+  {brand:'Apple',model:'iPhone 14 Pro',ram:6,cores:6,tier:4},
+  {brand:'Xiaomi',model:'14 Ultra',ram:12,cores:8,tier:4}];
+
+/* ---------------- détection appareil ---------------- */
+const BRAND_MAP={samsung:'Samsung',galaxy:'Samsung',xiaomi:'Xiaomi',redmi:'Xiaomi',poco:'Xiaomi',infinix:'Infinix',tecno:'Tecno',itel:'itel',oppo:'Oppo',vivo:'Vivo',realme:'Realme',google:'Google',pixel:'Google',huawei:'Huawei',honor:'Honor',oneplus:'OnePlus',apple:'Apple',iphone:'Apple'};
+function prettyBrand(m){if(!m)return 'Appareil';const k=String(m).toLowerCase();for(const key in BRAND_MAP)if(k.includes(key))return BRAND_MAP[key];return m.charAt(0).toUpperCase()+m.slice(1);}
+function tierFromSpecs(ram,cores){if(ram){if(ram<=2)return 1;if(ram<=4)return 2;if(ram<=6)return 3;return 4;}if(cores){if(cores<=4)return 1;if(cores<=6)return 2;if(cores<=8)return 3;return 4;}return 2;}
+function hash(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return Math.abs(h);}
+function clamp(v,lo,hi){return Math.max(lo,Math.min(hi,v));}
+function measureHz(){return new Promise(res=>{let frames=0,start=null;function step(t){if(start===null)start=t;frames++;if(t-start>=480)res(Math.round(frames/((t-start)/1000)));else requestAnimationFrame(step);}requestAnimationFrame(step);});}
+
+async function detectReal(){
+  const hz=await measureHz();
+  const w=Math.round(screen.width*(window.devicePixelRatio||1)),h=Math.round(screen.height*(window.devicePixelRatio||1));
+  const scr=w+'×'+h;
+  /* pont natif Android (modèle + RAM exacts) */
+  try{
+    if(window.MalawyAndroid&&typeof window.MalawyAndroid.getDeviceInfo==='function'){
+      const info=JSON.parse(window.MalawyAndroid.getDeviceInfo()||'{}');
+      if(info&&(info.model||info.manufacturer)){
+        const brand=prettyBrand(info.manufacturer||info.model);
+        const ram=Number(info.ram)||navigator.deviceMemory||null;
+        const cores=Number(info.cores)||navigator.hardwareConcurrency||null;
+        return {brand,model:info.model||('Modèle '+brand),ram,cores,hz,screen:scr,tier:tierFromSpecs(ram,cores),source:'native'};
+      }
+    }
+  }catch(e){}
+  /* navigateur */
+  const ua=navigator.userAgent;let model='';
+  const uaData=navigator.userAgentData;
+  if(uaData&&uaData.getHighEntropyValues){try{const hi=await uaData.getHighEntropyValues(['model']);if(hi.model)model=hi.model;}catch(e){}}
+  if(!model){const mm=ua.match(/;\s*([^;)]+?)\s+Build\//);if(mm)model=mm[1].trim();}
+  const isPC=/windows nt|macintosh|linux x86/i.test(ua)&&!/android|mobile/i.test(ua);
+  const ram=navigator.deviceMemory||null,cores=navigator.hardwareConcurrency||null;
+  let brand=prettyBrand(model||ua);
+  if(isPC){brand='Ordinateur';model='Ouvre sur mobile';}
+  else if(!model||model==='K'){model=brand!=='Appareil'?'Modèle '+brand:'Téléphone';}
+  return {brand,model,ram,cores,hz,screen:scr,tier:isPC?3:tierFromSpecs(ram,cores),source:'web'};
+}
+function generate(dev){const base=BASE[dev.tier],seed=hash(dev.brand+dev.model);const s={};let i=0;for(const k of Object.keys(LABELS)){const jitter=((seed>>(i*2))%7)-3;s[k]=clamp(base[k]+jitter,0,200);i++;}s.dpi=clamp(base.dpi+((seed>>9)%3)*20,350,640);return s;}
+
+/* ---------------- styles ---------------- */
+const style=document.createElement('style');style.id='mouSensiStyle';style.textContent=`
+.mou-sensi-launch{display:flex;align-items:center;gap:14px;width:100%;margin:14px 0 4px;padding:16px;cursor:pointer;
+ border-radius:20px;border:1px solid rgba(227,200,125,.3);text-align:left;position:relative;overflow:hidden;
+ background:linear-gradient(135deg,rgba(28,25,19,.9),rgba(10,9,12,.92));color:#f4efe4;
+ box-shadow:0 14px 40px rgba(0,0,0,.5)}
+.mou-sensi-launch::after{content:"";position:absolute;top:0;left:-130%;width:55%;height:100%;
+ background:linear-gradient(100deg,transparent,rgba(227,200,125,.22),transparent);transform:skewX(-18deg);animation:mouSensiSheen 5s ease-in-out infinite}
+@keyframes mouSensiSheen{0%,62%{left:-130%}82%,100%{left:170%}}
+.mou-sensi-launch-ic{width:50px;height:50px;flex:none;border-radius:15px;display:grid;place-items:center;
+ background:radial-gradient(circle at 32% 24%,rgba(227,200,125,.3),rgba(10,10,12,.6));border:1px solid rgba(227,200,125,.3)}
+.mou-sensi-launch-ic svg{width:26px;height:26px;stroke:#e3c87d;fill:none;stroke-width:1.6}
+.mou-sensi-launch-txt{flex:1;min-width:0}
+.mou-sensi-launch-txt b{display:block;font-size:16px;font-weight:800;letter-spacing:.02em}
+.mou-sensi-launch-txt b span{background:linear-gradient(120deg,#fbeec4,#e3c87d 50%,#b89548);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mou-sensi-launch-txt small{display:block;font-size:11.5px;color:#9c958a;margin-top:3px;line-height:1.4}
+.mou-sensi-launch-arrow{flex:none;width:22px;height:22px;stroke:#e3c87d;fill:none;stroke-width:2}
+
+.mou-sensi-overlay{position:fixed;inset:0;z-index:120500;overflow:hidden;color:#f4efe4;
+ font-family:Inter,-apple-system,Segoe UI,Arial,sans-serif;opacity:0;transition:opacity .34s}
+.mou-sensi-overlay[hidden]{display:none!important}
+.mou-sensi-overlay.show{opacity:1}
+.mou-sensi-overlay .sky{position:absolute;inset:0;z-index:0;background:
+ radial-gradient(1200px 520px at 78% -12%,rgba(227,200,125,.17),transparent 55%),
+ radial-gradient(1000px 640px at 10% 112%,rgba(227,200,125,.09),transparent 55%),
+ linear-gradient(180deg,#08070c,#030304 55%)}
+.mou-sensi-overlay .orb{position:absolute;border-radius:50%;filter:blur(60px);opacity:.5;z-index:0}
+.mou-sensi-overlay .orb.a{width:280px;height:280px;top:-60px;right:-40px;background:radial-gradient(circle,rgba(227,200,125,.4),transparent 70%);animation:mouOrb1 18s ease-in-out infinite}
+.mou-sensi-overlay .orb.b{width:220px;height:220px;bottom:40px;left:-60px;background:radial-gradient(circle,rgba(125,224,195,.18),transparent 70%);animation:mouOrb2 22s ease-in-out infinite}
+@keyframes mouOrb1{0%,100%{transform:translate(0,0)}50%{transform:translate(-26px,30px)}}
+@keyframes mouOrb2{0%,100%{transform:translate(0,0)}50%{transform:translate(30px,-24px)}}
+.mou-sensi-overlay .stars,.mou-sensi-overlay .stars2{position:absolute;inset:-50%;z-index:0;background-repeat:repeat}
+.mou-sensi-overlay .stars{background-image:
+ radial-gradient(1.5px 1.5px at 20% 30%,rgba(255,255,255,.95),transparent),
+ radial-gradient(1.3px 1.3px at 70% 60%,rgba(255,255,255,.75),transparent),
+ radial-gradient(1px 1px at 40% 80%,rgba(255,255,255,.6),transparent),
+ radial-gradient(1.7px 1.7px at 85% 20%,rgba(227,200,125,.95),transparent),
+ radial-gradient(1.4px 1.4px at 10% 70%,rgba(227,200,125,.8),transparent),
+ radial-gradient(1.2px 1.2px at 92% 85%,rgba(255,255,255,.7),transparent);
+ background-size:380px 380px;animation:mouDrift 140s linear infinite;opacity:.95}
+.mou-sensi-overlay .stars2{background-image:
+ radial-gradient(1px 1px at 30% 20%,rgba(255,255,255,.55),transparent),
+ radial-gradient(1.6px 1.6px at 80% 70%,rgba(227,200,125,.85),transparent),
+ radial-gradient(1.3px 1.3px at 15% 90%,rgba(255,255,255,.65),transparent);
+ background-size:560px 560px;animation:mouDrift 220s linear infinite,mouTwinkle 5s ease-in-out infinite;opacity:.7}
+@keyframes mouDrift{to{transform:translate(-380px,-380px)}}
+@keyframes mouTwinkle{0%,100%{opacity:.3}50%{opacity:.8}}
+.mou-sensi-overlay .shoot{position:absolute;z-index:0;width:120px;height:1.5px;border-radius:999px;
+ background:linear-gradient(90deg,transparent,rgba(255,255,255,.9),rgba(227,200,125,.9));filter:drop-shadow(0 0 6px rgba(227,200,125,.7));opacity:0}
+.mou-sensi-overlay .shoot.s1{top:14%;left:-140px;animation:mouShoot 8s ease-in 2s infinite}
+.mou-sensi-overlay .shoot.s2{top:48%;left:-140px;animation:mouShoot 11s ease-in 6s infinite}
+@keyframes mouShoot{0%{transform:translate(0,0) rotate(18deg);opacity:0}6%{opacity:1}22%{opacity:1}32%{transform:translate(120vw,42vh) rotate(18deg);opacity:0}100%{opacity:0}}
+
+.mou-sensi-scroll{position:relative;z-index:2;height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.mou-sensi-wrap{max-width:560px;margin:0 auto;padding:18px 16px calc(40px + env(safe-area-inset-bottom))}
+.mou-sensi-x{position:sticky;top:10px;margin-left:auto;display:flex;align-items:center;justify-content:center;
+ width:40px;height:40px;border-radius:50%;z-index:5;cursor:pointer;color:#f4efe4;font-size:24px;line-height:1;
+ background:rgba(22,20,17,.6);backdrop-filter:blur(10px);border:1px solid rgba(227,200,125,.28)}
+.mou-sensi-head{text-align:center;margin-top:6px}
+.mou-sensi-kicker{display:inline-flex;align-items:center;gap:7px;font-size:10px;letter-spacing:.3em;color:#e3c87d;font-weight:800}
+.mou-sensi-kicker svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8}
+.mou-sensi-title{font-size:32px;font-weight:900;letter-spacing:.02em;margin-top:10px;line-height:1}
+.mou-sensi-title .g{background:linear-gradient(120deg,#fbeec4,#e3c87d 50%,#b89548);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mou-sensi-lead{color:#9c958a;font-size:13px;margin-top:11px;line-height:1.6;max-width:400px;margin-inline:auto}
+
+.mou-sensi-card{position:relative;margin-top:20px;padding:20px;border-radius:24px;background:rgba(20,18,15,.42);
+ backdrop-filter:blur(24px) saturate(125%);-webkit-backdrop-filter:blur(24px) saturate(125%);
+ border:1px solid rgba(227,200,125,.22);box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 24px 64px rgba(0,0,0,.62)}
+.mou-sensi-card::before{content:"";position:absolute;inset:0;border-radius:24px;padding:1px;pointer-events:none;
+ background:linear-gradient(140deg,rgba(227,200,125,.55),transparent 38%,transparent 72%,rgba(227,200,125,.24));
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.mou-sensi-ck{display:flex;align-items:center;gap:9px;font-size:10px;letter-spacing:.22em;color:#e3c87d;font-weight:800;margin-bottom:16px}
+.mou-sensi-ck svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7}
+.mou-sensi-ck .live{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:9px;letter-spacing:.12em;color:#7de0c3}
+.mou-sensi-ck .live .dot{width:6px;height:6px;border-radius:50%;background:#7de0c3;box-shadow:0 0 8px #7de0c3;animation:mouPulse 1.6s ease-in-out infinite}
+@keyframes mouPulse{0%,100%{opacity:1}50%{opacity:.3}}
+.mou-sensi-dev{display:flex;align-items:center;gap:16px}
+.mou-sensi-dev-ic{width:62px;height:62px;flex:none;border-radius:19px;display:grid;place-items:center;position:relative;
+ background:radial-gradient(circle at 32% 24%,rgba(227,200,125,.22),rgba(10,10,12,.65));border:1px solid rgba(227,200,125,.22);box-shadow:0 10px 26px rgba(0,0,0,.55)}
+.mou-sensi-dev-ic svg{width:30px;height:30px;stroke:#e3c87d;fill:none;stroke-width:1.5;z-index:1}
+.mou-sensi-dev-ic::after{content:"";position:absolute;inset:-1px;border-radius:19px;border:1px solid rgba(227,200,125,.5);animation:mouRing 2.4s ease-out infinite;opacity:0}
+@keyframes mouRing{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.35);opacity:0}}
+.mou-sensi-dev-meta{min-width:0;flex:1}
+.mou-sensi-dev-brand{font-size:10.5px;letter-spacing:.22em;color:#9c958a;text-transform:uppercase}
+.mou-sensi-dev-model{font-size:21px;font-weight:800;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mou-sensi-badge{display:inline-flex;align-items:center;gap:7px;margin-top:9px;font-size:11px;font-weight:700;letter-spacing:.04em;padding:5px 12px;border-radius:999px;border:1px solid rgba(227,200,125,.22);color:#e3c87d;background:rgba(227,200,125,.14)}
+.mou-sensi-badge .dot{width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.mou-sensi-badge b{color:#f4efe4;font-weight:800}
+.mou-sensi-specs{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-top:18px}
+.mou-sensi-chip{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:14px;background:rgba(8,8,10,.5);border:1px solid rgba(227,200,125,.14)}
+.mou-sensi-chip .ci{width:30px;height:30px;flex:none;border-radius:9px;display:grid;place-items:center;background:rgba(227,200,125,.14)}
+.mou-sensi-chip .ci svg{width:16px;height:16px;stroke:#e3c87d;fill:none;stroke-width:1.7}
+.mou-sensi-chip .ck{font-size:9px;letter-spacing:.14em;color:#9c958a;text-transform:uppercase}
+.mou-sensi-chip .cv{font-size:14px;font-weight:800;margin-top:1px}
+.mou-sensi-card.scanning .mou-sensi-dev-meta,.mou-sensi-card.scanning .mou-sensi-specs{opacity:.25}
+.mou-sensi-dev-meta,.mou-sensi-specs{transition:opacity .4s}
+.mou-sensi-scanline{position:absolute;inset:0;border-radius:24px;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .4s}
+.mou-sensi-card.scanning .mou-sensi-scanline{opacity:1}
+.mou-sensi-scanline::after{content:"";position:absolute;left:0;right:0;height:120px;top:-120px;background:linear-gradient(180deg,transparent,rgba(227,200,125,.18),transparent);animation:mouScan 1.2s ease-in-out infinite}
+@keyframes mouScan{0%{top:-120px}100%{top:100%}}
+.mou-sensi-simbar{display:flex;align-items:center;gap:10px;margin-top:18px;padding:11px 14px;border-radius:14px;background:rgba(8,8,10,.4);border:1px dashed rgba(227,200,125,.2)}
+.mou-sensi-simbar .si{width:16px;height:16px;flex:none;stroke:#c7a85c;fill:none;stroke-width:1.6}
+.mou-sensi-simbar .st{font-size:10.5px;color:#8a8478;flex:1;line-height:1.4}
+.mou-sensi-simbar .sel{position:relative;flex:none}
+.mou-sensi-simbar select{appearance:none;-webkit-appearance:none;background:rgba(227,200,125,.1);color:#e3c87d;border:1px solid rgba(227,200,125,.22);border-radius:10px;padding:8px 28px 8px 11px;font-size:11px;font-weight:700;font-family:inherit;max-width:150px}
+.mou-sensi-simbar .chev{position:absolute;right:9px;top:50%;transform:translateY(-50%);width:13px;height:13px;stroke:#e3c87d;fill:none;stroke-width:2;pointer-events:none}
+.mou-sensi-cta{width:100%;margin-top:20px;height:58px;border:none;border-radius:18px;cursor:pointer;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:11px;font-size:15px;font-weight:900;letter-spacing:.07em;color:#1a1409;background:linear-gradient(120deg,#fbeec4,#e3c87d 52%,#c7a85c);box-shadow:0 14px 40px rgba(227,200,125,.34),0 1px 0 rgba(255,255,255,.4) inset;transition:transform .14s}
+.mou-sensi-cta::after{content:"";position:absolute;top:0;left:-120%;width:60%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-18deg);animation:mouSensiSheen 4.5s ease-in-out infinite}
+.mou-sensi-cta:active{transform:translateY(2px)}
+.mou-sensi-cta svg{width:20px;height:20px;stroke:#1a1409;fill:none;stroke-width:2}
+.mou-sensi-cta.loading .lbl,.mou-sensi-cta.loading svg.ic{display:none}
+.mou-sensi-cta .load{display:none}.mou-sensi-cta.loading .load{display:flex}
+.mou-sensi-cta .load svg{width:22px;height:22px;animation:mouSp 1s linear infinite}
+@keyframes mouSp{to{transform:rotate(360deg)}}
+
+.mou-sensi-backdrop{position:fixed;inset:0;z-index:120600;background:rgba(3,3,4,.58);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);opacity:0;pointer-events:none;transition:opacity .35s}
+.mou-sensi-backdrop[hidden]{display:none!important}
+.mou-sensi-backdrop.show{opacity:1;pointer-events:auto}
+.mou-sensi-sheet{position:fixed;left:0;right:0;bottom:0;z-index:120700;max-width:560px;margin:0 auto;color:#f4efe4;
+ font-family:Inter,-apple-system,Segoe UI,Arial,sans-serif;
+ background:linear-gradient(180deg,rgba(28,25,19,.95),rgba(10,9,12,.98));
+ backdrop-filter:blur(28px) saturate(130%);-webkit-backdrop-filter:blur(28px) saturate(130%);
+ border:1px solid rgba(227,200,125,.22);border-bottom:none;border-radius:30px 30px 0 0;
+ box-shadow:0 -26px 80px rgba(0,0,0,.72);padding:8px 20px calc(22px + env(safe-area-inset-bottom));
+ transform:translateY(112%);transition:transform .46s cubic-bezier(.18,.92,.2,1);max-height:90vh;display:flex;flex-direction:column}
+.mou-sensi-sheet[hidden]{display:none!important}
+.mou-sensi-sheet.show{transform:translateY(0)}
+.mou-sensi-sheet::before{content:"";position:absolute;inset:0;border-radius:30px 30px 0 0;padding:1px;pointer-events:none;background:linear-gradient(140deg,rgba(227,200,125,.55),transparent 42%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.mou-sensi-handle{width:46px;height:5px;border-radius:999px;background:rgba(227,200,125,.45);margin:8px auto 16px;flex:none}
+.mou-sensi-sheet-scroll{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.mou-sensi-rhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:6px}
+.mou-sensi-skicker{font-size:10px;letter-spacing:.18em;color:#e3c87d;font-weight:800;margin-bottom:4px}
+.mou-sensi-rtitle{font-size:14px;font-weight:800;letter-spacing:.03em}
+.mou-sensi-tag{font-size:9.5px;font-weight:800;letter-spacing:.14em;padding:5px 11px;border-radius:999px;color:#17120b;white-space:nowrap}
+.mou-sensi-dpi{display:flex;align-items:center;gap:13px;margin:16px 0 6px;padding:14px 16px;border-radius:16px;border:1px solid rgba(227,200,125,.22);background:linear-gradient(120deg,rgba(227,200,125,.14),transparent)}
+.mou-sensi-dpi .ic{width:38px;height:38px;flex:none;border-radius:11px;display:grid;place-items:center;background:rgba(227,200,125,.12);border:1px solid rgba(227,200,125,.22)}
+.mou-sensi-dpi .ic svg{width:20px;height:20px;stroke:#e3c87d;fill:none;stroke-width:1.6}
+.mou-sensi-dpi .k{font-size:10px;letter-spacing:.16em;color:#9c958a}
+.mou-sensi-dpi .v{font-size:24px;font-weight:900;color:#e3c87d;line-height:1.1;margin-top:2px}
+.mou-sensi-row{margin-top:15px}
+.mou-sensi-row-top{display:flex;align-items:center;gap:9px;margin-bottom:7px}
+.mou-sensi-row-ic{width:17px;height:17px;flex:none;stroke:#e3c87d;fill:none;stroke-width:1.6}
+.mou-sensi-row-name{font-size:13px;font-weight:600;flex:1}
+.mou-sensi-row-val{font-size:15px;font-weight:900;color:#e3c87d}
+.mou-sensi-bar{height:10px;border-radius:999px;background:rgba(255,255,255,.05);overflow:hidden;border:1px solid rgba(255,255,255,.05)}
+.mou-sensi-bar > i{display:block;height:100%;border-radius:999px;width:0;background:linear-gradient(90deg,#c7a85c,#e3c87d);box-shadow:0 0 14px rgba(227,200,125,.5);transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.mou-sensi-actions{display:flex;gap:11px;margin-top:20px}
+.mou-sensi-actions button{flex:1;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;font-weight:800;letter-spacing:.03em;background:rgba(227,200,125,.08);color:#e3c87d;border:1px solid rgba(227,200,125,.22);cursor:pointer}
+.mou-sensi-actions button:active{transform:translateY(1px)}
+.mou-sensi-actions button svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8}
+.mou-sensi-close{width:100%;height:48px;margin-top:16px;border-radius:14px;border:1px solid rgba(227,200,125,.22);background:transparent;color:#9c958a;font-size:13px;font-weight:700;letter-spacing:.06em;cursor:pointer}
+.mou-sensi-toast{position:fixed;left:50%;bottom:32px;transform:translateX(-50%) translateY(20px);opacity:0;z-index:120800;display:flex;align-items:center;gap:8px;background:rgba(22,20,17,.9);backdrop-filter:blur(10px);border:1px solid rgba(227,200,125,.22);color:#f4efe4;padding:12px 18px;border-radius:14px;font-size:13px;transition:.3s;pointer-events:none}
+.mou-sensi-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.mou-sensi-toast svg{width:16px;height:16px;stroke:#e3c87d;fill:none;stroke-width:2}
+@media(prefers-reduced-motion:reduce){.mou-sensi-overlay .stars,.mou-sensi-overlay .stars2,.mou-sensi-overlay .shoot,.mou-sensi-launch::after,.mou-sensi-cta::after{animation:none}}
+`;document.head.appendChild(style);
+
+/* ---------------- DOM overlay ---------------- */
+const overlay=document.createElement('section');
+overlay.id='mouSensiOverlay';overlay.className='mou-sensi-overlay';overlay.hidden=true;
+overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','Trouve ton sensi');
+overlay.innerHTML=`
+<div class="sky"></div><div class="orb a"></div><div class="orb b"></div>
+<div class="stars"></div><div class="stars2"></div><div class="shoot s1"></div><div class="shoot s2"></div>
+<div class="mou-sensi-scroll"><div class="mou-sensi-wrap">
+ <button class="mou-sensi-x" data-close aria-label="Fermer">×</button>
+ <div class="mou-sensi-head">
+  <span class="mou-sensi-kicker"><svg viewBox="0 0 24 24"><path d="M12 2l2.4 6.9H21l-5.3 4 2 6.9-5.7-4.2L6.3 19.8l2-6.9L3 8.9h6.6z"/></svg>MALAWY OPEN UP · FREE FIRE</span>
+  <h1 class="mou-sensi-title">TON <span class="g">SENSI</span></h1>
+  <p class="mou-sensi-lead">On scanne ton téléphone en vrai, puis on génère des réglages de sensibilité taillés pour ton appareil.</p>
+ </div>
+ <div class="mou-sensi-card scanning" id="mouSensiDeviceCard">
+  <div class="mou-sensi-scanline"></div>
+  <div class="mou-sensi-ck"><svg viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg>APPAREIL DÉTECTÉ<span class="live"><span class="dot"></span>EN DIRECT</span></div>
+  <div class="mou-sensi-dev">
+   <div class="mou-sensi-dev-ic"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><line x1="10" y1="18.5" x2="14" y2="18.5"/></svg></div>
+   <div class="mou-sensi-dev-meta">
+    <div class="mou-sensi-dev-brand" id="mouSensiBrand">Scan en cours…</div>
+    <div class="mou-sensi-dev-model" id="mouSensiModel">———</div>
+    <span class="mou-sensi-badge" id="mouSensiTierBadge"><span class="dot"></span>Perf : <b id="mouSensiTierName">…</b></span>
+   </div>
+  </div>
+  <div class="mou-sensi-specs">
+   <div class="mou-sensi-chip"><span class="ci"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="8" width="16" height="8" rx="2"/><path d="M8 8V6M12 8V6M16 8V6M8 18v-2M12 18v-2M16 18v-2"/></svg></span><div><div class="ck">Mémoire</div><div class="cv" id="mouSensiRam">—</div></div></div>
+   <div class="mou-sensi-chip"><span class="ci"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 7V4M14 7V4M10 20v-3M14 20v-3M7 10H4M7 14H4M20 10h-3M20 14h-3"/></svg></span><div><div class="ck">Processeur</div><div class="cv" id="mouSensiCpu">—</div></div></div>
+   <div class="mou-sensi-chip"><span class="ci"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="3" width="16" height="18" rx="2"/><line x1="4" y1="17" x2="20" y2="17"/></svg></span><div><div class="ck">Écran</div><div class="cv" id="mouSensiScr">—</div></div></div>
+   <div class="mou-sensi-chip"><span class="ci"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v3M18.3 5.7l-2.1 2.1M21 12h-3M18.3 18.3l-2.1-2.1M12 21v-3M5.7 18.3l2.1-2.1M3 12h3M5.7 5.7l2.1 2.1"/></svg></span><div><div class="ck">Rafraîchissement</div><div class="cv" id="mouSensiHz">—</div></div></div>
+  </div>
+  <div class="mou-sensi-simbar">
+   <svg class="si" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><circle cx="12" cy="8" r=".6" fill="currentColor"/></svg>
+   <span class="st">Tu peux aussi simuler un autre modèle</span>
+   <span class="sel"><select id="mouSensiSim"><option value="auto">Mon appareil</option></select><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span>
+  </div>
+  <button class="mou-sensi-cta" id="mouSensiCta">
+   <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><line x1="12" y1="1" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="1" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="23" y2="12"/></svg>
+   <span class="lbl">TROUVER MON SENSI</span>
+   <span class="load"><svg viewBox="0 0 24 24" stroke="#1a1409" fill="none" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.2-8.5" stroke-linecap="round"/></svg></span>
+  </button>
+ </div>
+</div></div>`;
+document.body.appendChild(overlay);
+
+const backdrop=document.createElement('div');backdrop.className='mou-sensi-backdrop';backdrop.id='mouSensiBackdrop';backdrop.hidden=true;document.body.appendChild(backdrop);
+const sheet=document.createElement('div');sheet.className='mou-sensi-sheet';sheet.id='mouSensiSheet';sheet.hidden=true;
+sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');sheet.setAttribute('aria-label','Ton sensi recommandé');
+sheet.innerHTML=`
+<div class="mou-sensi-handle"></div>
+<div class="mou-sensi-sheet-scroll">
+ <div class="mou-sensi-rhead"><div><div class="mou-sensi-skicker">TON SENSI · <span id="mouSensiSheetDev">—</span></div><div class="mou-sensi-rtitle">Réglages recommandés</div></div><span class="mou-sensi-tag" id="mouSensiTag">—</span></div>
+ <div class="mou-sensi-dpi"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="3"/></svg></span><div><div class="k">DPI CONSEILLÉ</div><div class="v" id="mouSensiDpi">—</div></div></div>
+ <div id="mouSensiRows"></div>
+ <div class="mou-sensi-actions"><button id="mouSensiCopy"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>Copier</button><button id="mouSensiRegen"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v4h-4"/></svg>Régénérer</button></div>
+ <button class="mou-sensi-close" data-close id="mouSensiSheetClose">FERMER</button>
+</div>`;
+document.body.appendChild(sheet);
+const toast=document.createElement('div');toast.className='mou-sensi-toast';toast.innerHTML='<svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg><span></span>';document.body.appendChild(toast);
+
+const $=id=>document.getElementById(id);
+let detected=null,current=null;
+
+const sim=$('mouSensiSim');
+SIM_DEVICES.forEach((d,i)=>{const o=document.createElement('option');o.value=i;o.textContent=d.brand+' '+d.model;sim.appendChild(o);});
+
+function render(dev){
+ $('mouSensiBrand').textContent=dev.brand;$('mouSensiModel').textContent=dev.model;
+ const t=TIERS[dev.tier];$('mouSensiTierName').textContent=t.name;
+ const b=$('mouSensiTierBadge');b.style.borderColor=t.color+'55';b.style.color=t.color;
+ $('mouSensiRam').textContent=dev.ram?dev.ram+' Go':'N.C.';
+ $('mouSensiCpu').textContent=dev.cores?dev.cores+' cœurs':'N.C.';
+ $('mouSensiScr').textContent=dev.screen||'—';
+ $('mouSensiHz').textContent=dev.hz?dev.hz+' Hz':'—';
+}
+function showSheet(dev){
+ const t=TIERS[dev.tier],tag=$('mouSensiTag');tag.textContent=t.name.toUpperCase();tag.style.background=t.color;
+ $('mouSensiSheetDev').textContent=dev.brand+' '+dev.model;
+ const s=generate(dev);$('mouSensiDpi').textContent=s.dpi;
+ const rows=$('mouSensiRows');rows.innerHTML='';
+ for(const k of Object.keys(LABELS)){const pct=Math.round(s[k]/200*100);
+  rows.insertAdjacentHTML('beforeend','<div class="mou-sensi-row"><div class="mou-sensi-row-top"><svg class="mou-sensi-row-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">'+ICONS[k]+'</svg><span class="mou-sensi-row-name">'+LABELS[k]+'</span><span class="mou-sensi-row-val">'+s[k]+'</span></div><div class="mou-sensi-bar"><i data-w="'+pct+'"></i></div></div>');}
+ backdrop.hidden=false;sheet.hidden=false;
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{backdrop.classList.add('show');sheet.classList.add('show');rows.querySelectorAll('.mou-sensi-bar > i').forEach(b=>b.style.width=b.dataset.w+'%');}));
+ window.__mouLastSensi={dev,s};
+}
+function closeSheet(){sheet.classList.remove('show');backdrop.classList.remove('show');setTimeout(()=>{sheet.hidden=true;backdrop.hidden=true;},460);}
+function toastMsg(m){toast.querySelector('span').textContent=m;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),1800);}
+
+sim.addEventListener('change',()=>{
+ if(sim.value==='auto')current=detected;
+ else{const d=SIM_DEVICES[+sim.value];current={...d,hz:detected&&detected.hz||60,screen:detected&&detected.screen||'—'};}
+ render(current);closeSheet();
+});
+$('mouSensiCta').addEventListener('click',()=>{const c=$('mouSensiCta');c.classList.add('loading');setTimeout(()=>{c.classList.remove('loading');if(current)showSheet(current);},850);});
+$('mouSensiRegen').addEventListener('click',()=>{if(!current)return;current.model+=' ';showSheet(current);current.model=current.model.trim();});
+$('mouSensiCopy').addEventListener('click',()=>{const o=window.__mouLastSensi;if(!o)return;const txt='MALAWY SENSI · '+o.dev.brand+' '+o.dev.model+'\nDPI: '+o.s.dpi+'\n'+Object.keys(LABELS).map(k=>LABELS[k]+': '+o.s[k]).join('\n');if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>toastMsg('Sensi copié'),()=>toastMsg('Copie impossible'));else toastMsg('Copie indisponible');});
+sheet.addEventListener('click',e=>{if(e.target.closest('[data-close]'))closeSheet();});
+backdrop.addEventListener('click',closeSheet);
+
+/* ---------------- ouverture / fermeture overlay ---------------- */
+let scanned=false;
+async function openSensi(){
+ overlay.hidden=false;
+ requestAnimationFrame(()=>overlay.classList.add('show'));
+ if(!scanned){
+  scanned=true;
+  detected=await detectReal();current=detected;
+  setTimeout(()=>{$('mouSensiDeviceCard').classList.remove('scanning');render(current);},1100);
+ }
+}
+function closeSensi(){
+ if(sheet.classList.contains('show')){closeSheet();return;}
+ overlay.classList.remove('show');setTimeout(()=>{overlay.hidden=true;},340);
+}
+overlay.addEventListener('click',e=>{if(e.target.closest('[data-close]'))closeSensi();});
+
+/* ---------------- lanceur sur l'accueil ---------------- */
+function installLauncher(){
+ if($('mouSensiLaunch'))return true;
+ const home=document.getElementById('home');if(!home)return false;
+ const btn=document.createElement('button');btn.type='button';btn.id='mouSensiLaunch';btn.className='mou-sensi-launch';
+ btn.innerHTML=`<span class="mou-sensi-launch-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><line x1="12" y1="1" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="1" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="23" y2="12"/></svg></span>`
+  +`<span class="mou-sensi-launch-txt"><b>Trouve ton <span>SENSI</span></b><small>Réglages Free Fire adaptés à ton téléphone</small></span>`
+  +`<svg class="mou-sensi-launch-arrow" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>`;
+ btn.addEventListener('click',openSensi);
+ const heading=home.querySelector('.mou-home-heading');
+ if(heading&&heading.parentNode===home)heading.insertAdjacentElement('afterend',btn);
+ else home.insertBefore(btn,home.firstChild);
+ return true;
+}
+if(!installLauncher()){
+ const obs=new MutationObserver(()=>{if(installLauncher())obs.disconnect();});
+ obs.observe(document.body,{childList:true,subtree:true});
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',installLauncher,{once:true});
+}
+window.MOU_openSensi=openSensi;
+})();

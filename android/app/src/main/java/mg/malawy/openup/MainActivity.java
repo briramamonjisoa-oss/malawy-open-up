@@ -2,6 +2,7 @@ package mg.malawy.openup;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.app.AlertDialog;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -139,6 +140,27 @@ public class MainActivity extends Activity {
                     updateOfflineRetryState();
                 }
             });
+        }
+
+        @JavascriptInterface
+        public String getDeviceInfo() {
+            JSONObject info = new JSONObject();
+            try {
+                info.put("manufacturer", Build.MANUFACTURER);
+                info.put("model", Build.MODEL);
+                info.put("brand", Build.BRAND);
+                info.put("androidVersion", Build.VERSION.RELEASE);
+                info.put("cores", Runtime.getRuntime().availableProcessors());
+                try {
+                    ActivityManager manager = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+                    ActivityManager.MemoryInfo memory = new ActivityManager.MemoryInfo();
+                    manager.getMemoryInfo(memory);
+                    info.put("ram", Math.round(memory.totalMem / (1024.0 * 1024.0 * 1024.0)));
+                } catch (Exception ignored) { }
+            } catch (Exception error) {
+                android.util.Log.w("MALAWY_DEVICE", "Device info unavailable", error);
+            }
+            return info.toString();
         }
     }
 
