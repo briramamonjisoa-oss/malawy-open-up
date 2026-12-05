@@ -19,7 +19,6 @@ jobs:
         run: |
           node --check app.js
           node --check messages-ui.js
-          node --check calls-ui.js
           node --check netlify/functions/calls.js
           node --check netlify/functions/message-actions.js
           node --check netlify/functions/player-account.js
