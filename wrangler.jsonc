@@ -21,6 +21,8 @@
   },
   "vars": {
     "AIRTABLE_BASE_ID": "appUXdWXyTbNXBPPB",
+    "TURN_URLS": "turn:openrelay.metered.ca:80,turn:openrelay.metered.ca:443",
+    "TURN_USERNAME": "openrelayproject",
     "VAPID_PUBLIC_KEY": "BBpVJbMZlNL6Zf9zNlaU7MuWUFqPKGJFEVmxCq9Oe86W1UpfoYo-Ql4YoyUt8P_RhLVGAiDtl1kXHisuyAGINwI",
     "VAPID_SUBJECT": "https://github.com/briramamonjisoa-oss/malawy-open-up"
   }

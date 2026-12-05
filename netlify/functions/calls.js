@@ -9,7 +9,7 @@ const val=v=>'"'+String(v).replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"';
 async function find(table,formula){const q=new URLSearchParams({pageSize:'100',returnFieldsByFieldId:'true',filterByFormula:formula});const d=await airtable(encodeURIComponent(table)+'?'+q);return d.records||[];}
 async function friend(a,b){if(!a||!b||a===b)return false;const rows=await find(REL,`AND({Statut}="Acceptée",OR(AND({Joueur demandeur ID}=${val(a)},{Joueur destinataire ID}=${val(b)}),AND({Joueur demandeur ID}=${val(b)},{Joueur destinataire ID}=${val(a)})))`);return rows.length>0;}
 const publicIce=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}];
-function iceServers(){const env=globalThis.__MOU_ENV||process.env;const urls=String(env.TURN_URLS||'').split(',').map(x=>x.trim()).filter(Boolean);if(!urls.length)return publicIce;return [...publicIce,{urls,username:String(env.TURN_USERNAME||''),credential:String(env.TURN_CREDENTIAL||'')}];}
+function iceServers(){const env=globalThis.__MOU_ENV||process.env;const urls=String(env.TURN_URLS||'').split(',').map(x=>x.trim()).filter(Boolean);if(!urls.length)return publicIce;return [...publicIce,{urls,username:String(env.TURN_USERNAME||'').trim(),credential:String(env.TURN_CREDENTIAL||'').trim()}];}
 exports.handler=async event=>{
  if(event.httpMethod==='OPTIONS')return out(200,{});
  const me=verifyPlayer(event);if(!me)return out(401,{error:'Connecte-toi pour utiliser les appels.'});
