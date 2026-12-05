@@ -20,6 +20,7 @@ import presence from "../netlify/functions/presence.js";
 import guildGroups from "../netlify/functions/guild-groups.js";
 import calls from "../netlify/functions/calls.js";
 import messageActions from "../netlify/functions/message-actions.js";
+import profileVisits from "../netlify/functions/profile-visits.js";
 
 const handlers = {
   admin: admin.handler,
@@ -43,7 +44,8 @@ const handlers = {
   presence: presence.handler,
   "guild-groups": guildGroups.handler,
   calls: calls.handler,
-  "message-actions": messageActions.handler
+  "message-actions": messageActions.handler,
+  "profile-visits": profileVisits.handler
 };
 
 function json(data, status = 200) {

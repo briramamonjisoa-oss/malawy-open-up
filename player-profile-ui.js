@@ -93,6 +93,12 @@ const style=document.createElement('style');style.id='mouPlayerProfileStyle';sty
 .mpp-vsheet .handle{width:44px;height:5px;border-radius:999px;background:rgba(216,193,138,.4);margin:4px auto 12px;flex:none}
 .mpp-vsheet h3{font-size:15px;font-weight:800;margin-bottom:12px;display:flex;align-items:center;gap:8px}
 .mpp-vsheet h3 svg{width:17px;height:17px;stroke:var(--mpp-accent,#d8c18a);fill:none;stroke-width:1.8}
+.mpp-vsub{color:#aaa295;font-size:11px;margin:-6px 0 12px}
+.mpp-vsheet-list{overflow-y:auto;display:grid;gap:9px}
+.mpp-vrow{display:flex;align-items:center;gap:12px;padding:9px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid rgba(216,193,138,.18)}
+.mpp-vrow .va{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:900;color:#17120b;font-size:17px;overflow:hidden}
+.mpp-vrow .va img{width:100%;height:100%;object-fit:cover}
+.mpp-vrow .vm{flex:1;min-width:0}.mpp-vrow .vm b{font-size:14px;font-weight:800}.mpp-vrow .vm small{display:block;color:#aaa295;font-size:10px}
 `;document.head.appendChild(style);
 document.documentElement.style.setProperty('--mpp-accent',ACCENT);
 
@@ -101,7 +107,7 @@ const pvBd=document.createElement('div');pvBd.className='mpp-pv-backdrop';docume
 const pv=document.createElement('div');pv.className='mpp-pv';pv.setAttribute('role','dialog');pv.setAttribute('aria-modal','true');document.body.appendChild(pv);
 const full=document.createElement('section');full.className='mpp-full';full.id='mouPlayerFull';full.hidden=true;full.setAttribute('role','dialog');full.setAttribute('aria-modal','true');document.body.appendChild(full);
 const vBd=document.createElement('div');vBd.className='mpp-vsheet-bd';document.body.appendChild(vBd);
-const vSheet=document.createElement('div');vSheet.className='mpp-vsheet';vSheet.hidden=true;vSheet.setAttribute('role','dialog');vSheet.setAttribute('aria-modal','true');vSheet.innerHTML='<div class="handle"></div><h3><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>Vues du profil</h3><div class="mpp-soon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>La liste des visiteurs arrive très bientôt.</div>';document.body.appendChild(vSheet);
+const vSheet=document.createElement('div');vSheet.className='mpp-vsheet';vSheet.hidden=true;vSheet.setAttribute('role','dialog');vSheet.setAttribute('aria-modal','true');vSheet.innerHTML='<div class="handle"></div><h3><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>Vues du profil</h3><div class="mpp-vsub" data-mpp-vsub></div><div class="mpp-vsheet-list" data-mpp-vlist></div>';document.body.appendChild(vSheet);
 
 const friendCache=new Map();
 async function friendState(id){
@@ -142,7 +148,7 @@ async function openFull(player){
  full.hidden=false;requestAnimationFrame(()=>full.classList.add('show'));full.scrollTop=0;
  full.innerHTML='<div class="stars"></div><div class="mpp-wrap">'
   +'<div class="mpp-top"><button class="back" data-mpp-close>‹</button><span class="tt">PROFIL JOUEUR</span>'
-  +'<button class="mpp-views" data-mpp-views><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>—<span>vues</span></button></div>'
+  +'<button class="mpp-views" data-mpp-views><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg><b data-mpp-vcount>—</b><span>vues</span></button></div>'
   +'<div class="mpp-identity"><div class="av" style="background:'+grad(ACCENT)+'">'+(player.photo?'<img src="'+esc(player.photo)+'" alt="">':letter(player.pseudo))+'</div>'
   +'<div class="copy"><span class="kicker">JOUEUR MALAWY OPEN UP</span><h2>'+esc(player.pseudo)+'</h2><div class="uid">UID Free Fire : '+esc(player.playerId||'—')+'</div><span class="mpp-status" data-mpp-fstatus>…</span></div></div>'
   +'<div class="mpp-friend" data-mpp-friendrow></div>'
@@ -156,6 +162,7 @@ async function openFull(player){
  full.querySelector('[data-mpp-close]').onclick=closeFull;
  full.querySelector('[data-mpp-views]').onclick=openViews;
  full.querySelectorAll('[data-mpp-acctoggle]').forEach(btn=>btn.onclick=()=>btn.closest('[data-mpp-acc]').classList.toggle('open'));
+ loadViews(player.id);
  friendState(player.id).then(fs=>{
   const st=full.querySelector('[data-mpp-fstatus]');if(st)st.textContent=(player.freeFireProfile?'● ':'')+(statusLabel(fs.status)||'Joueur');
   const row=full.querySelector('[data-mpp-friendrow]');if(row){row.innerHTML=actionButton(player,fs);wireFriendButtons(row,player);}
@@ -182,7 +189,18 @@ function wireFriendButtons(root,player){
  if(conf)conf.onclick=async()=>{conf.disabled=true;const fs=friendCache.get(player.id);try{await api('friends',{method:'POST',body:JSON.stringify({action:'respond',relationId:fs&&fs.relationId,decision:'Acceptée'})});friendCache.delete(player.id);conf.outerHTML='<button class="mpp-btn ghost" disabled>Amis</button>';}catch(e){conf.disabled=false;alert(e.message);}};
 }
 
-function openViews(){vBd.classList.add('show');vSheet.hidden=false;requestAnimationFrame(()=>vSheet.classList.add('show'));}
+let currentViews={count:0,visitors:[]};
+async function loadViews(id){
+ try{api('profile-visits',{method:'POST',body:JSON.stringify({profileId:id})}).catch(()=>{});}catch(e){}
+ try{const d=await api('profile-visits?profileId='+encodeURIComponent(id));currentViews={count:d.count||0,visitors:d.visitors||[]};}catch(e){currentViews={count:0,visitors:[]};}
+ const c=full.querySelector('[data-mpp-vcount]');if(c)c.textContent=currentViews.count;
+}
+function openViews(){
+ const sub=vSheet.querySelector('[data-mpp-vsub]');if(sub)sub.textContent=currentViews.count+' vue(s) au total';
+ const listEl=vSheet.querySelector('[data-mpp-vlist]');
+ if(listEl)listEl.innerHTML=currentViews.visitors.length?currentViews.visitors.map(v=>'<div class="mpp-vrow"><div class="va" style="background:'+grad(ACCENT)+'">'+(v.photo?'<img src="'+esc(v.photo)+'" alt="">':letter(v.pseudo))+'</div><div class="vm"><b>'+esc(v.pseudo)+'</b><small>a vu le profil · '+esc(timeAgo(v.date))+'</small></div></div>').join(''):'<div class="mpp-soon">Aucun visiteur pour le moment.</div>';
+ vBd.classList.add('show');vSheet.hidden=false;requestAnimationFrame(()=>vSheet.classList.add('show'));
+}
 function closeViews(){vSheet.classList.remove('show');vBd.classList.remove('show');setTimeout(()=>{vSheet.hidden=true;},400);}
 vBd.onclick=closeViews;
 
