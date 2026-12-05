@@ -220,7 +220,7 @@ const toolsBar=document.createElement('div');toolsBar.className='mou-chat-tools'
 toolsBar.innerHTML='<button type="button" id="mouChatAttach" aria-label="Joindre une photo ou vidéo" title="Photo / vidéo">＋</button><span id="mouChatMediaStatus" class="mou-chat-status" aria-live="polite"></span><input id="mouChatMediaInput" type="file" accept="image/*,video/*" hidden>';
 chatForm.parentElement.insertBefore(toolsBar,chatForm);
 const mediaInput=$('mouChatMediaInput'),mediaStatus=$('mouChatMediaStatus');
-const voiceButton=document.createElement('button');voiceButton.type='button';voiceButton.id='mouChatVoice';voiceButton.textContent='🎙';voiceButton.title='Enregistrer un message vocal';voiceButton.setAttribute('aria-label','Enregistrer un message vocal');toolsBar.insertBefore(voiceButton,mediaStatus);
+const voiceButton=document.createElement('button');voiceButton.type='button';voiceButton.id='mouChatVoice';voiceButton.setAttribute('aria-label','Enregistrer un message vocal');/* Note vocale retirée : le bouton n'est plus ajouté à la barre (fonction audio supprimée). */
 let voiceRecorder=null,voiceStream=null,voiceChunks=[],voiceTarget=null,voiceLimit=null;
 function stopVoiceRecording(){if(voiceRecorder&&voiceRecorder.state!=='inactive')voiceRecorder.stop();clearTimeout(voiceLimit);voiceLimit=null;}
 voiceButton.addEventListener('click',async()=>{
