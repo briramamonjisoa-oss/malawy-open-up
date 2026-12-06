@@ -20,7 +20,7 @@ exports.handler=async event=>{
    const [posts,reactions,comments,relations]=await Promise.all([all(POSTS),all(REACTIONS),all(COMMENTS),(scope==='public'||scope==='friends')&&player?all('tblQoAGcQhii58Hwe'):Promise.resolve([])]);
    const accepted=new Set(relations.filter(r=>r.fields?.fldV1k5nClaf3CT9M==='Acceptée').flatMap(r=>[r.fields?.fldV969gNKryDledy,r.fields?.fldbn9UWoDNNZPpS6]).filter(id=>id&&id!==player?.id));
    const visible=posts.filter(x=>{const author=x.fields?.[F.p.author]||'';return x.fields?.[F.p.status]==='Publié'&&(scope==='public'?author!==player?.id&&!accepted.has(author):scope==='friends'?author===player?.id||accepted.has(author):true);});
-   return out(200,{viewerId:player?.id||'',posts:visible.sort((a,b)=>(b.fields[F.p.created]||'').localeCompare(a.fields[F.p.created]||'')).map(x=>{const f=x.fields||{};return{id:x.id,authorId:f[F.p.author]||'',canDelete:Boolean(admin||(player&&f[F.p.author]===player.id)),pseudo:f[F.p.pseudo]||'Joueur',photo:f[F.p.photo]||'',content:f[F.p.content]||'',image:f[F.p.image]||'',created:f[F.p.created]||'',reactions:reactions.filter(r=>r.fields?.[F.r.post]===x.id).map(r=>({type:r.fields[F.r.type],mine:Boolean(player&&r.fields[F.r.author]===player.id)})),comments:comments.filter(c=>c.fields?.[F.c.post]===x.id).map(c=>({id:c.id,text:c.fields[F.c.text]||'',parent:c.fields[F.c.parent]||'',pseudo:c.fields[F.c.pseudo]||'Joueur',photo:c.fields[F.c.photo]||'',created:c.fields[F.c.created]||''}))};})});
+   return out(200,{viewerId:player?.id||'',posts:visible.sort((a,b)=>(b.fields[F.p.created]||'').localeCompare(a.fields[F.p.created]||'')).map(x=>{const f=x.fields||{};return{id:x.id,authorId:f[F.p.author]||'',canDelete:Boolean(admin||(player&&f[F.p.author]===player.id)),pseudo:f[F.p.pseudo]||'Joueur',photo:f[F.p.photo]||'',content:f[F.p.content]||'',image:f[F.p.image]||'',created:f[F.p.created]||'',reactions:reactions.filter(r=>r.fields?.[F.r.post]===x.id).map(r=>({type:r.fields[F.r.type],mine:Boolean(player&&r.fields[F.r.author]===player.id)})),comments:comments.filter(c=>c.fields?.[F.c.post]===x.id).map(c=>({id:c.id,text:c.fields[F.c.text]||'',parent:c.fields[F.c.parent]||'',pseudo:c.fields[F.c.pseudo]||'Joueur',photo:c.fields[F.c.photo]||'',created:c.fields[F.c.created]||'',authorId:c.fields[F.c.author]||''}))};})});
   }
   if(method!=='POST')return out(405,{error:'Méthode non autorisée.'});
   if(body.action==='delete'){
@@ -38,6 +38,14 @@ exports.handler=async event=>{
    if(!admin&&(!player||post.fields?.[F.p.author]!==player.id))return out(403,{error:'Tu ne peux modifier que tes propres publications.'});
    await airtable(encodeURIComponent(POSTS)+'/'+encodeURIComponent(postId),{method:'PATCH',body:JSON.stringify({fields:{[F.p.content]:content,[F.p.title]:content.slice(0,70)}})});
    tableCache.delete(POSTS);
+   return out(200,{success:true});
+  }
+  if(body.action==='deleteComment'){
+   const commentId=String(body.commentId||'');if(!commentId)return out(400,{error:'Commentaire introuvable.'});
+   const c=await airtable(encodeURIComponent(COMMENTS)+'/'+encodeURIComponent(commentId)+'?returnFieldsByFieldId=true');const cf=c.fields||{};
+   let postAuthor='';const pid=cf[F.c.post];if(pid){try{const pr=await airtable(encodeURIComponent(POSTS)+'/'+encodeURIComponent(pid)+'?returnFieldsByFieldId=true');postAuthor=pr.fields?.[F.p.author]||'';}catch(e){}}
+   if(!(admin||(player&&(cf[F.c.author]===player.id||postAuthor===player.id))))return out(403,{error:'Action non autorisée.'});
+   await airtable(encodeURIComponent(COMMENTS)+'/'+encodeURIComponent(commentId),{method:'DELETE'});tableCache.delete(COMMENTS);
    return out(200,{success:true});
   }
   if(!player)return out(403,{error:'Un compte joueur est nécessaire pour cette action.'});

@@ -251,4 +251,6 @@ window.MOU_VISITS_COUNT=async id=>{try{const d=await api('profile-visits?profile
 window.MOU_OPEN_PLAYER_PROFILE=name=>{const p=window.MOU_PLAYER_BY_NAME&&window.MOU_PLAYER_BY_NAME(name);if(p)openPreview(p);};
 /* Redirige toutes les ouvertures de profil (stories, etc.) vers la nouvelle page */
 (function(){const orig=window.MOU_OPEN_PUBLIC_PLAYER;window.MOU_OPEN_PUBLIC_PLAYER=function(name){const p=window.MOU_PLAYER_BY_NAME&&window.MOU_PLAYER_BY_NAME(name);if(p){openPreview(p);}else if(typeof orig==='function'){orig(name);}};})();
+function mppHashOpen(tries){const h=location.hash||'';if(h.indexOf('#player-')!==0)return;const name=decodeURIComponent(h.slice(8));const p=window.MOU_PLAYER_BY_NAME&&window.MOU_PLAYER_BY_NAME(name);if(p){location.hash='';openPreview(p);}else if((tries||0)<20){setTimeout(()=>mppHashOpen((tries||0)+1),500);}}
+window.addEventListener('hashchange',()=>mppHashOpen(0));if((location.hash||'').indexOf('#player-')===0)setTimeout(()=>mppHashOpen(0),800);
 })();
