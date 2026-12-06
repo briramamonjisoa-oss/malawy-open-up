@@ -61,9 +61,9 @@ async function detectReal(){
   const isPC=/windows nt|macintosh|linux x86/i.test(ua)&&!/android|mobile/i.test(ua);
   const ram=navigator.deviceMemory||null,cores=navigator.hardwareConcurrency||null;
   let brand=prettyBrand(model||ua);
-  if(isPC){brand='Ordinateur';model='Ouvre sur mobile';}
+  if(isPC){brand='Ordinateur';model='Émulateur (MSI / BlueStacks)';}
   else if(!model||model==='K'){model=brand!=='Appareil'?'Modèle '+brand:'Téléphone';}
-  return {brand,model,ram,cores,hz,screen:scr,tier:isPC?3:tierFromSpecs(ram,cores),source:'web'};
+  return {brand,model,ram,cores,hz,screen:scr,tier:isPC?3:tierFromSpecs(ram,cores),source:'web',pc:isPC};
 }
 function generate(dev){const base=BASE[dev.tier],seed=hash(dev.brand+dev.model);const s={};let i=0;for(const k of Object.keys(LABELS)){const jitter=((seed>>(i*2))%7)-3;s[k]=clamp(base[k]+jitter,0,200);i++;}s.dpi=clamp(base.dpi+((seed>>9)%3)*20,350,640);return s;}
 
@@ -299,9 +299,26 @@ function render(dev){
  $('mouSensiScr').textContent=dev.screen||'—';
  $('mouSensiHz').textContent=dev.hz?dev.hz+' Hz':'—';
 }
+function showSheetPC(dev){
+ const tag=$('mouSensiTag');tag.textContent='PC · ÉMULATEUR';tag.style.background='#9bb7c9';
+ $('mouSensiSheetDev').textContent='Ordinateur · MSI / BlueStacks';
+ const lbl=sheet.querySelector('.mou-sensi-dpi .k');if(lbl)lbl.textContent='DPI SOURIS';
+ $('mouSensiDpi').textContent='800';
+ const pc={general:7,redDot:5,scope2x:0,scope4x:0,sniper:0,freeLook:0},maxv={general:35,redDot:10,scope2x:1,scope4x:1,sniper:1,freeLook:1};
+ const rows=$('mouSensiRows');
+ rows.innerHTML='<div style="padding:12px 14px;border-radius:14px;border:1px dashed rgba(216,193,138,.3);background:rgba(216,193,138,.06);font-size:12px;line-height:1.55;color:#c8b98f;margin-bottom:6px">🖥️ Émulateur : <b>MSI</b> ou <b>BlueStacks</b><br>Résolution : <b>1920×1080</b> · DPI émulateur : <b>240</b> · DPI souris : <b>800</b></div>';
+ for(const k of Object.keys(LABELS)){const pct=Math.round((pc[k]/maxv[k])*100);
+  rows.insertAdjacentHTML('beforeend','<div class="mou-sensi-row"><div class="mou-sensi-row-top"><svg class="mou-sensi-row-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">'+ICONS[k]+'</svg><span class="mou-sensi-row-name">'+LABELS[k]+'</span><span class="mou-sensi-row-val">'+pc[k]+'</span></div><div class="mou-sensi-bar"><i data-w="'+pct+'"></i></div></div>');}
+ rows.insertAdjacentHTML('beforeend','<div style="margin-top:10px;font-size:11px;color:#8a8478;line-height:1.55">⚙️ Général : max 35 · Viseur : max 10 (selon ton PC). Le reste doit rester à 0. La précision vient du DPI souris (800), différent du DPI émulateur.</div>');
+ backdrop.hidden=false;sheet.hidden=false;
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{backdrop.classList.add('show');sheet.classList.add('show');rows.querySelectorAll('.mou-sensi-bar > i').forEach(b=>b.style.width=b.dataset.w+'%');}));
+ window.__mouLastSensi={dev,s:{...pc,dpi:800}};
+}
 function showSheet(dev){
+ if(dev.pc){showSheetPC(dev);return;}
  const t=TIERS[dev.tier],tag=$('mouSensiTag');tag.textContent=t.name.toUpperCase();tag.style.background=t.color;
  $('mouSensiSheetDev').textContent=dev.brand+' '+dev.model;
+ const lbl=sheet.querySelector('.mou-sensi-dpi .k');if(lbl)lbl.textContent='DPI CONSEILLÉ';
  const s=generate(dev);$('mouSensiDpi').textContent=s.dpi;
  const rows=$('mouSensiRows');rows.innerHTML='';
  for(const k of Object.keys(LABELS)){const pct=Math.round(s[k]/200*100);
