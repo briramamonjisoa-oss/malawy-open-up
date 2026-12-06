@@ -132,6 +132,7 @@ function avatar(p){const letter=esc((p.name||p.pseudo||'?').slice(0,1).toUpperCa
 window.MOU_OPEN_PUBLIC_PLAYER=pseudo=>showPublicPlayer(pseudo);
 window.MOU_PLAYER_BY_NAME=pseudo=>state.players.find(x=>String(x.pseudo||'').toLowerCase()===String(pseudo||'').toLowerCase())||null;
 window.MOU_SELF=()=>state.player||null;
+window.MOU_FF_RANK_CARD=(code,pts,mode)=>freeFireRankCard(code,pts,mode);
 function showPublicPlayer(pseudo){
  const p=state.players.find(x=>String(x.pseudo||'').toLowerCase()===String(pseudo||'').toLowerCase());
  if(!p)return;
