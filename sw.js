@@ -1,4 +1,4 @@
-const CACHE = 'malawy-v153';
+const CACHE = 'malawy-v154';
 
 const ASSETS = [
   '/',
@@ -35,7 +35,7 @@ const ASSETS = [
 
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE).then(cache => cache.addAll(ASSETS))
+    caches.open(CACHE).then(cache => Promise.allSettled(ASSETS.map(asset => cache.add(asset))))
   );
   self.skipWaiting();
 });
@@ -62,15 +62,17 @@ self.addEventListener('fetch', event => {
   }
   const path = new URL(event.request.url).pathname;
   if(event.request.mode==='navigate'){
-    const refresh=fetch(event.request).then(response=>{
-      if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put('/index.html',copy));}
-      return response;
-    }).catch(()=>null);
+    // Network-first : on charge TOUJOURS la version fraiche quand il y a
+    // Internet (l'app l'exige), pour ne jamais rester bloque sur un
+    // index.html cache casse. Cache = secours hors-ligne uniquement.
     event.respondWith((async()=>{
+      try{
+        const fresh=await fetch(event.request);
+        if(fresh&&fresh.ok){const copy=fresh.clone();caches.open(CACHE).then(cache=>cache.put('/index.html',copy));return fresh;}
+        if(fresh)return fresh;
+      }catch(e){}
       const cached=await caches.match('/index.html')||await caches.match(event.request);
-      if(cached){event.waitUntil(refresh.then(()=>undefined));return cached;}
-      const fresh=await refresh;
-      if(fresh)return fresh;
+      if(cached)return cached;
       const offline=await caches.match('/offline.html');
       return offline||Response.error();
     })());
