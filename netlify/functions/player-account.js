@@ -68,7 +68,7 @@ exports.handler=async(event)=>{
    try{ff=f['Profil Free Fire JSON']?JSON.parse(f['Profil Free Fire JSON']):null;}catch{}
    if(event.queryStringParameters?.fast!=='1'){freeFire=await syncFreeFireProfile(r);ff=freeFire.data||ff;}
    const pseudo=String(ff?.basicInfo?.nickname||f['Pseudo Free Fire']||'Joueur');
-   return{statusCode:200,headers,body:JSON.stringify({id:r.id,pseudo,freeFirePseudo:f['Pseudo Free Fire']||'Joueur',playerId:f['ID Free Fire']||'',mode:f['Mode de combat']||'',photo:f.Photo||'',points:Number(f.Points)||0,wins:Number(f.Victoires)||0,losses:Number(f.Défaites)||0,matchesPlayed:(Number(f.Victoires)||0)+(Number(f.Défaites)||0),status:f['Statut inscription']||'',matches:history,tournamentSignups,freeFireProfile:ff,freeFireSyncedAt:freeFire.syncedAt,freeFireSyncCached:freeFire.cached,freeFireSyncError:freeFire.error||null})};
+   return{statusCode:200,headers,body:JSON.stringify({id:r.id,pseudo,freeFirePseudo:f['Pseudo Free Fire']||'Joueur',playerId:f['ID Free Fire']||'',mode:f['Mode de combat']||'',photo:f.Photo||'',couleur:f['Couleur profil']||'',points:Number(f.Points)||0,wins:Number(f.Victoires)||0,losses:Number(f.Défaites)||0,matchesPlayed:(Number(f.Victoires)||0)+(Number(f.Défaites)||0),status:f['Statut inscription']||'',matches:history,tournamentSignups,freeFireProfile:ff,freeFireSyncedAt:freeFire.syncedAt,freeFireSyncCached:freeFire.cached,freeFireSyncError:freeFire.error||null})};
   }
   if(event.httpMethod==='PATCH'){
    const session=verifyPlayer(event);if(!session)return{statusCode:401,headers,body:JSON.stringify({error:'Session joueur expirée. Reconnecte-toi.'})};
@@ -82,6 +82,12 @@ exports.handler=async(event)=>{
     const pinHash=salt+'$'+hashPin(next,salt);
     await airtable('Inscriptions/'+encodeURIComponent(session.id),{method:'PATCH',body:JSON.stringify({fields:{'PIN hash':pinHash}})});
     return{statusCode:200,headers,body:JSON.stringify({success:true})};
+   }
+   if(typeof x.couleur==='string'){
+    const c=x.couleur.trim();
+    if(!/^#[0-9a-fA-F]{6}$/.test(c))return{statusCode:400,headers,body:JSON.stringify({error:'Couleur invalide.'})};
+    await airtable('Inscriptions/'+encodeURIComponent(session.id),{method:'PATCH',body:JSON.stringify({fields:{'Couleur profil':c}})});
+    return{statusCode:200,headers,body:JSON.stringify({success:true,couleur:c})};
    }
    if(typeof x.photo!=='string'||!/^https:\/\//i.test(x.photo))return{statusCode:400,headers,body:JSON.stringify({error:'Photo invalide.'})};
    const out=await airtable('Inscriptions/'+encodeURIComponent(session.id),{method:'PATCH',body:JSON.stringify({fields:{Photo:x.photo}})});
