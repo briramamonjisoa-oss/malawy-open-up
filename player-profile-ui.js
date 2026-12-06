@@ -119,6 +119,12 @@ document.documentElement.style.setProperty('--mpp-accent',ACCENT);
 const pvBd=document.createElement('div');pvBd.className='mpp-pv-backdrop';document.body.appendChild(pvBd);
 const pv=document.createElement('div');pv.className='mpp-pv';pv.setAttribute('role','dialog');pv.setAttribute('aria-modal','true');document.body.appendChild(pv);
 const full=document.createElement('section');full.className='mpp-full';full.id='mouPlayerFull';full.hidden=true;full.setAttribute('role','dialog');full.setAttribute('aria-modal','true');document.body.appendChild(full);
+document.head.insertAdjacentHTML('beforeend','<style>.mpp-ptr{position:absolute;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:6;width:34px;height:34px;border-radius:50%;background:rgba(10,8,12,.92);border:1px solid rgba(216,193,138,.4);display:grid;place-items:center;opacity:0;pointer-events:none;transition:opacity .2s}.mpp-ptr.show{opacity:1}.mpp-ptr>span{width:16px;height:16px;border:2px solid rgba(216,193,138,.3);border-top-color:#e3c87d;border-radius:50%;display:block}.mpp-ptr.ready>span{border-top-color:#fff}.mpp-ptr.load>span{animation:mppspin .7s linear infinite}@keyframes mppspin{to{transform:rotate(360deg)}}</style>');
+(function(){let sy=0,dl=0,act=false,ind=null;const mk=()=>{if(ind&&ind.isConnected)return ind;ind=document.createElement('div');ind.className='mpp-ptr';ind.innerHTML='<span></span>';full.appendChild(ind);return ind;};
+ full.addEventListener('touchstart',e=>{if(!e.touches||e.touches.length!==1||full.scrollTop>2)return;act=true;sy=e.touches[0].clientY;dl=0;},{passive:true});
+ full.addEventListener('touchmove',e=>{if(!act||!e.touches||e.touches.length!==1)return;dl=e.touches[0].clientY-sy;if(dl>0&&full.scrollTop<=2){const i=mk();i.style.transform='translateX(-50%) translateY('+Math.min(66,dl*0.5)+'px)';i.classList.toggle('ready',dl>80);i.classList.add('show');}else if(ind){ind.classList.remove('show');}},{passive:true});
+ full.addEventListener('touchend',()=>{if(!act)return;act=false;if(dl>80&&full.scrollTop<=2&&currentPlayer){if(ind)ind.classList.add('load');openFull(currentPlayer);}else if(ind){ind.classList.remove('show');}dl=0;},{passive:true});
+ full.addEventListener('touchcancel',()=>{act=false;dl=0;if(ind)ind.classList.remove('show');},{passive:true});})();
 const vBd=document.createElement('div');vBd.className='mpp-vsheet-bd';document.body.appendChild(vBd);
 const vSheet=document.createElement('div');vSheet.className='mpp-vsheet';vSheet.hidden=true;vSheet.setAttribute('role','dialog');vSheet.setAttribute('aria-modal','true');vSheet.innerHTML='<div class="handle"></div><h3><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>Vues du profil</h3><div class="mpp-vsub" data-mpp-vsub></div><div class="mpp-vsheet-list" data-mpp-vlist></div>';document.body.appendChild(vSheet);
 const storyView=document.createElement('div');storyView.className='mpp-storyview';storyView.innerHTML='<button class="x" data-mpp-storyclose>×</button><img alt=""><div class="cap"></div>';document.body.appendChild(storyView);storyView.addEventListener('click',e=>{if(e.target===storyView||e.target.closest('[data-mpp-storyclose]'))storyView.classList.remove('show');});
@@ -162,7 +168,9 @@ function openPreview(player){
 function closePreview(){pvBd.classList.remove('show');pv.classList.remove('show');}
 pvBd.onclick=closePreview;
 
+let currentPlayer=null;
 async function openFull(player){
+ currentPlayer=player;
  activeAccent=player.couleur||ACCENT;document.documentElement.style.setProperty('--mpp-accent',activeAccent);
  const ff=ffData(player);
  const bi=(player.freeFireProfile||{}).basicInfo||{};const rc=window.MOU_FF_RANK_CARD;
@@ -171,7 +179,7 @@ async function openFull(player){
  full.hidden=false;requestAnimationFrame(()=>full.classList.add('show'));full.scrollTop=0;
  full.innerHTML='<div class="stars"></div><div class="mpp-wrap">'
   +'<div class="mpp-top"><button class="back" data-mpp-close>‹</button><span class="tt">PROFIL JOUEUR</span>'
-  +'<button class="mpp-views" data-mpp-views><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg><b data-mpp-vcount>—</b><span>vues</span></button><button class="mpp-pmenu" data-mpp-refresh aria-label="Actualiser"><svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;vertical-align:-3px"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v4h-4"/></svg></button><button class="mpp-pmenu" data-mpp-pmenu aria-label="Options"><svg viewBox="0 0 24 24" style="width:20px;height:20px;fill:currentColor;vertical-align:-4px"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>'
+  +'<button class="mpp-views" data-mpp-views><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg><b data-mpp-vcount>—</b><span>vues</span></button><button class="mpp-pmenu" data-mpp-pmenu aria-label="Options"><svg viewBox="0 0 24 24" style="width:20px;height:20px;fill:currentColor;vertical-align:-4px"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>'
   +'<div class="mpp-identity"><div class="av" style="background:'+grad(activeAccent)+'">'+(player.photo?'<img src="'+esc(player.photo)+'" alt="">':letter(player.pseudo))+'</div>'
   +'<div class="copy"><span class="kicker">JOUEUR MALAWY OPEN UP</span><h2>'+esc(player.pseudo)+'</h2><div class="uid">UID Free Fire : '+esc(player.playerId||'—')+'</div><span class="mpp-status" data-mpp-fstatus>…</span></div></div>'
   +'<div class="mpp-friend" data-mpp-friendrow></div>'
@@ -185,7 +193,6 @@ async function openFull(player){
  full.querySelector('[data-mpp-close]').onclick=closeFull;
  full.querySelector('[data-mpp-views]').onclick=openViews;
  full.querySelector('[data-mpp-pmenu]').onclick=()=>openProfileMenu(player);
- const mppRf=full.querySelector('[data-mpp-refresh]');if(mppRf)mppRf.onclick=()=>{mppRf.style.opacity='.4';openFull(player);};
  full.querySelectorAll('[data-mpp-acctoggle]').forEach(btn=>btn.onclick=()=>btn.closest('[data-mpp-acc]').classList.toggle('open'));
  loadViews(player.id);
  loadStories(player);
