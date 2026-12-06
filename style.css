@@ -397,6 +397,15 @@ body[data-theme="light"] .form input,body[data-theme="light"] .form select{backg
 body[data-theme="light"] .hero{background:#fff}
 body[data-theme="light"] .hero:before{opacity:.35}
 body[data-theme="light"] .hero:after{opacity:.25}
+/* Mode clair — pages d'origine : texte lisible sur fond clair */
+body[data-theme="light"] .hero-brand,body[data-theme="light"] .hero h1,body[data-theme="light"] .hero h2,body[data-theme="light"] .hero p,body[data-theme="light"] .page>h1,body[data-theme="light"] .page>h2,body[data-theme="light"] .page>h3,body[data-theme="light"] .section-title,body[data-theme="light"] .panel h1,body[data-theme="light"] .panel h2,body[data-theme="light"] .panel h3,body[data-theme="light"] .panel p,body[data-theme="light"] .item b,body[data-theme="light"] .item span,body[data-theme="light"] .item small,body[data-theme="light"] .item p{color:#171717}
+body[data-theme="light"] .eyebrow{color:#9a7b2e}
+body[data-theme="light"] .stats strong,body[data-theme="light"] .top-player b{color:#171717}
+body[data-theme="light"] .stats span,body[data-theme="light"] .stats small,body[data-theme="light"] .top-player small,body[data-theme="light"] .muted{color:#5c5c62}
+body[data-theme="light"] .bottom button,body[data-theme="light"] .tab{color:#454550}
+body[data-theme="light"] .bottom button.active,body[data-theme="light"] .tab.active{color:#9a7b2e}
+body[data-theme="light"] .form label{color:#2a2a2a}
+body[data-theme="light"] .page-back{background:#eef1f6;color:#2a2a2a;border-color:#d7dbe4}
 
 
 /* MALAWY OPEN UP — premium motion pass */
