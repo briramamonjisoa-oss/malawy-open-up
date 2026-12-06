@@ -289,6 +289,7 @@ let detected=null,current=null;
 
 const sim=$('mouSensiSim');
 SIM_DEVICES.forEach((d,i)=>{const o=document.createElement('option');o.value=i;o.textContent=d.brand+' '+d.model;sim.appendChild(o);});
+{const o=document.createElement('option');o.value='pc';o.textContent='🖥️ PC / Émulateur (MSI, BlueStacks)';sim.appendChild(o);}
 
 function render(dev){
  $('mouSensiBrand').textContent=dev.brand;$('mouSensiModel').textContent=dev.model;
@@ -332,6 +333,7 @@ function toastMsg(m){toast.querySelector('span').textContent=m;toast.classList.a
 
 sim.addEventListener('change',()=>{
  if(sim.value==='auto')current=detected;
+ else if(sim.value==='pc')current={brand:'Ordinateur',model:'Émulateur (MSI / BlueStacks)',pc:true,tier:3,hz:(detected&&detected.hz)||60,screen:(detected&&detected.screen)||'—'};
  else{const d=SIM_DEVICES[+sim.value];current={...d,hz:detected&&detected.hz||60,screen:detected&&detected.screen||'—'};}
  render(current);closeSheet();
 });
