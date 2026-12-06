@@ -55,6 +55,37 @@ function json(data, status = 200) {
   });
 }
 
+function ogEsc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function ogHtml({title,desc,image,redirect}){
+  const img=image?('<meta property="og:image" content="'+ogEsc(image)+'"><meta property="og:image:width" content="1080"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="'+ogEsc(image)+'">'):'<meta name="twitter:card" content="summary">';
+  const html='<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+ogEsc(title)+'</title>'
+    +'<meta property="og:type" content="website"><meta property="og:site_name" content="MALAWY OPEN UP"><meta property="og:title" content="'+ogEsc(title)+'"><meta property="og:description" content="'+ogEsc(desc)+'">'+img
+    +'<meta name="twitter:title" content="'+ogEsc(title)+'"><meta name="twitter:description" content="'+ogEsc(desc)+'">'
+    +'<meta http-equiv="refresh" content="0; url='+ogEsc(redirect)+'"><script>location.replace('+JSON.stringify(redirect)+')</script>'
+    +'<style>body{margin:0;background:#070509;color:#e3c87d;font-family:Inter,Arial,sans-serif;display:grid;place-items:center;height:100vh;text-align:center;padding:20px}</style>'
+    +'</head><body>Ouverture de MALAWY OPEN UP…</body></html>';
+  return new Response(html,{status:200,headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"public, max-age=180"}});
+}
+async function ogAirtable(env,path){const r=await fetch("https://api.airtable.com/v0/"+env.AIRTABLE_BASE_ID+"/"+path,{headers:{Authorization:"Bearer "+env.AIRTABLE_TOKEN}});if(!r.ok)throw new Error("airtable "+r.status);return r.json();}
+async function ogShare(url,env){
+  const origin=url.origin;
+  try{
+    if(url.pathname.startsWith("/post/")){
+      const id=decodeURIComponent(url.pathname.slice(6).replace(/\/$/,""));
+      const d=await ogAirtable(env,encodeURIComponent("tbltBxmUUVIfPYLCs")+"/"+encodeURIComponent(id)+"?returnFieldsByFieldId=true");
+      const f=d.fields||{};const pseudo=f["fld7S8WadtrhtitNs"]||"Joueur";const content=f["fldfNdaDjLNPExWu4"]||"";let img="";const raw=f["fldGcsqV9Hgh6JMqA"]||"";try{const a=JSON.parse(raw);img=Array.isArray(a)?(a[0]||""):raw;}catch(e){img=raw;}
+      return ogHtml({title:pseudo+" · MALAWY OPEN UP",desc:content?String(content).slice(0,160):"Publication de la communauté Free Fire Malawy.",image:img,redirect:origin+"/#post-"+encodeURIComponent(id)});
+    }
+    const pseudo=decodeURIComponent(url.pathname.slice(3).replace(/\/$/,""));
+    const d=await ogAirtable(env,"Inscriptions?maxRecords=1&filterByFormula="+encodeURIComponent('LOWER({Pseudo Free Fire})="'+pseudo.toLowerCase().replace(/"/g,"")+'"'));
+    const rec=(d.records||[])[0];const f=rec?(rec.fields||{}):{};const name=f["Pseudo Free Fire"]||pseudo;let photo=f["Photo"];if(Array.isArray(photo))photo=(photo[0]&&photo[0].url)||"";if(typeof photo!=="string")photo="";
+    return ogHtml({title:name+" · MALAWY OPEN UP",desc:"Profil joueur Free Fire sur MALAWY OPEN UP.",image:photo,redirect:origin+"/#player-"+encodeURIComponent(name)});
+  }catch(e){
+    const isPost=url.pathname.startsWith("/post/");const id=decodeURIComponent((url.pathname.split("/").filter(Boolean).pop())||"");
+    return ogHtml({title:"MALAWY OPEN UP",desc:"Communauté e-sport Free Fire.",image:"",redirect:origin+(isPost?"/#post-":"/#player-")+encodeURIComponent(id)});
+  }
+}
+
 export default {
   async scheduled(controller, env, ctx) {
     globalThis.__MOU_ENV = {
@@ -102,6 +133,13 @@ export default {
           TURN_CONFIGURED: Boolean(env.TURN_URLS && env.TURN_USERNAME && env.TURN_CREDENTIAL)
         }
       });
+    }
+
+    // Liens de partage social avec apercu (Open Graph) : /p/<pseudo> et /post/<id>.
+    // On renvoie une page avec les meta og:image/og:title (photo + nom) puis on
+    // redirige le navigateur vers l'app (#player-/#post-) geree cote client.
+    if ((url.pathname.startsWith("/p/") || url.pathname.startsWith("/post/")) && (request.method === "GET" || request.method === "HEAD")) {
+      return await ogShare(url, env);
     }
 
     const prefix = "/.netlify/functions/";

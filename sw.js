@@ -1,4 +1,4 @@
-const CACHE = 'malawy-v174';
+const CACHE = 'malawy-v175';
 
 const ASSETS = [
   '/',
@@ -68,7 +68,7 @@ self.addEventListener('fetch', event => {
     event.respondWith((async()=>{
       try{
         const fresh=await fetch(event.request);
-        if(fresh&&fresh.ok){const copy=fresh.clone();caches.open(CACHE).then(cache=>cache.put('/index.html',copy));return fresh;}
+        if(fresh&&fresh.ok){if(!path.startsWith('/p/')&&!path.startsWith('/post/')){const copy=fresh.clone();caches.open(CACHE).then(cache=>cache.put('/index.html',copy));}return fresh;}
         if(fresh)return fresh;
       }catch(e){}
       const cached=await caches.match('/index.html')||await caches.match(event.request);
