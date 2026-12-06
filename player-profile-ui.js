@@ -9,6 +9,7 @@ async function api(path,options){const r=await fetch(API+path,{...(options||{}),
 const letter=n=>esc(String(n||'?').slice(0,1).toUpperCase());
 const grad=c=>'linear-gradient(135deg,'+c+',color-mix(in srgb,'+c+' 55%,#000))';
 const ACCENT='#d8c18a';
+let activeAccent=ACCENT;
 function ffData(p){const ff=p.freeFireProfile||{},b=ff.basicInfo||{},cr=ff.clanBasicInfo,clan=Array.isArray(cr)?(cr[0]||{}):(cr||{}),cap=ff.captainBasicInfo||{};return{brRank:b.rank||'—',brPts:Number(b.rankingPoints)||0,csRank:b.csRank||'—',csPts:Number(b.csRankingPoints)||0,level:Number(b.level)||0,likes:Number(b.liked)||0,guild:clan.clanName||'Aucune guilde',guildLvl:Number(clan.clanLevel)||'—',members:Number(clan.memberNum)||0,captain:cap.nickname||'—',hasFF:Boolean(p.freeFireProfile)};}
 
 /* ---------- styles ---------- */
@@ -128,9 +129,10 @@ function actionButton(player,fs){
 }
 
 function openPreview(player){
+ activeAccent=player.couleur||ACCENT;document.documentElement.style.setProperty('--mpp-accent',activeAccent);
  const fs0=friendCache.get(player.id)||{status:token()?'...':'guest'};
  pv.innerHTML='<button class="x" data-mpp-close>×</button>'
-  +'<div class="av" style="background:'+grad(ACCENT)+'">'+(player.photo?'<img src="'+esc(player.photo)+'" alt="">':letter(player.pseudo))+'</div>'
+  +'<div class="av" style="background:'+grad(activeAccent)+'">'+(player.photo?'<img src="'+esc(player.photo)+'" alt="">':letter(player.pseudo))+'</div>'
   +'<h3>'+esc(player.pseudo)+'</h3><div class="uid">UID '+esc(player.playerId||'—')+'</div>'
   +'<span class="badge" data-mpp-badge>'+esc(statusLabel(fs0.status)||'…')+'</span>'
   +'<div class="quick"><div><b>'+(player.points||0)+'</b><span>POINTS</span></div><div><b>'+(player.wins||0)+'</b><span>VICTOIRES</span></div><div><b>'+(ffData(player).level||'—')+'</b><span>NIVEAU</span></div></div>'
@@ -144,12 +146,13 @@ function closePreview(){pvBd.classList.remove('show');pv.classList.remove('show'
 pvBd.onclick=closePreview;
 
 async function openFull(player){
+ activeAccent=player.couleur||ACCENT;document.documentElement.style.setProperty('--mpp-accent',activeAccent);
  const ff=ffData(player);
  full.hidden=false;requestAnimationFrame(()=>full.classList.add('show'));full.scrollTop=0;
  full.innerHTML='<div class="stars"></div><div class="mpp-wrap">'
   +'<div class="mpp-top"><button class="back" data-mpp-close>‹</button><span class="tt">PROFIL JOUEUR</span>'
   +'<button class="mpp-views" data-mpp-views><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg><b data-mpp-vcount>—</b><span>vues</span></button></div>'
-  +'<div class="mpp-identity"><div class="av" style="background:'+grad(ACCENT)+'">'+(player.photo?'<img src="'+esc(player.photo)+'" alt="">':letter(player.pseudo))+'</div>'
+  +'<div class="mpp-identity"><div class="av" style="background:'+grad(activeAccent)+'">'+(player.photo?'<img src="'+esc(player.photo)+'" alt="">':letter(player.pseudo))+'</div>'
   +'<div class="copy"><span class="kicker">JOUEUR MALAWY OPEN UP</span><h2>'+esc(player.pseudo)+'</h2><div class="uid">UID Free Fire : '+esc(player.playerId||'—')+'</div><span class="mpp-status" data-mpp-fstatus>…</span></div></div>'
   +'<div class="mpp-friend" data-mpp-friendrow></div>'
   +'<div class="mpp-score"><article><strong>'+(player.points||0)+'</strong><span>Points</span></article><article><strong>'+(player.wins||0)+'</strong><span>Victoires</span></article><article><strong>'+(player.losses||0)+'</strong><span>Défaites</span></article></div>'
@@ -177,7 +180,7 @@ async function loadPosts(player,isFriend){
   const d=await api('community-feed?scope='+(isFriend?'friends':'public'));
   const posts=(d.posts||[]).filter(p=>p.authorId===player.id);
   if(!posts.length){host.innerHTML=isFriend?'<div class="mpp-soon">Aucune publication pour le moment.</div>':'<div class="mpp-locked"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Aucune publication publique.<br>Ajoute '+esc(player.pseudo)+' pour voir ses publications entre amis.</div>';return;}
-  host.innerHTML=posts.map(p=>'<div class="mpp-post"><div class="h"><div class="pa" style="background:'+grad(ACCENT)+'">'+(p.photo?'<img src="'+esc(p.photo)+'" alt="">':letter(p.pseudo))+'</div><div><b>'+esc(p.pseudo||player.pseudo)+'</b><small>'+esc(timeAgo(p.created))+'</small></div></div><p>'+esc(p.content)+'</p>'+(p.image?'<img class="media" src="'+esc(p.image)+'" alt="" loading="lazy">':'')+'<div class="foot"><span><svg viewBox="0 0 24 24"><path d="M20.8 8.7c0 5.1-8.8 10.2-8.8 10.2S3.2 13.8 3.2 8.7a4.5 4.5 0 0 1 8.8-1.2 4.5 4.5 0 0 1 8.8 1.2Z"/></svg>'+(p.reactions?p.reactions.length:0)+'</span><span><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>'+(p.comments?p.comments.length:0)+'</span></div></div>').join('');
+  host.innerHTML=posts.map(p=>'<div class="mpp-post"><div class="h"><div class="pa" style="background:'+grad(activeAccent)+'">'+(p.photo?'<img src="'+esc(p.photo)+'" alt="">':letter(p.pseudo))+'</div><div><b>'+esc(p.pseudo||player.pseudo)+'</b><small>'+esc(timeAgo(p.created))+'</small></div></div><p>'+esc(p.content)+'</p>'+(p.image?'<img class="media" src="'+esc(p.image)+'" alt="" loading="lazy">':'')+'<div class="foot"><span><svg viewBox="0 0 24 24"><path d="M20.8 8.7c0 5.1-8.8 10.2-8.8 10.2S3.2 13.8 3.2 8.7a4.5 4.5 0 0 1 8.8-1.2 4.5 4.5 0 0 1 8.8 1.2Z"/></svg>'+(p.reactions?p.reactions.length:0)+'</span><span><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>'+(p.comments?p.comments.length:0)+'</span></div></div>').join('');
  }catch(e){host.innerHTML='<div class="mpp-soon">Publications indisponibles pour le moment.</div>';}
 }
 function timeAgo(iso){if(!iso)return'';const diff=Date.now()-Date.parse(iso);if(!Number.isFinite(diff))return'';const m=Math.floor(diff/60000);if(m<1)return'à l’instant';if(m<60)return'il y a '+m+' min';const h=Math.floor(m/60);if(h<24)return'il y a '+h+' h';const d=Math.floor(h/24);return'il y a '+d+' j';}
@@ -198,7 +201,7 @@ async function loadViews(id){
 function openViews(){
  const sub=vSheet.querySelector('[data-mpp-vsub]');if(sub)sub.textContent=currentViews.count+' vue(s) au total';
  const listEl=vSheet.querySelector('[data-mpp-vlist]');
- if(listEl)listEl.innerHTML=currentViews.visitors.length?currentViews.visitors.map(v=>'<div class="mpp-vrow"><div class="va" style="background:'+grad(ACCENT)+'">'+(v.photo?'<img src="'+esc(v.photo)+'" alt="">':letter(v.pseudo))+'</div><div class="vm"><b>'+esc(v.pseudo)+'</b><small>a vu le profil · '+esc(timeAgo(v.date))+'</small></div></div>').join(''):'<div class="mpp-soon">Aucun visiteur pour le moment.</div>';
+ if(listEl)listEl.innerHTML=currentViews.visitors.length?currentViews.visitors.map(v=>'<div class="mpp-vrow"><div class="va" style="background:'+grad(activeAccent)+'">'+(v.photo?'<img src="'+esc(v.photo)+'" alt="">':letter(v.pseudo))+'</div><div class="vm"><b>'+esc(v.pseudo)+'</b><small>a vu le profil · '+esc(timeAgo(v.date))+'</small></div></div>').join(''):'<div class="mpp-soon">Aucun visiteur pour le moment.</div>';
  vBd.classList.add('show');vSheet.hidden=false;requestAnimationFrame(()=>vSheet.classList.add('show'));
 }
 function closeViews(){vSheet.classList.remove('show');vBd.classList.remove('show');setTimeout(()=>{vSheet.hidden=true;},400);}
@@ -214,5 +217,8 @@ document.addEventListener('click',e=>{
  openPreview(player);
 },true);
 
+async function openVisitsFor(profileId){try{const d=await api('profile-visits?profileId='+encodeURIComponent(profileId));currentViews={count:d.count||0,visitors:d.visitors||[]};}catch(e){currentViews={count:0,visitors:[]};}openViews();}
+window.MOU_OPEN_VISITS=openVisitsFor;
+window.MOU_VISITS_COUNT=async id=>{try{const d=await api('profile-visits?profileId='+encodeURIComponent(id));return d.count||0;}catch(e){return 0;}};
 window.MOU_OPEN_PLAYER_PROFILE=name=>{const p=window.MOU_PLAYER_BY_NAME&&window.MOU_PLAYER_BY_NAME(name);if(p)openPreview(p);};
 })();

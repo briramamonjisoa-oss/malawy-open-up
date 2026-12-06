@@ -73,6 +73,7 @@ exports.handler = async (event) => {
         losses: Number(fields.Défaites) || 0,
         matchesPlayed: (Number(fields.Victoires) || 0) + (Number(fields.Défaites) || 0),
         photo: fields.Photo || '',
+        couleur: fields['Couleur profil'] || '',
         freeFireProfile: (()=>{try{return fields['Profil Free Fire JSON']?JSON.parse(fields['Profil Free Fire JSON']):null;}catch{return null;}})(),
         freeFireSyncedAt: fields['Profil Free Fire synchronisé le'] || null,
         participant: false
