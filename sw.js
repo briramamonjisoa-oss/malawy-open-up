@@ -1,4 +1,4 @@
-const CACHE = 'malawy-v150';
+const CACHE = 'malawy-v151';
 
 const ASSETS = [
   '/',
@@ -53,14 +53,19 @@ self.addEventListener('activate', event => {
 });
 
 self.addEventListener('fetch', event => {
-  if (
-    event.request.method !== 'GET' ||
-    new URL(event.request.url).pathname.includes('/.netlify/functions/')
-  ) {
+  if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  const path = url.pathname;
+  if (path.includes('/.netlify/functions/')) {
+    const name = path.slice(path.indexOf('/.netlify/functions/') + 20).replace(/\/$/, '');
+    const PUBLIC = ['players','matches','teams','tournament-rosters','tournaments','guild-info'];
+    if (PUBLIC.includes(name) && !url.searchParams.has('sync') && !url.searchParams.has('inbox')) {
+      const cachedApi = caches.match(event.request);
+      const netApi = fetch(event.request).then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(event.request, copy)); } return r; }).catch(() => null);
+      event.respondWith((async () => { const hit = await cachedApi; if (hit) { event.waitUntil(netApi.then(() => undefined)); return hit; } return (await netApi) || Response.error(); })());
+    }
     return;
   }
-
-  const path = new URL(event.request.url).pathname;
   if(event.request.mode==='navigate'){
     const refresh=fetch(event.request).then(response=>{
       if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put('/index.html',copy));}
