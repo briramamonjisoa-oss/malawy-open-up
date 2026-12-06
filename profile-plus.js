@@ -8,7 +8,7 @@ const grad=c=>'linear-gradient(135deg,'+c+',color-mix(in srgb,'+c+' 55%,#000))';
 const SW=[['Or','#d8c18a'],['Rose','#f3a9c8'],['Bleu','#5ba5eb'],['Violet','#ae7ce1'],['Vert','#7de0c3'],['Rouge','#e8766b']];
 
 const style=document.createElement('style');style.textContent=`
-.mpl-eye{position:fixed;top:calc(12px + env(safe-area-inset-top));right:14px;z-index:11000;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;border:1px solid rgba(216,193,138,.3);background:rgba(20,18,15,.7);backdrop-filter:blur(10px);color:#d8c18a;font:800 13px Inter,Arial,sans-serif;cursor:pointer}
+.mpl-eye{position:fixed;top:calc(64px + env(safe-area-inset-top));right:14px;z-index:11000;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;border:1px solid rgba(216,193,138,.3);background:rgba(20,18,15,.7);backdrop-filter:blur(10px);color:#d8c18a;font:800 13px Inter,Arial,sans-serif;cursor:pointer}
 .mpl-eye svg{width:16px;height:16px;stroke:#d8c18a;fill:none;stroke-width:1.8}.mpl-eye span{color:#aaa295;font-weight:600;font-size:11px}
 .mpl-fab{position:fixed;right:18px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:11000;width:56px;height:56px;border-radius:50%;border:none;cursor:pointer;color:#17120b;font-size:30px;line-height:1;display:grid;place-items:center;background:linear-gradient(135deg,#fbeec4,#d8c18a 55%,#b2975c);box-shadow:0 12px 30px rgba(216,193,138,.4)}
 .mpl-bd{position:fixed;inset:0;z-index:11800;background:rgba(3,3,4,.6);backdrop-filter:blur(7px);opacity:0;pointer-events:none;transition:.3s}
