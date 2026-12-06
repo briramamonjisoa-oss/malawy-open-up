@@ -70,6 +70,7 @@ function render(){
  }).join('')||'<p class="muted">Aucune publication pour le moment.</p>';
  root.innerHTML=renderList(friendPosts,false);
  publicRoot.innerHTML=renderList(publicPosts,true);
+ window.MOU_FRIEND_IDS=friendIds;
  const myHost=document.getElementById('mplMyPostsList');
  if(myHost)myHost.innerHTML=renderList(posts.filter(p=>String(p.authorId)===viewerId),false);
  const mppHost=document.getElementById('mppPostsHost');

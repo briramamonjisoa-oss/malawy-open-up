@@ -117,6 +117,13 @@ exports.handler=async event=>{
    tableCache.delete(RELATIONS);
    return out(200,{success:true});
   }
+  if(action==='unblock'){
+   const target=String(b.targetId||'');if(!target)return out(400,{error:'Joueur invalide.'});
+   const key=[me.id,target].sort().join('_'),rows=await all(RELATIONS,true),existing=rows.find(x=>fields(x)[R.key]===key);
+   if(existing&&fields(existing)[R.status]==='Bloquée')await airtable(RELATIONS+'/'+encodeURIComponent(existing.id),{method:'DELETE'});
+   tableCache.delete(RELATIONS);
+   return out(200,{success:true});
+  }
   return out(400,{error:'Action inconnue.'});
  }catch(e){const status=e.status===429?429:500;return out(status,{error:status===429?'Le service est momentanément très sollicité. Réessaie dans quelques secondes.':e.message||'Erreur serveur.'});}
 };

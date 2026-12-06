@@ -189,6 +189,8 @@ function viewer(group,index){
   const replyInput=layer.querySelector('.mou-story-reply input'),replyButton=layer.querySelector('.mou-story-reply button');
   replyInput.disabled=!!s.mine;replyButton.disabled=!!s.mine;replyInput.placeholder=s.mine?'Ta propre story':'Envoyer un message privé…';
   layer.querySelector('.mou-story-reply-status').textContent='';
+  const storyReplyBox=layer.querySelector('.mou-story-reply'),fset=window.MOU_FRIEND_IDS instanceof Set?window.MOU_FRIEND_IDS:null;
+  if(storyReplyBox)storyReplyBox.style.display=(fset&&s.authorId&&!s.mine&&!fset.has(String(s.authorId)))?'none':'';
   layer.querySelector('.mou-story-prev').disabled=current===0;
   layer.querySelector('.mou-story-next').disabled=current===group.length-1;
  }

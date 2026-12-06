@@ -7,7 +7,7 @@ const tableCache=new Map(),tableInflight=new Map();
 async function all(table){
  const cached=tableCache.get(table);if(cached&&Date.now()-cached.time<10000)return cached.rows;
  if(tableInflight.has(table))return tableInflight.get(table);
- const task=(async()=>{let records=[],offset;do{const q=new URLSearchParams({pageSize:'100',returnFieldsByFieldId:'true'});if(offset)q.set('offset',offset);const d=await airtable(encodeURIComponent(table)+'?'+q);records.push(...(d.records||[]));offset=d.offset;}while(offset&&records.length<500);tableCache.set(table,{time:Date.now(),rows:records});return records;})();
+ const task=(async()=>{let lastErr;for(let attempt=0;attempt<2;attempt++){try{let records=[],offset;do{const q=new URLSearchParams({pageSize:'100',returnFieldsByFieldId:'true'});if(offset)q.set('offset',offset);const d=await airtable(encodeURIComponent(table)+'?'+q);records.push(...(d.records||[]));offset=d.offset;}while(offset&&records.length<500);tableCache.set(table,{time:Date.now(),rows:records});return records;}catch(e){lastErr=e;if(attempt===0)await new Promise(r=>setTimeout(r,650));}}throw lastErr;})();
  tableInflight.set(table,task);try{return await task;}finally{tableInflight.delete(table);}
 }
 exports.handler=async event=>{
@@ -17,9 +17,10 @@ exports.handler=async event=>{
   let playerPseudo='Joueur',playerPhoto='';
   if(method==='GET'){
    const scope=event.queryStringParameters?.scope||'all';
-   const [posts,reactions,comments,relations]=await Promise.all([all(POSTS),all(REACTIONS),all(COMMENTS),(scope==='public'||scope==='friends')&&player?all('tblQoAGcQhii58Hwe'):Promise.resolve([])]);
+   const [posts,reactions,comments,relations]=await Promise.all([all(POSTS),all(REACTIONS),all(COMMENTS),player?all('tblQoAGcQhii58Hwe').catch(()=>[]):Promise.resolve([])]);
    const accepted=new Set(relations.filter(r=>r.fields?.fldV1k5nClaf3CT9M==='Acceptée').flatMap(r=>[r.fields?.fldV969gNKryDledy,r.fields?.fldbn9UWoDNNZPpS6]).filter(id=>id&&id!==player?.id));
-   const visible=posts.filter(x=>{const author=x.fields?.[F.p.author]||'';return x.fields?.[F.p.status]==='Publié'&&(scope==='public'?author!==player?.id&&!accepted.has(author):scope==='friends'?author===player?.id||accepted.has(author):true);});
+   const blocked=new Set(relations.filter(r=>r.fields?.fldV1k5nClaf3CT9M==='Bloquée').flatMap(r=>[r.fields?.fldV969gNKryDledy,r.fields?.fldbn9UWoDNNZPpS6]).filter(id=>id&&id!==player?.id));
+   const visible=posts.filter(x=>{const author=x.fields?.[F.p.author]||'';return x.fields?.[F.p.status]==='Publié'&&!blocked.has(author)&&(scope==='public'?author!==player?.id&&!accepted.has(author):scope==='friends'?author===player?.id||accepted.has(author):true);});
    return out(200,{viewerId:player?.id||'',posts:visible.sort((a,b)=>(b.fields[F.p.created]||'').localeCompare(a.fields[F.p.created]||'')).map(x=>{const f=x.fields||{};return{id:x.id,authorId:f[F.p.author]||'',canDelete:Boolean(admin||(player&&f[F.p.author]===player.id)),pseudo:f[F.p.pseudo]||'Joueur',photo:f[F.p.photo]||'',content:f[F.p.content]||'',image:f[F.p.image]||'',created:f[F.p.created]||'',reactions:reactions.filter(r=>r.fields?.[F.r.post]===x.id).map(r=>({type:r.fields[F.r.type],mine:Boolean(player&&r.fields[F.r.author]===player.id)})),comments:comments.filter(c=>c.fields?.[F.c.post]===x.id).map(c=>({id:c.id,text:c.fields[F.c.text]||'',parent:c.fields[F.c.parent]||'',pseudo:c.fields[F.c.pseudo]||'Joueur',photo:c.fields[F.c.photo]||'',created:c.fields[F.c.created]||'',authorId:c.fields[F.c.author]||''}))};})});
   }
   if(method!=='POST')return out(405,{error:'Méthode non autorisée.'});
