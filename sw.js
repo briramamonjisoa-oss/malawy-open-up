@@ -1,4 +1,4 @@
-const CACHE = 'malawy-v172';
+const CACHE = 'malawy-v173';
 
 const ASSETS = [
   '/',

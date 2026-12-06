@@ -3,6 +3,9 @@
 if(window.__MOU_PROFILE_PLUS__)return;window.__MOU_PROFILE_PLUS__=true;
 const API=location.origin+'/.netlify/functions/';
 const token=()=>localStorage.getItem('mou_player_token')||'';
+function mouEscB(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+async function openBlockedPanel(){const bd=document.createElement('div');bd.className='mou-post-menu-bd';bd.innerHTML='<div class="mou-post-menu" role="dialog" aria-modal="true" style="max-height:80vh;overflow:auto"><div class="mou-pm-title">COMPTES BLOQUÉS</div><div data-blk-list style="font-size:13px;color:#cfc7b6">Chargement…</div><button type="button" data-blk-close style="margin-top:12px;width:100%;padding:12px;border-radius:13px;border:1px solid rgba(216,193,138,.22);background:transparent;color:#aaa295;font-weight:800;cursor:pointer">Fermer</button></div>';document.body.appendChild(bd);const listEl=bd.querySelector('[data-blk-list]');bd.addEventListener('click',async e=>{if(e.target===bd||e.target.closest('[data-blk-close]')){bd.remove();return;}const u=e.target.closest('[data-unblk]');if(u){u.disabled=true;u.textContent='…';try{await fetch(API+'friends',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token()},body:JSON.stringify({action:'unblock',targetId:u.dataset.unblk})});const row=u.closest('[data-blk-row]');if(row)row.remove();if(!listEl.querySelector('[data-blk-row]'))listEl.innerHTML='<div style="color:#8a8478;padding:10px 0">Aucun compte bloqué.</div>';if(typeof showToast==='function')showToast('Compte débloqué');}catch(err){u.disabled=false;u.textContent='Débloquer';}}});try{const r=await fetch(API+'friends',{headers:{Authorization:'Bearer '+token()}});const d=await r.json();const blocked=(d.relations||[]).filter(x=>x.status==='Bloquée');listEl.innerHTML=blocked.length?blocked.map(x=>'<div data-blk-row style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid rgba(216,193,138,.12)"><span>'+mouEscB(x.pseudo||'Joueur')+'</span><button type="button" data-unblk="'+mouEscB(x.otherId)+'" style="padding:8px 14px;border-radius:11px;border:1px solid rgba(216,193,138,.35);background:rgba(216,193,138,.08);color:#e3c87d;font-weight:800;cursor:pointer">Débloquer</button></div>').join(''):'<div style="color:#8a8478;padding:10px 0">Aucun compte bloqué.</div>';}catch(e){listEl.textContent='Impossible de charger la liste.';}}
+document.addEventListener('click',e=>{if(e.target.closest('#mouBlockedBtn')){e.preventDefault();openBlockedPanel();}});
 const self=()=>(window.MOU_SELF&&window.MOU_SELF())||null;
 const grad=c=>'linear-gradient(135deg,'+c+',color-mix(in srgb,'+c+' 55%,#000))';
 const SW=[['Or','#d8c18a'],['Rose','#f3a9c8'],['Bleu','#5ba5eb'],['Violet','#ae7ce1'],['Vert','#7de0c3'],['Rouge','#e8766b']];
@@ -37,7 +40,7 @@ const style=document.createElement('style');style.textContent=`
 #profile #mouProfileHub{display:block!important}
 #profile #mouProfileHub>*+*{margin-top:15px}
 #profile #playerProfile{overflow:visible!important}
-#profile #mouProfileHub .mou-profile-identity{position:-webkit-sticky;position:sticky;top:calc(8px + env(safe-area-inset-top));z-index:30}
+#profile #mouProfileHub .mou-profile-identity{position:-webkit-sticky;position:sticky;top:calc(var(--header) + 8px + env(safe-area-inset-top));z-index:29}
 `;document.head.appendChild(style);
 
 const eye=document.createElement('button');eye.className='mpl-eye';eye.id='mplEye';eye.type='button';eye.innerHTML='<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg><b data-c>—</b><span>vues</span>';
