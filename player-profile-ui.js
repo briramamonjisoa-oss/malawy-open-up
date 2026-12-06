@@ -200,6 +200,7 @@ function closeFull(){full.classList.remove('show');setTimeout(()=>{full.hidden=t
 
 async function loadPosts(player,isFriend){
  const host=full.querySelector('[data-mpp-posts]');if(!host)return;
+ if(window.MOU_RENDER_AUTHOR_POSTS){host.innerHTML='<div class="community-feed"><div id="mppPostsHost"><div class="mpp-soon">Chargement des publications…</div></div></div>';try{window.MOU_RENDER_AUTHOR_POSTS(player.id);}catch(e){}return;}
  try{
   const d=await api('community-feed?scope='+(isFriend?'friends':'public'));
   const posts=(d.posts||[]).filter(p=>p.authorId===player.id);
