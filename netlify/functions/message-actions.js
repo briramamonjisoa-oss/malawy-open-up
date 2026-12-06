@@ -21,6 +21,11 @@ exports.handler=async event=>{
    return out(200,{reactions:rows.map(r=>({playerId:r.fields?.[X.player],emoji:r.fields?.[X.emoji]}))});
   }
   if(event.httpMethod!=='POST')return out(405,{error:'Méthode non autorisée.'});
+  if(b.action==='delete'){
+   if((msg.fields||{})[F.from]!==me.id)return out(403,{error:'Tu ne peux supprimer que tes propres messages.'});
+   await airtable(encodeURIComponent(TABLE)+'/'+encodeURIComponent(msg.id),{method:'PATCH',body:JSON.stringify({fields:{[F.status]:'Supprimé'}})});
+   return out(200,{success:true,deleted:true});
+  }
   const emoji=String(b.emoji||'');if(!allowed.has(emoji))return out(400,{error:'Réaction non autorisée.'});
   const key=id+':'+me.id,rows=await find(REACTIONS,`{Clé réaction}=${val(key)}`),existing=rows[0];
   if(existing&&existing.fields?.[X.emoji]===emoji){await airtable(encodeURIComponent(REACTIONS)+'/'+encodeURIComponent(existing.id),{method:'DELETE'});return out(200,{success:true,removed:true});}

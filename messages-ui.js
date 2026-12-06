@@ -119,7 +119,7 @@ function renderMessages(){
  const box=$('mouChatMessages');
  if(activeId&&messages.length)saveChatCache(activeId,messages);
  // Keep native audio elements alive across unchanged polls in Android WebView.
- const renderKey=JSON.stringify([activeId,activeGroupId,messages.map(m=>[m.messageId||m.id,m.content,m.created,m.readAt||''])]);
+ const renderKey=JSON.stringify([activeId,activeGroupId,messages.map(m=>[m.messageId||m.id,m.content,m.created,m.readAt||'',(m.reactions||[]).map(r=>r.emoji).join('')])]);
  if(renderKey===lastRenderedMessagesKey)return;
  const audioElements=new Map();
  // Detach existing players before updating the message list: moving the same
@@ -133,7 +133,10 @@ function renderMessages(){
   const name=m.senderPseudo||'Joueur',avatar=m.senderPhoto?'<img src="'+esc(m.senderPhoto)+'" alt="" loading="lazy">':esc(name.slice(0,1).toUpperCase());
   const stamp=new Date(m.created).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
   const raw=String(m.content||''),quote=raw.match(/^↪ ([^\n]+)\n\n/),body=quote?raw.slice(quote[0].length):raw;
-  return '<article class="mou-chat-message-row '+(m.mine?'mine':'')+'"><button type="button" class="mou-chat-sender-avatar" data-public-player="'+esc(name)+'" data-player-id="'+esc(m.senderId||"")+'" aria-label="Voir le profil de '+esc(name)+'">'+avatar+'</button><div class="mou-chat-message-main"><button type="button" class="mou-chat-sender-name" data-public-player="'+esc(name)+'" data-player-id="'+esc(m.senderId||"")+'">'+esc(name)+'</button><div class="mou-chat-bubble '+(m.mine?'mine':'')+'" data-message-id="'+esc(m.messageId||m.id)+'">'+(quote?'<div class="mou-reply-quote">'+esc(quote[1])+'</div>':'')+renderMedia(body)+'<time>'+esc(stamp)+(m.mine?(activeGroupId?' · Envoyé':(m.readAt?' · Lu':' · Envoyé')):'')+'</time><div class="mou-message-actions"><button type="button" data-reply="'+esc(m.messageId||m.id)+'">↩ Répondre</button>'+(!activeGroupId?'<button type="button" data-react="'+esc(m.messageId||m.id)+'">☺ Réagir</button>':'')+'</div></div></div></article>';
+  const mid=esc(m.messageId||m.id);
+  const rc={};(Array.isArray(m.reactions)?m.reactions:[]).forEach(x=>{if(x.emoji)rc[x.emoji]=(rc[x.emoji]||0)+1;});
+  const reactChips=Object.keys(rc).length?'<div class="mou-msg-reactions">'+Object.keys(rc).map(em=>'<span class="mou-rchip">'+em+(rc[em]>1?' '+rc[em]:'')+'</span>').join('')+'</div>':'';
+  return '<article class="mou-chat-message-row '+(m.mine?'mine':'')+'"><button type="button" class="mou-chat-sender-avatar" data-public-player="'+esc(name)+'" data-player-id="'+esc(m.senderId||"")+'" aria-label="Voir le profil de '+esc(name)+'">'+avatar+'</button><div class="mou-chat-message-main"><button type="button" class="mou-chat-sender-name" data-public-player="'+esc(name)+'" data-player-id="'+esc(m.senderId||"")+'">'+esc(name)+'</button><div class="mou-chat-bubble '+(m.mine?'mine':'')+'" data-message-id="'+mid+'">'+(quote?'<div class="mou-reply-quote">'+esc(quote[1])+'</div>':'')+renderMedia(body)+'<time>'+esc(stamp)+(m.mine?(activeGroupId?' · Envoyé':(m.readAt?' · Lu':' · Envoyé')):'')+'</time>'+reactChips+'<div class="mou-message-actions"><button type="button" data-reply="'+mid+'">↩ Répondre</button>'+(!activeGroupId?'<button type="button" data-react="'+mid+'">☺ Réagir</button>':'')+(m.mine?'<button type="button" data-delete="'+mid+'">🗑 Supprimer</button>':'')+'</div></div></div></article>';
  }).join(''):'<p class="mou-message-empty">C’est le début de votre conversation. Envoie le premier message !</p>';
  for(const [messageId,audio] of audioElements){
   const bubble=[...box.querySelectorAll('.mou-chat-bubble[data-message-id]')].find(el=>el.dataset.messageId===messageId);
@@ -208,6 +211,9 @@ const mediaStyle=document.createElement('style');mediaStyle.textContent=`
 .mou-chat-media video,.mou-chat-media audio{max-width:100%}
 .mou-chat-media audio{width:230px;height:38px}
 .mou-chat-bubble .mou-media-caption{display:block;margin-top:7px}
+.mou-msg-reactions{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.mou-rchip{font-size:12px;background:rgba(216,193,138,.14);border:1px solid rgba(216,193,138,.28);border-radius:999px;padding:2px 8px}
+.mou-message-actions [data-delete]{color:#e8766b}
 .mou-chat-theme{display:flex;gap:6px;align-items:center}
 .mou-chat-theme button{width:24px;height:24px;border-radius:50%;border:1px solid #d8c18a}
 .mou-chat-theme button[aria-pressed=true]{outline:2px solid #fff;outline-offset:2px}
@@ -316,9 +322,10 @@ const replyPreview=document.createElement('div');replyPreview.className='mou-rep
 $('mouChatMessages').addEventListener('click',async e=>{
  const profile=e.target.closest('[data-player-id]');if(profile){e.preventDefault();e.stopPropagation();openSenderProfile(profile.dataset.playerId);return;}
  const reply=e.target.closest('[data-reply]');if(reply){const m=messages.find(x=>(x.messageId||x.id)===reply.dataset.reply);if(!m)return;const content=String(m.content||'').replace(/^↪ [^\\n]+\\n\\n/,'');replyTo={name:m.senderPseudo||'Joueur',content:content.slice(0,140)};replyPreview.textContent='Réponse à '+replyTo.name+' : '+replyTo.content;replyPreview.hidden=false;$('mouChatInput').focus();return;}
+ const del=e.target.closest('[data-delete]');if(del){if(typeof confirm==='function'&&!confirm('Supprimer ce message ?'))return;const id=del.dataset.delete;try{await request('message-actions',{method:'POST',body:JSON.stringify({messageId:id,action:'delete'})});messages=messages.filter(x=>(x.messageId||x.id)!==id);lastRenderedMessagesKey='';renderMessages();}catch(error){status(error.message);}return;}
  const audio=e.target.closest('audio.mou-chat-audio');if(audio){e.stopPropagation();return;}
   const react=e.target.closest('[data-react]');if(react){let picker=react.parentElement.querySelector('.mou-reaction-picker');if(picker){picker.remove();return;}picker=document.createElement('span');picker.className='mou-reaction-picker';picker.innerHTML=['❤️','😂','👍','😮','😢','🔥'].map(emoji=>'<button type=\"button\" data-emoji=\"'+emoji+'\" data-message=\"'+esc(react.dataset.react)+'\">'+emoji+'</button>').join('');react.parentElement.append(picker);return;}
- const choice=e.target.closest('[data-emoji]');if(choice){try{const result=await request('message-actions',{method:'POST',body:JSON.stringify({messageId:choice.dataset.message,emoji:choice.dataset.emoji})});choice.parentElement.innerHTML=result.removed?'':'<b>'+choice.dataset.emoji+'</b>'; }catch(error){status(error.message);}return;}
+ const choice=e.target.closest('[data-emoji]');if(choice){const picker=choice.parentElement;try{await request('message-actions',{method:'POST',body:JSON.stringify({messageId:choice.dataset.message,emoji:choice.dataset.emoji})});if(picker&&picker.remove)picker.remove();const d=await request(activeGroupId?'messages?group='+encodeURIComponent(activeGroupId):'messages?with='+encodeURIComponent(activeId));messages=d.messages||[];lastRenderedMessagesKey='';renderMessages();}catch(error){status(error.message);}return;}
 });
 $('mouChatForm').addEventListener('submit',async e=>{
  e.preventDefault();const input=$('mouChatInput'),content=input.value.trim();if(!content||(!activeId&&!activeGroupId))return;

@@ -27,6 +27,13 @@ const style=document.createElement('style');style.textContent=`
 .mpl-sw[aria-pressed=true]::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:900;text-shadow:0 1px 3px #000}
 .mpl-toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%) translateY(20px);opacity:0;z-index:12000;background:rgba(22,20,17,.92);border:1px solid rgba(216,193,138,.3);color:#f3eee5;padding:12px 18px;border-radius:13px;font:600 13px Inter,Arial,sans-serif;transition:.3s;pointer-events:none}
 .mpl-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.mpl-myposts{margin:18px 0 0}
+.mpl-mp-title{font-size:12px;letter-spacing:.14em;color:#d8c18a;font-weight:800;margin:0 0 12px}
+.mpl-post{padding:14px;border-radius:16px;border:1px solid rgba(216,193,138,.16);background:rgba(20,18,15,.42);margin-bottom:11px;color:#f3eee5}
+.mpl-post-txt{font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.mpl-post img{width:100%;border-radius:12px;margin-top:10px}
+.mpl-post-foot{margin-top:10px;color:#aaa295;font-size:12px}
+.mpl-mp-empty{color:#aaa295;font-size:13px;text-align:center;padding:16px;border:1px dashed rgba(216,193,138,.2);border-radius:14px}
 `;document.head.appendChild(style);
 
 const eye=document.createElement('button');eye.className='mpl-eye';eye.id='mplEye';eye.type='button';eye.innerHTML='<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg><b data-c>—</b><span>vues</span>';
@@ -61,10 +68,14 @@ async function saveColor(c){
  try{const r=await fetch(API+'player-account',{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token()},body:JSON.stringify({couleur:c})});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Erreur');const s=self();if(s)s.couleur=c;applyOwnColor(c);buildSwatches();showToast('Couleur enregistrée ✓ — appliquée à ton profil');}catch(e){showToast(e.message||'Échec');}
 }
 
-async function refreshEye(){applyOwnColor((self()||{}).couleur);const s=self();const c=eye.querySelector('[data-c]');if(!s||!s.id||!window.MOU_VISITS_COUNT){if(c)c.textContent='0';return;}try{const n=await window.MOU_VISITS_COUNT(s.id);if(c)c.textContent=n;}catch(e){}}
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const myPosts=document.createElement('section');myPosts.id='mplMyPosts';myPosts.className='mpl-myposts';myPosts.hidden=true;myPosts.innerHTML='<h3 class="mpl-mp-title">MES PUBLICATIONS</h3><div class="mpl-mp-list"></div>';
+function postCard(p){return '<div class="mpl-post"><div class="mpl-post-txt">'+esc(p.content||'').replace(/\n/g,'<br>')+'</div>'+(p.image?'<img src="'+esc(p.image)+'" alt="" loading="lazy">':'')+'<div class="mpl-post-foot">❤ '+((p.reactions||[]).length)+' · 💬 '+((p.comments||[]).length)+'</div></div>';}
+async function loadMyPosts(){const s=self();const list=myPosts.querySelector('.mpl-mp-list');if(!list)return;if(!s||!s.id){myPosts.hidden=true;return;}myPosts.hidden=false;if(!myPosts.dataset.loaded)list.innerHTML='<div class="mpl-mp-empty">Chargement…</div>';try{const r=await fetch(API+'community-feed?scope=friends',{headers:{Authorization:'Bearer '+token()},cache:'no-store'});const d=await r.json();const mine=(d.posts||[]).filter(p=>p.authorId===s.id);myPosts.dataset.loaded='1';list.innerHTML=mine.length?mine.map(postCard).join(''):'<div class="mpl-mp-empty">Aucune publication pour le moment. Appuie sur + pour publier ta premiere.</div>';}catch(e){list.innerHTML='<div class="mpl-mp-empty">Publications indisponibles.</div>';}}
+async function refreshEye(){applyOwnColor((self()||{}).couleur);loadMyPosts();const s=self();const c=eye.querySelector('[data-c]');if(!s||!s.id||!window.MOU_VISITS_COUNT){if(c)c.textContent='0';return;}try{const n=await window.MOU_VISITS_COUNT(s.id);if(c)c.textContent=n;}catch(e){}}
 eye.onclick=()=>{const s=self();if(s&&s.id&&window.MOU_OPEN_VISITS)window.MOU_OPEN_VISITS(s.id);};
 
-function inject(){const prof=document.getElementById('profile');if(!prof)return false;if(!document.getElementById('mplFab')){prof.appendChild(eye);prof.appendChild(fab);}refreshEye();return true;}
+function inject(){const prof=document.getElementById('profile');if(!prof)return false;if(!document.getElementById('mplFab')){prof.appendChild(eye);prof.appendChild(fab);prof.appendChild(myPosts);}refreshEye();return true;}
 if(!inject()){const obs=new MutationObserver(()=>{if(inject())obs.disconnect();});obs.observe(document.body,{childList:true,subtree:true});}
 window.addEventListener('mou:page-change',e=>{if(e.detail&&e.detail.page==='profile')refreshEye();});
 window.addEventListener('mou:player-auth',()=>setTimeout(refreshEye,1500));
