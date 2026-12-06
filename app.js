@@ -445,7 +445,7 @@ async function refreshPublicData(){
 window.addEventListener('focus',refreshPublicData);
 window.addEventListener('pageshow',refreshPublicData);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshPublicData()});
-setInterval(refreshPublicData,60000);
+setInterval(refreshPublicData,120000);
 let freeFireProfileRefreshBusy=false;
 async function refreshConnectedFreeFireProfile(){
  if(freeFireProfileRefreshBusy||document.hidden||!state.playerToken||!state.player||$('#playerProfile').hidden)return;

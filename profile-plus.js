@@ -43,6 +43,7 @@ colorSheet.innerHTML='<div class="handle"></div><h3>Ma couleur de profil</h3><di
 document.body.appendChild(colorSheet);
 const toast=document.createElement('div');toast.className='mpl-toast';document.body.appendChild(toast);
 function showToast(m){toast.textContent=m;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),2000);}
+function applyOwnColor(c){if(!c)return;try{document.documentElement.style.setProperty('--mpl-accent',c);eye.style.color=c;const sv=eye.querySelector('svg');if(sv)sv.style.stroke=c;fab.style.background='linear-gradient(135deg,color-mix(in srgb,'+c+' 35%,#fff),'+c+' 55%,color-mix(in srgb,'+c+' 70%,#000))';document.body.style.setProperty('--accent',c);}catch(e){}}
 function openSheet(s){bd.classList.add('show');s.hidden=false;requestAnimationFrame(()=>s.classList.add('show'));}
 function closeSheets(){[menu,colorSheet].forEach(s=>s.classList.remove('show'));bd.classList.remove('show');setTimeout(()=>{menu.hidden=true;colorSheet.hidden=true;},400);}
 bd.onclick=closeSheets;
@@ -57,10 +58,10 @@ function buildSwatches(){const host=colorSheet.querySelector('[data-mpl-swatches
  host.querySelectorAll('.mpl-sw').forEach(b=>b.onclick=()=>saveColor(b.dataset.c));
 }
 async function saveColor(c){
- try{const r=await fetch(API+'player-account',{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token()},body:JSON.stringify({couleur:c})});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Erreur');const s=self();if(s)s.couleur=c;buildSwatches();showToast('Couleur enregistrée ✓');}catch(e){showToast(e.message||'Échec');}
+ try{const r=await fetch(API+'player-account',{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token()},body:JSON.stringify({couleur:c})});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Erreur');const s=self();if(s)s.couleur=c;applyOwnColor(c);buildSwatches();showToast('Couleur enregistrée ✓ — appliquée à ton profil');}catch(e){showToast(e.message||'Échec');}
 }
 
-async function refreshEye(){const s=self();const c=eye.querySelector('[data-c]');if(!s||!s.id||!window.MOU_VISITS_COUNT){if(c)c.textContent='0';return;}try{const n=await window.MOU_VISITS_COUNT(s.id);if(c)c.textContent=n;}catch(e){}}
+async function refreshEye(){applyOwnColor((self()||{}).couleur);const s=self();const c=eye.querySelector('[data-c]');if(!s||!s.id||!window.MOU_VISITS_COUNT){if(c)c.textContent='0';return;}try{const n=await window.MOU_VISITS_COUNT(s.id);if(c)c.textContent=n;}catch(e){}}
 eye.onclick=()=>{const s=self();if(s&&s.id&&window.MOU_OPEN_VISITS)window.MOU_OPEN_VISITS(s.id);};
 
 function inject(){const prof=document.getElementById('profile');if(!prof)return false;if(!document.getElementById('mplFab')){prof.appendChild(eye);prof.appendChild(fab);}refreshEye();return true;}
