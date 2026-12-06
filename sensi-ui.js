@@ -289,7 +289,7 @@ let detected=null,current=null;
 
 const sim=$('mouSensiSim');
 SIM_DEVICES.forEach((d,i)=>{const o=document.createElement('option');o.value=i;o.textContent=d.brand+' '+d.model;sim.appendChild(o);});
-{const o=document.createElement('option');o.value='pc';o.textContent='🖥️ PC / Émulateur (MSI, BlueStacks)';sim.appendChild(o);}
+{const o=document.createElement('option');o.value='pc';o.textContent='PC / Émulateur (MSI, BlueStacks)';sim.appendChild(o);}
 
 function render(dev){
  $('mouSensiBrand').textContent=dev.brand;$('mouSensiModel').textContent=dev.model;
@@ -308,10 +308,10 @@ function showSheetPC(dev){
  const sig=String((dev.screen||'')+'|'+(dev.cores||'')+'|'+(dev.hz||'')+'|'+(dev.model||''));const h=hash(sig);
  const pc={general:7+(h%29),redDot:5+(Math.floor(h/29)%6),scope2x:0,scope4x:0,sniper:0,freeLook:0},maxv={general:35,redDot:10,scope2x:1,scope4x:1,sniper:1,freeLook:1};
  const rows=$('mouSensiRows');
- rows.innerHTML='<div style="padding:12px 14px;border-radius:14px;border:1px dashed rgba(216,193,138,.3);background:rgba(216,193,138,.06);font-size:12px;line-height:1.55;color:#c8b98f;margin-bottom:6px">🖥️ Émulateur : <b>MSI</b> ou <b>BlueStacks</b><br>Résolution : <b>1920×1080</b> · DPI émulateur : <b>240</b> · DPI souris : <b>800</b></div>';
+ rows.innerHTML='<div style="padding:12px 14px;border-radius:14px;border:1px dashed rgba(216,193,138,.3);background:rgba(216,193,138,.06);font-size:12px;line-height:1.55;color:#c8b98f;margin-bottom:6px"><svg viewBox="0 0 24 24" style="width:15px;height:15px;vertical-align:-2px;margin-right:7px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Émulateur : <b>MSI</b> ou <b>BlueStacks</b><br>Résolution : <b>1920×1080</b> · DPI émulateur : <b>240</b> · DPI souris : <b>800</b></div>';
  for(const k of Object.keys(LABELS)){const pct=Math.round((pc[k]/maxv[k])*100);
   rows.insertAdjacentHTML('beforeend','<div class="mou-sensi-row"><div class="mou-sensi-row-top"><svg class="mou-sensi-row-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">'+ICONS[k]+'</svg><span class="mou-sensi-row-name">'+LABELS[k]+'</span><span class="mou-sensi-row-val">'+pc[k]+'</span></div><div class="mou-sensi-bar"><i data-w="'+pct+'"></i></div></div>');}
- rows.insertAdjacentHTML('beforeend','<div style="margin-top:10px;font-size:11px;color:#8a8478;line-height:1.55">⚙️ Général : max 35 · Viseur : max 10 (selon ton PC). Le reste doit rester à 0. La précision vient du DPI souris (800), différent du DPI émulateur.</div>');
+ rows.insertAdjacentHTML('beforeend','<div style="margin-top:10px;font-size:11px;color:#8a8478;line-height:1.55"><svg viewBox="0 0 24 24" style="width:13px;height:13px;vertical-align:-2px;margin-right:6px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Général : max 35 · Viseur : max 10 (selon ton PC). Le reste doit rester à 0. La précision vient du DPI souris (800), différent du DPI émulateur.</div>');
  backdrop.hidden=false;sheet.hidden=false;
  requestAnimationFrame(()=>requestAnimationFrame(()=>{backdrop.classList.add('show');sheet.classList.add('show');rows.querySelectorAll('.mou-sensi-bar > i').forEach(b=>b.style.width=b.dataset.w+'%');}));
  window.__mouLastSensi={dev,s:{...pc,dpi:800}};
