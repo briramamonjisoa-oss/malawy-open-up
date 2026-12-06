@@ -1,4 +1,4 @@
-const CACHE = 'malawy-v171';
+const CACHE = 'malawy-v172';
 
 const ASSETS = [
   '/',
@@ -25,7 +25,7 @@ const ASSETS = [
   '/community-feed.js?v=interactions-overlay-v6',
   '/stories-presence-ui.js?v=11',
   '/navbar-v2.js?v=meniscus-5',
-  '/sensi-ui.js?v=sensi-2',
+  '/sensi-ui.js?v=sensi-3',
   '/player-profile-ui.js?v=pp-5',
   '/profile-plus.js?v=pp-1',
   '/manifest.webmanifest',
