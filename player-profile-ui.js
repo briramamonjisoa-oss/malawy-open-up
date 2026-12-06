@@ -171,7 +171,7 @@ async function openFull(player){
  full.hidden=false;requestAnimationFrame(()=>full.classList.add('show'));full.scrollTop=0;
  full.innerHTML='<div class="stars"></div><div class="mpp-wrap">'
   +'<div class="mpp-top"><button class="back" data-mpp-close>‹</button><span class="tt">PROFIL JOUEUR</span>'
-  +'<button class="mpp-views" data-mpp-views><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg><b data-mpp-vcount>—</b><span>vues</span></button><button class="mpp-pmenu" data-mpp-pmenu aria-label="Options">⋯</button></div>'
+  +'<button class="mpp-views" data-mpp-views><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg><b data-mpp-vcount>—</b><span>vues</span></button><button class="mpp-pmenu" data-mpp-refresh aria-label="Actualiser"><svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;vertical-align:-3px"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v4h-4"/></svg></button><button class="mpp-pmenu" data-mpp-pmenu aria-label="Options"><svg viewBox="0 0 24 24" style="width:20px;height:20px;fill:currentColor;vertical-align:-4px"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>'
   +'<div class="mpp-identity"><div class="av" style="background:'+grad(activeAccent)+'">'+(player.photo?'<img src="'+esc(player.photo)+'" alt="">':letter(player.pseudo))+'</div>'
   +'<div class="copy"><span class="kicker">JOUEUR MALAWY OPEN UP</span><h2>'+esc(player.pseudo)+'</h2><div class="uid">UID Free Fire : '+esc(player.playerId||'—')+'</div><span class="mpp-status" data-mpp-fstatus>…</span></div></div>'
   +'<div class="mpp-friend" data-mpp-friendrow></div>'
@@ -185,6 +185,7 @@ async function openFull(player){
  full.querySelector('[data-mpp-close]').onclick=closeFull;
  full.querySelector('[data-mpp-views]').onclick=openViews;
  full.querySelector('[data-mpp-pmenu]').onclick=()=>openProfileMenu(player);
+ const mppRf=full.querySelector('[data-mpp-refresh]');if(mppRf)mppRf.onclick=()=>{mppRf.style.opacity='.4';openFull(player);};
  full.querySelectorAll('[data-mpp-acctoggle]').forEach(btn=>btn.onclick=()=>btn.closest('[data-mpp-acc]').classList.toggle('open'));
  loadViews(player.id);
  loadStories(player);

@@ -13,14 +13,15 @@ exports.handler=async event=>{
    // Charger d'abord les stories : une panne de lecture des relations ne doit
    // jamais masquer les stories publiques ou celles du joueur connecté.
    const rows=await all(TABLE);
-   let friends=new Set();
+   let friends=new Set(),blocked=new Set();
    try{
     const relations=await all(REL);
     friends=new Set(relations.filter(x=>x.fields?.[R.status]==='Acceptée'&&(x.fields[R.from]===me.id||x.fields[R.to]===me.id)).map(x=>x.fields[R.from]===me.id?x.fields[R.to]:x.fields[R.from]));
+    blocked=new Set(relations.filter(x=>x.fields?.[R.status]==='Bloquée'&&(x.fields[R.from]===me.id||x.fields[R.to]===me.id)).map(x=>x.fields[R.from]===me.id?x.fields[R.to]:x.fields[R.from]));
    }catch(relationError){console.warn('Stories: relations indisponibles, stories publiques conservées',relationError);}
    const playerRows=await all(PLAYERS).catch(()=>[]),playerMap=new Map(playerRows.map(x=>[x.id,x.fields||{}]));
    const reactionRows=await all('tbll4617fx7IWwHIF').catch(()=>[]);
-   const visible=rows.filter(x=>{const f=x.fields||{};const expiry=Date.parse(f[F.expires]||'')||Date.parse(f[F.created]||'')+86400000;return f[F.status]==='Publié'&&expiry>now&&(f[F.author]===me.id||f[F.audience]==='Tous'||(f[F.audience]==='Amis'&&friends.has(f[F.author])));});
+   const visible=rows.filter(x=>{const f=x.fields||{};const expiry=Date.parse(f[F.expires]||'')||Date.parse(f[F.created]||'')+86400000;return f[F.status]==='Publié'&&expiry>now&&!blocked.has(f[F.author])&&(f[F.author]===me.id||f[F.audience]==='Tous'||(f[F.audience]==='Amis'&&friends.has(f[F.author])));});
    return out(200,{stories:visible.sort((a,b)=>String(a.fields[F.created]).localeCompare(String(b.fields[F.created]))).map(x=>{const f=x.fields||{},p=playerMap.get(f[F.author])||{},rr=reactionRows.filter(r=>r.fields?.fldkr9L5Ba2XOEl1J===x.id);return{id:x.id,authorId:f[F.author],pseudo:f[F.pseudo]||p.fldaNsxza3T3krjfr||'Joueur',photo:f[F.photo]||p.flds2WZeeSrLJZVOC||'',media:f[F.media]||'',caption:f[F.caption]||'',created:f[F.created]||'',expires:f[F.expires]||'',mine:f[F.author]===me.id,reactionCounts:{'Cœur':rr.filter(r=>r.fields?.fldCZIIrH61GvxqIB==='Cœur').length,'Étoile':rr.filter(r=>r.fields?.fldCZIIrH61GvxqIB==='Étoile').length},myReaction:rr.find(r=>r.fields?.fldoE2V95Bib1KJuv===me.id)?.fields?.fldCZIIrH61GvxqIB||''};})});
   }
   if(event.httpMethod==='POST'&&b.action==='react'){
