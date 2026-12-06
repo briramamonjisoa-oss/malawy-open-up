@@ -34,6 +34,7 @@ const style=document.createElement('style');style.textContent=`
 .mpl-post img{width:100%;border-radius:12px;margin-top:10px}
 .mpl-post-foot{margin-top:10px;color:#aaa295;font-size:12px}
 .mpl-mp-empty{color:#aaa295;font-size:13px;text-align:center;padding:16px;border:1px dashed rgba(216,193,138,.2);border-radius:14px}
+#profile #mouProfileHub .mou-profile-identity{position:sticky;top:calc(6px + env(safe-area-inset-top));z-index:30}
 `;document.head.appendChild(style);
 
 const eye=document.createElement('button');eye.className='mpl-eye';eye.id='mplEye';eye.type='button';eye.innerHTML='<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg><b data-c>—</b><span>vues</span>';
