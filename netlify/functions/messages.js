@@ -1,7 +1,8 @@
 const crypto=require('crypto');
 const {airtable,verifyPlayer}=require('./auth');
 const {queuePlayerEventNotification,queuePlayersEventNotification}=require('./notifications');
-const TABLE='tblvtmlhTFkVdsX0C',REL='tblQoAGcQhii58Hwe',PLAYERS='tblz0rJpaQBpafBN2',GROUPS='tblOf7CoOFBKpIueo';
+const TABLE='tblvtmlhTFkVdsX0C',REL='tblQoAGcQhii58Hwe',PLAYERS='tblz0rJpaQBpafBN2',GROUPS='tblOf7CoOFBKpIueo',REACTIONS='tblIIl8Kj2yoXOljw';
+const XR={message:'fldGfsp1SMu06bScV',player:'fld4GON2r9U35rOuE',emoji:'fldBNVtRerpvuTDKt'};
 const F={id:'fldBfRkQQLeYnV9ti',key:'fldaRDVwnflWRAR0L',from:'fldV3hCY47mznFBfu',fromName:'fldO6V4B8zA2QGNfW',to:'fld1Kaj1hVyHDPeb0',toName:'fld6MjPNGRqATQDmD',content:'fldOMcUM8kSHFz3ML',created:'fldbLOwXN5hSzieoD',read:'fldtXgb1lWgzNBc0E',status:'fldiPm5xI7CBgEq5q'};
 const R={from:'fldV969gNKryDledy',to:'fldbn9UWoDNNZPpS6',status:'fldV1k5nClaf3CT9M'};
 const P={pseudo:'fldaNsxza3T3krjfr',displayPseudo:'fldMBBZMw1aIlZXOJ',photo:'flds2WZeeSrLJZVOC',profile:'fldJAultgWl4cZfCW',status:'fldmc3ktn1we8phLq'};
@@ -33,6 +34,7 @@ async function guildMemberIds(guildId) {
  return members;
 }
 async function accepted(a,b){const rows=await find(REL,`AND({Statut}="Acceptée",OR(AND({${R.from}}=${value(a)},{${R.to}}=${value(b)}),AND({${R.from}}=${value(b)},{${R.to}}=${value(a)})))`);return rows.length>0;}
+async function reactionsFor(messageIds){const map={};try{const ids=[...new Set(messageIds.filter(Boolean))].slice(-80);if(!ids.length)return map;const rows=await find(REACTIONS,'OR('+ids.map(id=>'{Message ID}='+value(id)).join(',')+')');rows.forEach(rr=>{const mid=rr.fields?.[XR.message];if(mid)(map[mid]=map[mid]||[]).push({playerId:rr.fields?.[XR.player]||'',emoji:rr.fields?.[XR.emoji]||''});});}catch(e){}return map;}
 exports.handler=async event=>{
  const me=verifyPlayer(event);if(!me)return out(401,{error:'Connecte-toi pour accéder à la messagerie.'});
  const b=body(event),method=event.httpMethod||'GET';
@@ -44,7 +46,8 @@ exports.handler=async event=>{
     if(!membership)return out(403,{error:'Tu dois appartenir à cette guilde et son groupe officiel doit être actif.'});
     const key='group:'+groupId,rows=await find(TABLE,`AND({Conversation Key}=${value(key)},{Statut}!="Supprimé")`);
     const visible=rows.filter(r=>r.fields?.[F.key]===key&&r.fields?.[F.status]!=='Supprimé');
-    return out(200,{group:{id:membership.groupId,name:membership.groupName},messages:visible.sort((a,b)=>String(a.fields?.[F.created]||'').localeCompare(String(b.fields?.[F.created]||''))).map(r=>{const f=r.fields||{};return{id:r.id,messageId:f[F.id],senderId:f[F.from],senderPseudo:f[F.fromName],recipientId:key,recipientPseudo:membership.groupName,content:f[F.content],created:f[F.created],readAt:'',mine:f[F.from]===me.id};})});
+    const grpReactions=await reactionsFor(visible.map(r=>r.fields?.[F.id]));
+    return out(200,{group:{id:membership.groupId,name:membership.groupName},messages:visible.sort((a,b)=>String(a.fields?.[F.created]||'').localeCompare(String(b.fields?.[F.created]||''))).map(r=>{const f=r.fields||{};return{id:r.id,messageId:f[F.id],senderId:f[F.from],senderPseudo:f[F.fromName],recipientId:key,recipientPseudo:membership.groupName,content:f[F.content],created:f[F.created],readAt:'',mine:f[F.from]===me.id,reactions:grpReactions[f[F.id]]||[]};})});
    }
 
    const withId=String(event.queryStringParameters?.with||'');
@@ -57,7 +60,8 @@ exports.handler=async event=>{
    const senderIds=[...new Set(visible.map(r=>r.fields?.[F.from]).filter(Boolean))];
    const profileRows=senderIds.length?await find(PLAYERS,'OR('+senderIds.map(id=>'RECORD_ID()='+value(id)).join(',')+')'):[];
    const profileMap=new Map(profileRows.map(p=>[p.id,p.fields||{}]));
-   return out(200,{messages:visible.sort((a,b)=>String(a.fields?.[F.created]||'').localeCompare(String(b.fields?.[F.created]||''))).map(r=>{const f=r.fields||{},p=profileMap.get(f[F.from])||{};return{id:r.id,messageId:f[F.id],senderId:f[F.from],senderPseudo:p[P.displayPseudo]||f[F.fromName],senderPhoto:p[P.photo]||'',recipientId:f[F.to],recipientPseudo:f[F.toName],content:f[F.content],created:f[F.created],readAt:withId&&f[F.to]===me.id&&!f[F.read]?new Date().toISOString():(f[F.read]||''),mine:f[F.from]===me.id};})});
+   const privReactions=await reactionsFor(visible.map(r=>r.fields?.[F.id]));
+   return out(200,{messages:visible.sort((a,b)=>String(a.fields?.[F.created]||'').localeCompare(String(b.fields?.[F.created]||''))).map(r=>{const f=r.fields||{},p=profileMap.get(f[F.from])||{};return{id:r.id,messageId:f[F.id],senderId:f[F.from],senderPseudo:p[P.displayPseudo]||f[F.fromName],senderPhoto:p[P.photo]||'',recipientId:f[F.to],recipientPseudo:f[F.toName],content:f[F.content],created:f[F.created],readAt:withId&&f[F.to]===me.id&&!f[F.read]?new Date().toISOString():(f[F.read]||''),mine:f[F.from]===me.id,reactions:privReactions[f[F.id]]||[]};})});
   }
   if(method==='POST'&&b.action==='sendGroup'){
    const groupId=String(b.groupId||''),content=String(b.content||'').trim();
