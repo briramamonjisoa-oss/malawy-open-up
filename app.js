@@ -107,8 +107,11 @@ async function loadAll(){
  state.adminLoadErrors=errors;
  if(state.admin){try{renderAdmin();}catch(error){console.error('Erreur affichage panneau admin:',error);const list=document.getElementById('adminPlayers');if(list)list.innerHTML='<p class="message">Erreur affichage joueurs : '+esc(error.message||'erreur inconnue')+'</p>';}}
  try{render();}catch(error){console.error('Erreur affichage public:',error);}
+ saveCache();
  setTimeout(refreshPlayerRanksInBackground,12000);
 }
+function saveCache(){try{if(!state.players||!state.players.length)return;localStorage.setItem('mou_cache_data',JSON.stringify({players:state.players,matches:state.matches,teams:state.teams,tournamentGroups:state.tournamentGroups,guildInfo:state.guildInfo}));}catch(e){}}
+function hydrateCache(){try{const c=JSON.parse(localStorage.getItem('mou_cache_data')||'null');if(!c)return;if(Array.isArray(c.players)&&c.players.length)state.players=c.players;if(Array.isArray(c.matches))state.matches=c.matches;if(Array.isArray(c.teams))state.teams=c.teams;if(Array.isArray(c.tournamentGroups))state.tournamentGroups=c.tournamentGroups;if(c.guildInfo)state.guildInfo=c.guildInfo;try{render();}catch(e){}}catch(e){}}
 let playerRankSyncBusy=false,lastPlayerRankSync=0;
 async function refreshPlayerRanksInBackground(){
  if(playerRankSyncBusy||!navigator.onLine||Date.now()-lastPlayerRankSync<300000)return;
@@ -430,6 +433,7 @@ $('#correctionPointsForm').addEventListener('change',e=>{if(e.target.name==='tar
 $('#correctionPointsForm').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target),msg=$('#correctionPointsMsg');const points=Number(f.get('points'));if(!Number.isSafeInteger(points)||points<0){msg.textContent='Indique un total entier supérieur ou égal à 0.';return;}if(!confirm('Remplacer le total actuel par '+points+' points ?'))return;msg.textContent='Correction en cours…';try{await api('/.netlify/functions/admin-data',{method:'POST',body:JSON.stringify({action:'setPoints',targetType:String(f.get('targetType')),id:String(f.get('targetId')),points})});msg.textContent='Total de points corrigé avec succès.';await loadAll();const type=correctionForm.elements.targetType.value;const choices=type==='team'?state.teams:state.players.filter(isAcceptedPlayer);correctionForm.elements.targetId.innerHTML='<option value="">Choisir</option>'+choices.map(x=>`<option value="${esc(x.id)}">${esc(type==='team'?x.name:x.pseudo)} · actuel : ${Number(x.points)||0} pts</option>`).join('');}catch(x){msg.textContent='Erreur : '+x.message}});
 $('#matchForm').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target),msg=$('#matchMsg');msg.textContent='Enregistrement…';try{await api('/.netlify/functions/admin-data',{method:'POST',body:JSON.stringify({action:'saveMatch',id:f.get('recordId')||'',a:String(f.get('a')).trim(),b:String(f.get('b')).trim(),sa:Number(f.get('sa')),sb:Number(f.get('sb')),mode:String(f.get('mode')),date:String(f.get('date')||'')})});msg.textContent='Résultat enregistré et partagé.';e.target.reset();await loadAll()}catch(x){msg.textContent=x.message}});
 $('#resetMatch').onclick=()=>$('#matchForm').reset();
+hydrateCache();
 if(state.token){state.admin=true;$('#adminForm').hidden=true;$('#adminContent').hidden=false;loadAll();}
 else{loadAll();}
 let publicRefreshBusy=false;
