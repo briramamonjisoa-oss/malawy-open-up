@@ -100,6 +100,16 @@ const style=document.createElement('style');style.id='mouPlayerProfileStyle';sty
 .mpp-vrow .va{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:900;color:#17120b;font-size:17px;overflow:hidden}
 .mpp-vrow .va img{width:100%;height:100%;object-fit:cover}
 .mpp-vrow .vm{flex:1;min-width:0}.mpp-vrow .vm b{font-size:14px;font-weight:800}.mpp-vrow .vm small{display:block;color:#aaa295;font-size:10px}
+.mpp-stories-rail{display:flex;gap:12px;overflow-x:auto;padding-bottom:4px}
+.mpp-story{flex:none;background:none;border:none;cursor:pointer;text-align:center;padding:0}
+.mpp-story .ring{display:block;width:64px;height:64px;border-radius:50%;padding:3px;background:linear-gradient(135deg,var(--mpp-accent,#d8c18a),#f3a9c8,#7de0c3);overflow:hidden}
+.mpp-story .ring img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.mpp-story .lbl{display:block;font-size:10px;color:#aaa295;margin-top:6px;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mpp-storyview{position:fixed;inset:0;z-index:120360;background:rgba(3,3,4,.95);display:none;place-items:center;padding:20px}
+.mpp-storyview.show{display:grid}
+.mpp-storyview img{max-width:100%;max-height:80vh;border-radius:16px}
+.mpp-storyview .cap{position:absolute;bottom:40px;left:0;right:0;text-align:center;color:#f3eee5;font:600 15px Inter,Arial,sans-serif;padding:0 20px;text-shadow:0 2px 8px #000}
+.mpp-storyview .x{position:absolute;top:calc(14px + env(safe-area-inset-top));right:16px;width:40px;height:40px;border-radius:50%;background:rgba(0,0,0,.5);border:1px solid rgba(216,193,138,.3);color:#fff;font-size:24px;cursor:pointer}
 `;document.head.appendChild(style);
 document.documentElement.style.setProperty('--mpp-accent',ACCENT);
 
@@ -109,6 +119,7 @@ const pv=document.createElement('div');pv.className='mpp-pv';pv.setAttribute('ro
 const full=document.createElement('section');full.className='mpp-full';full.id='mouPlayerFull';full.hidden=true;full.setAttribute('role','dialog');full.setAttribute('aria-modal','true');document.body.appendChild(full);
 const vBd=document.createElement('div');vBd.className='mpp-vsheet-bd';document.body.appendChild(vBd);
 const vSheet=document.createElement('div');vSheet.className='mpp-vsheet';vSheet.hidden=true;vSheet.setAttribute('role','dialog');vSheet.setAttribute('aria-modal','true');vSheet.innerHTML='<div class="handle"></div><h3><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>Vues du profil</h3><div class="mpp-vsub" data-mpp-vsub></div><div class="mpp-vsheet-list" data-mpp-vlist></div>';document.body.appendChild(vSheet);
+const storyView=document.createElement('div');storyView.className='mpp-storyview';storyView.innerHTML='<button class="x" data-mpp-storyclose>×</button><img alt=""><div class="cap"></div>';document.body.appendChild(storyView);storyView.addEventListener('click',e=>{if(e.target===storyView||e.target.closest('[data-mpp-storyclose]'))storyView.classList.remove('show');});
 
 const friendCache=new Map();
 async function friendState(id){
@@ -159,13 +170,14 @@ async function openFull(player){
   +(ff.hasFF?('<div class="mpp-acc" data-mpp-acc><button class="mpp-acc-h" data-mpp-acctoggle><span class="ic"><svg viewBox="0 0 24 24"><path d="m12 2 2.4 6.9H21l-5.3 4 2 6.9L12 15.6 6.3 19.8l2-6.9L3 8.9h6.6z"/></svg></span><span class="tx"><b>Rangs Free Fire</b><small>Battle Royale · Clash Squad · niveau</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><div class="mpp-acc-body"><div class="mpp-acc-inner"><div class="mpp-ff"><div class="box"><small>BATTLE ROYALE</small><b>'+esc(ff.brRank)+'</b><div class="pts">'+ff.brPts+' pts</div></div><div class="box"><small>CLASH SQUAD</small><b>'+esc(ff.csRank)+'</b><div class="pts">'+ff.csPts+' pts</div></div></div><div class="mpp-info"><article><small>NIVEAU</small><b>⭐ '+(ff.level||'—')+'</b></article><article><small>LIKES</small><b>'+ff.likes.toLocaleString('fr-FR')+'</b></article></div></div></div></div>'
    +'<div class="mpp-acc" data-mpp-acc><button class="mpp-acc-h" data-mpp-acctoggle><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 21V7l9-4 9 4v14"/><path d="M9 21v-6h6v6"/></svg></span><span class="tx"><b>Guilde</b><small>'+esc(ff.guild)+'</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><div class="mpp-acc-body"><div class="mpp-acc-inner"><div class="mpp-info"><article><small>GUILDE</small><b>'+esc(ff.guild)+'</b></article><article><small>NIVEAU</small><b>'+ff.guildLvl+'</b></article><article><small>MEMBRES</small><b>'+ff.members+'</b></article><article><small>CHEF</small><b>'+esc(ff.captain)+'</b></article></div></div></div></div>')
    :'<div class="mpp-section"><div class="mpp-soon"><svg viewBox="0 0 24 24"><path d="m12 2 2.4 6.9H21l-5.3 4 2 6.9L12 15.6 6.3 19.8l2-6.9L3 8.9h6.6z"/></svg>Profil Free Fire en attente de synchronisation.</div></div>')
-  +'<div class="mpp-section"><div class="mpp-section-t"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Stories</div><div class="mpp-soon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Les stories arrivent bientôt sur le profil.</div></div>'
+  +'<div class="mpp-section"><div class="mpp-section-t"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Stories</div><div class="mpp-stories-rail" data-mpp-stories><div class="mpp-soon">Chargement des stories…</div></div></div>'
   +'<div class="mpp-section"><div class="mpp-section-t"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg>Publications</div><div data-mpp-posts><div class="mpp-soon">Chargement des publications…</div></div></div>'
   +'</div>';
  full.querySelector('[data-mpp-close]').onclick=closeFull;
  full.querySelector('[data-mpp-views]').onclick=openViews;
  full.querySelectorAll('[data-mpp-acctoggle]').forEach(btn=>btn.onclick=()=>btn.closest('[data-mpp-acc]').classList.toggle('open'));
  loadViews(player.id);
+ loadStories(player);
  friendState(player.id).then(fs=>{
   const st=full.querySelector('[data-mpp-fstatus]');if(st)st.textContent=(player.freeFireProfile?'● ':'')+(statusLabel(fs.status)||'Joueur');
   const row=full.querySelector('[data-mpp-friendrow]');if(row){row.innerHTML=actionButton(player,fs);wireFriendButtons(row,player);}
@@ -183,6 +195,8 @@ async function loadPosts(player,isFriend){
   host.innerHTML=posts.map(p=>'<div class="mpp-post"><div class="h"><div class="pa" style="background:'+grad(activeAccent)+'">'+(p.photo?'<img src="'+esc(p.photo)+'" alt="">':letter(p.pseudo))+'</div><div><b>'+esc(p.pseudo||player.pseudo)+'</b><small>'+esc(timeAgo(p.created))+'</small></div></div><p>'+esc(p.content)+'</p>'+(p.image?'<img class="media" src="'+esc(p.image)+'" alt="" loading="lazy">':'')+'<div class="foot"><span><svg viewBox="0 0 24 24"><path d="M20.8 8.7c0 5.1-8.8 10.2-8.8 10.2S3.2 13.8 3.2 8.7a4.5 4.5 0 0 1 8.8-1.2 4.5 4.5 0 0 1 8.8 1.2Z"/></svg>'+(p.reactions?p.reactions.length:0)+'</span><span><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>'+(p.comments?p.comments.length:0)+'</span></div></div>').join('');
  }catch(e){host.innerHTML='<div class="mpp-soon">Publications indisponibles pour le moment.</div>';}
 }
+async function loadStories(player){const host=full.querySelector('[data-mpp-stories]');if(!host)return;try{const d=await api('stories');const s=(d.stories||[]).filter(x=>x.authorId===player.id);if(!s.length){host.innerHTML='<div class="mpp-soon">Aucune story active.</div>';return;}host.innerHTML=s.map((st,i)=>'<button class="mpp-story" data-mpp-story="'+i+'"><span class="ring">'+(st.media?'<img src="'+esc(st.media)+'" alt="">':'')+'</span><span class="lbl">Story '+(i+1)+'</span></button>').join('');host.querySelectorAll('[data-mpp-story]').forEach(b=>b.onclick=()=>openStory(s[+b.dataset.mppStory]));}catch(e){host.innerHTML='<div class="mpp-soon">Stories indisponibles.</div>';}}
+function openStory(st){storyView.querySelector('img').src=st.media||'';storyView.querySelector('.cap').textContent=st.caption||'';storyView.classList.add('show');}
 function timeAgo(iso){if(!iso)return'';const diff=Date.now()-Date.parse(iso);if(!Number.isFinite(diff))return'';const m=Math.floor(diff/60000);if(m<1)return'à l’instant';if(m<60)return'il y a '+m+' min';const h=Math.floor(m/60);if(h<24)return'il y a '+h+' h';const d=Math.floor(h/24);return'il y a '+d+' j';}
 
 function wireFriendButtons(root,player){
