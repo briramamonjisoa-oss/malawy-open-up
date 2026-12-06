@@ -152,7 +152,8 @@
     target.innerHTML = empty('Recherche de joueurs compatibles…');
     try {
       const data = await request('?action=suggestions');
-      target.innerHTML = (data.players || []).map(p => {
+      const blk = new Set((relations || []).filter(x => x.status === 'Bloquée').map(x => x.otherId));
+      target.innerHTML = (data.players || []).filter(p => !blk.has(p.id)).map(p => {
         const action = '<button data-friend-add="' + esc(p.id) + '">Ajouter</button>';
         return row(p.pseudo, p.reason || 'Joueur à découvrir', action, true);
       }).join('') || empty('Pas encore de suggestion. Invite des joueurs à rejoindre MALAWY OPEN UP !');
