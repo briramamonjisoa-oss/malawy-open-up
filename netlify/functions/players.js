@@ -53,7 +53,17 @@ exports.handler = async (event) => {
       for(let i=0;i<Math.min(ordered.length,6);i+=2){await Promise.allSettled(ordered.slice(i,i+2).map(syncRank));}
     }
 
-    const players = records.map(record => {
+    let blockedSet = new Set();
+    try {
+      const { verifyPlayer } = require('./auth');
+      const me = verifyPlayer(event);
+      if (me && me.id) {
+        const rel = await fetch('https://api.airtable.com/v0/' + baseId + '/tblQoAGcQhii58Hwe?pageSize=100&returnFieldsByFieldId=true', { headers: { Authorization: 'Bearer ' + token } });
+        if (rel.ok) { const rd = await rel.json(); (rd.records || []).forEach(r => { const f = r.fields || {}; if (f.fldV1k5nClaf3CT9M === 'Bloquée') { const a = f.fldV969gNKryDledy, b = f.fldbn9UWoDNNZPpS6; if (a === me.id && b) blockedSet.add(b); if (b === me.id && a) blockedSet.add(a); } }); }
+      }
+    } catch (e) {}
+
+    const players = records.filter(r => !blockedSet.has(r.id)).map(record => {
       const fields = record.fields || {};
       const rawStatus = String(fields['Statut inscription'] || 'En attente').trim();
       const normalized = rawStatus.toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
