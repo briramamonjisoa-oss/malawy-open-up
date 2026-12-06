@@ -34,7 +34,10 @@ const style=document.createElement('style');style.textContent=`
 .mpl-post img{width:100%;border-radius:12px;margin-top:10px}
 .mpl-post-foot{margin-top:10px;color:#aaa295;font-size:12px}
 .mpl-mp-empty{color:#aaa295;font-size:13px;text-align:center;padding:16px;border:1px dashed rgba(216,193,138,.2);border-radius:14px}
-#profile #mouProfileHub .mou-profile-identity{position:sticky;top:calc(6px + env(safe-area-inset-top));z-index:30}
+#profile #mouProfileHub{display:block!important}
+#profile #mouProfileHub>*+*{margin-top:15px}
+#profile #playerProfile{overflow:visible!important}
+#profile #mouProfileHub .mou-profile-identity{position:-webkit-sticky;position:sticky;top:calc(8px + env(safe-area-inset-top));z-index:30}
 `;document.head.appendChild(style);
 
 const eye=document.createElement('button');eye.className='mpl-eye';eye.id='mplEye';eye.type='button';eye.innerHTML='<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg><b data-c>—</b><span>vues</span>';
@@ -72,7 +75,7 @@ async function saveColor(c){
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function photoList(v){if(!v)return[];try{const a=JSON.parse(v);if(Array.isArray(a))return a.filter(x=>typeof x==='string'&&x.startsWith('https://'));}catch(e){}return typeof v==='string'&&v.startsWith('https://')?[v]:[];}
 const myPosts=document.createElement('section');myPosts.id='mplMyPosts';myPosts.className='mpl-myposts';myPosts.hidden=true;myPosts.innerHTML='<h3 class="mpl-mp-title">MES PUBLICATIONS</h3><div class="community-feed"><div id="mplMyPostsList" class="mpl-mp-list"></div></div>';
-function postCard(p){return '<div class="mpl-post"><div class="mpl-post-txt">'+esc(p.content||'').replace(/\n/g,'<br>')+'</div>'+photoList(p.image).map(u=>'<img src="'+esc(u)+'" alt="" loading="lazy">').join('')+'<div class="mpl-post-foot">❤ '+((p.reactions||[]).length)+' · 💬 '+((p.comments||[]).length)+'</div></div>';}
+function postCard(p){return '<div class="mpl-post"><div class="mpl-post-txt">'+esc(p.content||'').replace(/\n/g,'<br>')+'</div>'+photoList(p.image).map(u=>'<img src="'+esc(u)+'" alt="" loading="lazy">').join('')+'<div class="mpl-post-foot"><svg viewBox="0 0 24 24" style="width:13px;height:13px;vertical-align:-2px;margin-right:4px;fill:none;stroke:currentColor;stroke-width:1.8"><path d="M20.8 8.7c0 5.1-8.8 10.2-8.8 10.2S3.2 13.8 3.2 8.7a4.5 4.5 0 0 1 8.8-1.2 4.5 4.5 0 0 1 8.8 1.2z"/></svg>'+((p.reactions||[]).length)+' · <svg viewBox="0 0 24 24" style="width:13px;height:13px;vertical-align:-2px;margin-right:4px;fill:none;stroke:currentColor;stroke-width:1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>'+((p.comments||[]).length)+'</div></div>';}
 async function loadMyPosts(){const s=self();if(!s||!s.id){myPosts.hidden=true;return;}myPosts.hidden=false;const list=document.getElementById('mplMyPostsList');if(list&&!list.children.length&&!list.dataset.init){list.dataset.init='1';list.innerHTML='<div class="mpl-mp-empty">Chargement…</div>';}if(window.MOU_RENDER_MY_POSTS)window.MOU_RENDER_MY_POSTS();}
 async function refreshEye(){applyOwnColor((self()||{}).couleur);loadMyPosts();const s=self();const c=eye.querySelector('[data-c]');if(!s||!s.id||!window.MOU_VISITS_COUNT){if(c)c.textContent='0';return;}try{const n=await window.MOU_VISITS_COUNT(s.id);if(c)c.textContent=n;}catch(e){}}
 eye.onclick=()=>{const s=self();if(s&&s.id&&window.MOU_OPEN_VISITS)window.MOU_OPEN_VISITS(s.id);};

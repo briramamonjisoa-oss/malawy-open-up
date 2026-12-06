@@ -39,7 +39,24 @@
     const feed = document.getElementById('feedComposer');
     add('feed-composer', feed, () => feed?.querySelector('[data-close]')?.click());
 
+    // Overlays personnalises Malawy : profil joueur, menus ..., commentaires.
+    // On les ferme avec la bonne action (le handler generique cliquerait le
+    // premier bouton, ex. "Modifier", au lieu de fermer).
+    const ctxMenu = document.querySelector('.mou-post-menu-bd');
+    add('mou-ctx-menu', ctxMenu, () => ctxMenu && ctxMenu.remove());
+    const ppComments = document.querySelector('.mou-comments-backdrop');
+    add('mou-comments', ppComments, () => ppComments && ppComments.remove());
+    const ppStory = document.querySelector('.mpp-storyview.show');
+    add('mpp-story', ppStory, () => document.querySelector('.mpp-storyview')?.classList.remove('show'));
+    const ppViews = document.querySelector('.mpp-vsheet.show');
+    add('mpp-views', ppViews, () => { document.querySelector('.mpp-vsheet')?.classList.remove('show'); document.querySelector('.mpp-vsheet-bd')?.classList.remove('show'); });
+    const ppPrev = document.querySelector('.mpp-pv.show');
+    add('mpp-preview', ppPrev, () => { document.querySelector('.mpp-pv')?.classList.remove('show'); document.querySelector('.mpp-pv-backdrop')?.classList.remove('show'); });
+    const ppFull = document.querySelector('.mpp-full.show');
+    add('mpp-full', ppFull, () => ppFull?.querySelector('[data-mpp-close]')?.click());
+
     document.querySelectorAll('[role="dialog"][aria-modal="true"]').forEach(dialog => {
+      if (dialog.closest('.mou-post-menu-bd,.mou-comments-backdrop,.mpp-vsheet,.mpp-pv,.mpp-full,.mpp-storyview')) return;
       const root = dialog.closest('#mouProfileModal,#publicPlayerModal,#mouSenderProfileModal,#feedComposer,.public-player-overlay,.mou-sender-profile-modal') || dialog;
       if (root === profile || root === publicPlayer || root === sender || root === feed) return;
       if (!root.dataset.mouBackLayerId) root.dataset.mouBackLayerId = 'dialog-' + (++sequence);
