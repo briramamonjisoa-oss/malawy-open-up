@@ -235,4 +235,6 @@ async function openVisitsFor(profileId){try{const d=await api('profile-visits?pr
 window.MOU_OPEN_VISITS=openVisitsFor;
 window.MOU_VISITS_COUNT=async id=>{try{const d=await api('profile-visits?profileId='+encodeURIComponent(id));return d.count||0;}catch(e){return 0;}};
 window.MOU_OPEN_PLAYER_PROFILE=name=>{const p=window.MOU_PLAYER_BY_NAME&&window.MOU_PLAYER_BY_NAME(name);if(p)openPreview(p);};
+/* Redirige toutes les ouvertures de profil (stories, etc.) vers la nouvelle page */
+(function(){const orig=window.MOU_OPEN_PUBLIC_PLAYER;window.MOU_OPEN_PUBLIC_PLAYER=function(name){const p=window.MOU_PLAYER_BY_NAME&&window.MOU_PLAYER_BY_NAME(name);if(p){openPreview(p);}else if(typeof orig==='function'){orig(name);}};})();
 })();
