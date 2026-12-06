@@ -426,7 +426,7 @@ function renderAdmin() {
         <button class="secondary" type="button" data-toggle="${esc(t.id)}">
           ${t.status === 'Inscriptions ouvertes' ? 'Fermer' : 'Ouvrir'}
         </button>
-        <button class="danger" type="button" data-delete="${esc(t.id)}">Supprimer</button>
+        <button class="danger" type="button" data-tournament-del="${esc(t.id)}">Supprimer</button>
       </div>
     </div>
   `).join('') || '<p class="tour-muted">Aucun tournoi.</p>';
@@ -570,10 +570,10 @@ document.addEventListener('click', async event => {
       await refresh();
     }
 
-    if (button.dataset.delete) {
+    if (button.dataset.tournamentDel) {
       if (!(await confirmStyled('Supprimer définitivement ce tournoi ?'))) return;
       button.disabled = true;
-      await call('tournaments', {action:'delete',id:button.dataset.delete});
+      await call('tournaments', {action:'delete',id:button.dataset.tournamentDel});
       await refresh();
     }
 
