@@ -47,7 +47,8 @@ const style=document.createElement('style');style.id='mouPlayerProfileStyle';sty
 .mpp-views{margin-left:auto;display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:999px;border:1px solid rgba(216,193,138,.22);background:color-mix(in srgb,var(--mpp-accent,#d8c18a) 14%,transparent);color:var(--mpp-accent,#d8c18a);font-size:13px;font-weight:800;cursor:pointer}
 .mpp-views svg{width:17px;height:17px;stroke:var(--mpp-accent,#d8c18a);fill:none;stroke-width:1.8}
 .mpp-views span{font-size:11px;color:#aaa295;font-weight:600}
-.mpp-identity{display:flex;align-items:center;gap:15px;min-height:132px;padding:20px 18px;border-radius:24px;border:1px solid color-mix(in srgb,var(--mpp-accent,#d8c18a) 30%,transparent);background:radial-gradient(ellipse at 100% 0,color-mix(in srgb,var(--mpp-accent,#d8c18a) 16%,transparent),transparent 52%),linear-gradient(145deg,#211f19 0%,#101011 68%,#090a0c 100%)}
+.mpp-pmenu{width:38px;height:38px;flex:none;border-radius:50%;background:rgba(255,255,255,.05);border:1px solid rgba(216,193,138,.22);color:#f3eee5;font-size:20px;line-height:1;cursor:pointer;margin-left:8px}
+.mpp-identity{display:flex;align-items:center;gap:15px;min-height:132px;padding:20px 18px;border-radius:24px;border:1px solid color-mix(in srgb,var(--mpp-accent,#d8c18a) 30%,transparent);background:radial-gradient(ellipse at 100% 0,color-mix(in srgb,var(--mpp-accent,#d8c18a) 16%,transparent),transparent 52%),linear-gradient(145deg,#211f19 0%,#101011 68%,#090a0c 100%);position:sticky;top:calc(8px + env(safe-area-inset-top));z-index:4}
 .mpp-identity .av{width:82px;height:82px;flex:0 0 82px;border-radius:22px;display:grid;place-items:center;overflow:hidden;font-size:30px;font-weight:900;color:#17120b;border:1px solid color-mix(in srgb,var(--mpp-accent,#d8c18a) 60%,#000)}
 .mpp-identity .av img{width:100%;height:100%;object-fit:cover}
 .mpp-identity .copy{flex:1;overflow:hidden}
@@ -170,7 +171,7 @@ async function openFull(player){
  full.hidden=false;requestAnimationFrame(()=>full.classList.add('show'));full.scrollTop=0;
  full.innerHTML='<div class="stars"></div><div class="mpp-wrap">'
   +'<div class="mpp-top"><button class="back" data-mpp-close>‹</button><span class="tt">PROFIL JOUEUR</span>'
-  +'<button class="mpp-views" data-mpp-views><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg><b data-mpp-vcount>—</b><span>vues</span></button></div>'
+  +'<button class="mpp-views" data-mpp-views><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg><b data-mpp-vcount>—</b><span>vues</span></button><button class="mpp-pmenu" data-mpp-pmenu aria-label="Options">⋯</button></div>'
   +'<div class="mpp-identity"><div class="av" style="background:'+grad(activeAccent)+'">'+(player.photo?'<img src="'+esc(player.photo)+'" alt="">':letter(player.pseudo))+'</div>'
   +'<div class="copy"><span class="kicker">JOUEUR MALAWY OPEN UP</span><h2>'+esc(player.pseudo)+'</h2><div class="uid">UID Free Fire : '+esc(player.playerId||'—')+'</div><span class="mpp-status" data-mpp-fstatus>…</span></div></div>'
   +'<div class="mpp-friend" data-mpp-friendrow></div>'
@@ -183,6 +184,7 @@ async function openFull(player){
   +'</div>';
  full.querySelector('[data-mpp-close]').onclick=closeFull;
  full.querySelector('[data-mpp-views]').onclick=openViews;
+ full.querySelector('[data-mpp-pmenu]').onclick=()=>openProfileMenu(player);
  full.querySelectorAll('[data-mpp-acctoggle]').forEach(btn=>btn.onclick=()=>btn.closest('[data-mpp-acc]').classList.toggle('open'));
  loadViews(player.id);
  loadStories(player);
@@ -231,6 +233,7 @@ function openViews(){
 }
 function closeViews(){vSheet.classList.remove('show');vBd.classList.remove('show');setTimeout(()=>{vSheet.hidden=true;},400);}
 vBd.onclick=closeViews;
+function openProfileMenu(player){const fs=friendCache.get(player.id)||{};const bd=document.createElement('div');bd.className='mou-post-menu-bd';bd.innerHTML='<div class="mou-post-menu" role="dialog" aria-modal="true"><div class="mou-pm-title">OPTIONS</div><button type="button" data-ppm="link">🔗 Copier le lien du profil</button>'+(fs.status==='friend'?'<button type="button" data-ppm="msg">✉ Envoyer un message</button>':'<button type="button" data-ppm="msgno" style="opacity:.55">✉ Message (amis uniquement)</button>')+'<button type="button" data-ppm="block" style="color:#e8766b">⛔ Bloquer</button><button type="button" data-ppm="close">Annuler</button></div>';document.body.appendChild(bd);bd.addEventListener("click",async ev=>{if(ev.target===bd||ev.target.closest('[data-ppm=close]')){bd.remove();return;}const el=ev.target.closest('[data-ppm]');const a=el?el.dataset.ppm:'';if(a==='link'){try{await navigator.clipboard.writeText(location.origin+'/#player-'+encodeURIComponent(player.pseudo));}catch(e){}ppToastMsg('Lien du profil copié');bd.remove();return;}if(a==='msgno'){ppToastMsg('Ajoute ce joueur en ami pour lui écrire.');bd.remove();return;}if(a==='msg'){bd.remove();closeFull();const t=document.querySelector('[data-tab=messages]');if(t)t.click();return;}if(a==='block'){bd.remove();try{await api('friends',{method:'POST',body:JSON.stringify({action:'block',targetId:player.id})});friendCache.delete(player.id);ppToastMsg(player.pseudo+' a été bloqué.');closeFull();}catch(err){ppToastMsg(err.message||'Blocage impossible');}return;}});}
 
 /* ---------- interception des clics joueur ---------- */
 document.addEventListener('click',e=>{
