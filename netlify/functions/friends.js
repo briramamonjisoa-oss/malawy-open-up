@@ -47,7 +47,8 @@ exports.handler=async event=>{
     if(q.length<2)return out(200,{players:[]});
     const rows=await all(PLAYERS);
     const relations=await all(RELATIONS);
-    const players=rows.filter(x=>x.id!==me.id&&String(fields(x)[F.status]||'').toLocaleLowerCase('fr').includes('accept')&&(String(fields(x)[F.pseudo]||'').toLocaleLowerCase('fr').includes(q)||String(fields(x)[F.uid]||'').includes(q))).slice(0,20).map(x=>({id:x.id,pseudo:fields(x)[F.pseudo]||'Joueur',uid:fields(x)[F.uid]||'',photo:fields(x)[F.photo]||'',relation:relations.find(r=>{const f=fields(r);return f[R.key]===[me.id,x.id].sort().join('_')})?.fields?.[R.status]||'Aucune'}));
+    const blocked=new Set(relations.filter(r=>fields(r)[R.status]==='Bloquée'&&(fields(r)[R.from]===me.id||fields(r)[R.to]===me.id)).map(r=>fields(r)[R.from]===me.id?fields(r)[R.to]:fields(r)[R.from]));
+    const players=rows.filter(x=>x.id!==me.id&&!blocked.has(x.id)&&String(fields(x)[F.status]||'').toLocaleLowerCase('fr').includes('accept')&&(String(fields(x)[F.pseudo]||'').toLocaleLowerCase('fr').includes(q)||String(fields(x)[F.uid]||'').includes(q))).slice(0,20).map(x=>({id:x.id,pseudo:fields(x)[F.pseudo]||'Joueur',uid:fields(x)[F.uid]||'',photo:fields(x)[F.photo]||'',relation:relations.find(r=>{const f=fields(r);return f[R.key]===[me.id,x.id].sort().join('_')})?.fields?.[R.status]||'Aucune'}));
     return out(200,{players});
    }
    if(action==='mutual'){
