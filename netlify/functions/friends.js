@@ -50,6 +50,16 @@ exports.handler=async event=>{
     const players=rows.filter(x=>x.id!==me.id&&String(fields(x)[F.status]||'').toLocaleLowerCase('fr').includes('accept')&&(String(fields(x)[F.pseudo]||'').toLocaleLowerCase('fr').includes(q)||String(fields(x)[F.uid]||'').includes(q))).slice(0,20).map(x=>({id:x.id,pseudo:fields(x)[F.pseudo]||'Joueur',uid:fields(x)[F.uid]||'',photo:fields(x)[F.photo]||'',relation:relations.find(r=>{const f=fields(r);return f[R.key]===[me.id,x.id].sort().join('_')})?.fields?.[R.status]||'Aucune'}));
     return out(200,{players});
    }
+   if(action==='mutual'){
+    const target=String(event.queryStringParameters?.with||'');if(!target)return out(400,{error:'Joueur manquant.'});
+    const [players,allRelations]=await Promise.all([all(PLAYERS),all(RELATIONS)]);
+    const friendsOf=id=>{const s=new Set();for(const r of allRelations){const f=fields(r);if(f[R.status]!=='Acceptée')continue;if(f[R.from]===id)s.add(f[R.to]);else if(f[R.to]===id)s.add(f[R.from]);}return s;};
+    const mine=friendsOf(me.id),theirs=friendsOf(target);
+    const mutualIds=[...mine].filter(id=>theirs.has(id)&&id!==me.id&&id!==target);
+    const pmap=new Map(players.map(p=>[p.id,fields(p)]));
+    const list=mutualIds.slice(0,30).map(id=>{const f=pmap.get(id)||{};return{id,pseudo:f[F.pseudo]||'Joueur',photo:f[F.photo]||''};});
+    return out(200,{count:mutualIds.length,friends:list});
+   }
    const rows=await find(RELATIONS,`OR({Joueur demandeur ID}="${me.id}",{Joueur destinataire ID}="${me.id}")`);
    const mineRelations=rows.filter(x=>fields(x)[R.from]===me.id||fields(x)[R.to]===me.id);
    const acceptedIds=mineRelations.filter(x=>fields(x)[R.status]==='Acceptée').map(x=>fields(x)[R.from]===me.id?fields(x)[R.to]:fields(x)[R.from]);
