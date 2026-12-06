@@ -30,6 +30,16 @@ exports.handler=async event=>{
    await airtable(encodeURIComponent(POSTS)+'/'+encodeURIComponent(postId),{method:'DELETE'});tableCache.delete(POSTS);
    return out(200,{success:true});
   }
+  if(body.action==='edit'){
+   const postId=String(body.postId||''),content=String(body.content||'').trim();
+   if(!postId||!content)return out(400,{error:'Texte manquant.'});
+   if(content.length>2000)return out(400,{error:'Publication trop longue.'});
+   const post=await airtable(encodeURIComponent(POSTS)+'/'+encodeURIComponent(postId)+'?returnFieldsByFieldId=true');
+   if(!admin&&(!player||post.fields?.[F.p.author]!==player.id))return out(403,{error:'Tu ne peux modifier que tes propres publications.'});
+   await airtable(encodeURIComponent(POSTS)+'/'+encodeURIComponent(postId),{method:'PATCH',body:JSON.stringify({fields:{[F.p.content]:content,[F.p.title]:content.slice(0,70)}})});
+   tableCache.delete(POSTS);
+   return out(200,{success:true});
+  }
   if(!player)return out(403,{error:'Un compte joueur est nécessaire pour cette action.'});
   if(body.action==='publish'||body.action==='comment'){
    const playerRecord=await airtable(PLAYERS+'/'+encodeURIComponent(player.id));const playerFields=playerRecord.fields||{};playerPseudo=String(playerFields['Pseudo Free Fire']||'Joueur').slice(0,32);playerPhoto=String(playerFields.Photo||'');
