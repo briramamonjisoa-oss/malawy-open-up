@@ -15,9 +15,9 @@ function ffData(p){const ff=p.freeFireProfile||{},b=ff.basicInfo||{},cr=ff.clanB
 
 /* ---------- styles ---------- */
 const style=document.createElement('style');style.id='mouPlayerProfileStyle';style.textContent=`
-.mpp-pv-backdrop{position:fixed;inset:0;z-index:120300;background:rgba(3,3,4,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:.3s}
+.mpp-pv-backdrop{position:fixed;inset:0;z-index:120330;background:rgba(3,3,4,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:.3s}
 .mpp-pv-backdrop.show{opacity:1;pointer-events:auto}
-.mpp-pv{position:fixed;z-index:120301;left:50%;top:50%;transform:translate(-50%,-46%) scale(.94);opacity:0;pointer-events:none;width:min(90%,330px);padding:22px;border-radius:24px;text-align:center;transition:.32s cubic-bezier(.2,.9,.2,1);color:#f3eee5;font-family:Inter,Arial,sans-serif;background:radial-gradient(ellipse at 100% 0,color-mix(in srgb,var(--mpp-accent,#d8c18a) 16%,transparent),transparent 52%),linear-gradient(145deg,#211f19,#0a090c);border:1px solid rgba(216,193,138,.3);box-shadow:0 30px 80px rgba(0,0,0,.7)}
+.mpp-pv{position:fixed;z-index:120331;left:50%;top:50%;transform:translate(-50%,-46%) scale(.94);opacity:0;pointer-events:none;width:min(90%,330px);padding:22px;border-radius:24px;text-align:center;transition:.32s cubic-bezier(.2,.9,.2,1);color:#f3eee5;font-family:Inter,Arial,sans-serif;background:radial-gradient(ellipse at 100% 0,color-mix(in srgb,var(--mpp-accent,#d8c18a) 16%,transparent),transparent 52%),linear-gradient(145deg,#211f19,#0a090c);border:1px solid rgba(216,193,138,.3);box-shadow:0 30px 80px rgba(0,0,0,.7)}
 .mpp-pv.show{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
 .mpp-pv .av{width:92px;height:92px;margin:0 auto;border-radius:24px;display:grid;place-items:center;font-size:36px;font-weight:900;color:#17120b;overflow:hidden;box-shadow:0 0 0 3px color-mix(in srgb,var(--mpp-accent,#d8c18a) 50%,transparent),0 14px 30px rgba(0,0,0,.5)}
 .mpp-pv .av img{width:100%;height:100%;object-fit:cover}
@@ -142,7 +142,9 @@ function actionButton(player,fs){
  return '';
 }
 
+function isSelfPlayer(p){const s=window.MOU_SELF&&window.MOU_SELF();return !!(s&&p&&(s.id===p.id||(s.pseudo&&p.pseudo&&String(s.pseudo).toLowerCase()===String(p.pseudo).toLowerCase())));}
 function openPreview(player){
+ if(isSelfPlayer(player)){closeFull();closePreview();const t=document.querySelector('[data-tab="profile"]');if(t)t.click();return;}
  activeAccent=player.couleur||ACCENT;document.documentElement.style.setProperty('--mpp-accent',activeAccent);
  const fs0=friendCache.get(player.id)||{status:token()?'...':'guest'};
  pv.innerHTML='<button class="x" data-mpp-close>×</button>'

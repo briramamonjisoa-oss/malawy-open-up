@@ -305,7 +305,8 @@ function showSheetPC(dev){
  $('mouSensiSheetDev').textContent='Ordinateur · MSI / BlueStacks';
  const lbl=sheet.querySelector('.mou-sensi-dpi .k');if(lbl)lbl.textContent='DPI SOURIS';
  $('mouSensiDpi').textContent='800';
- const pc={general:7,redDot:5,scope2x:0,scope4x:0,sniper:0,freeLook:0},maxv={general:35,redDot:10,scope2x:1,scope4x:1,sniper:1,freeLook:1};
+ const sig=String((dev.screen||'')+'|'+(dev.cores||'')+'|'+(dev.hz||'')+'|'+(dev.model||''));const h=hash(sig);
+ const pc={general:7+(h%29),redDot:5+(Math.floor(h/29)%6),scope2x:0,scope4x:0,sniper:0,freeLook:0},maxv={general:35,redDot:10,scope2x:1,scope4x:1,sniper:1,freeLook:1};
  const rows=$('mouSensiRows');
  rows.innerHTML='<div style="padding:12px 14px;border-radius:14px;border:1px dashed rgba(216,193,138,.3);background:rgba(216,193,138,.06);font-size:12px;line-height:1.55;color:#c8b98f;margin-bottom:6px">🖥️ Émulateur : <b>MSI</b> ou <b>BlueStacks</b><br>Résolution : <b>1920×1080</b> · DPI émulateur : <b>240</b> · DPI souris : <b>800</b></div>';
  for(const k of Object.keys(LABELS)){const pct=Math.round((pc[k]/maxv[k])*100);
