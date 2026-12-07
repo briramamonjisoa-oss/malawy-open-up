@@ -1,5 +1,6 @@
 const crypto=require('crypto');
 const {airtable,verifyPlayer}=require('./auth');
+const db=require('../../src/db/index.js');
 const headers={'Content-Type':'application/json','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Content-Type, Authorization','Access-Control-Allow-Methods':'POST, GET, PATCH, OPTIONS'};
 const sign=(data)=>{const payload=Buffer.from(JSON.stringify(data)).toString('base64url');const secret=(globalThis.__MOU_ENV || process.env).ADMIN_CODE;if(!secret)throw new Error('ADMIN_CODE absent des variables et secrets du Worker Cloudflare');const signature=crypto.createHmac('sha256',secret).update(payload).digest('base64url');return payload+'.'+signature;};
 const syncFreeFireProfile=async(record)=>{
@@ -17,7 +18,7 @@ const syncFreeFireProfile=async(record)=>{
   const data=await response.json().catch(()=>({}));
   if(!response.ok||data.error||String(data.basicInfo?.accountId||'')!==uid)throw new Error(data.error||'Réponse Free Fire invalide');
   const syncedAt=new Date().toISOString();
-  await airtable('Inscriptions/'+encodeURIComponent(record.id),{method:'PATCH',body:JSON.stringify({fields:{'Profil Free Fire JSON':JSON.stringify(data),'Profil Free Fire synchronisé le':syncedAt}})});
+  await db.updatePlayer(record.id,{'Profil Free Fire JSON':JSON.stringify(data),'Profil Free Fire synchronisé le':syncedAt});
   return{data,syncedAt,cached:false};
  }catch(error){console.warn('Free Fire profile sync:',error.message);let old=null;try{old=cached?JSON.parse(cached):null}catch{}return{data:old,syncedAt:cachedAt||null,cached:true,error:'Synchronisation temporairement indisponible'};}
 };
@@ -39,9 +40,7 @@ exports.handler=async(event)=>{
    const {playerId,uid,pin}=JSON.parse(event.body||'{}');
    const loginUid=String(playerId||uid||'').trim();
    if(!/^[0-9]{5,40}$/.test(loginUid)||!/^[0-9]{4,8}$/.test(String(pin||'')))return{statusCode:400,headers,body:JSON.stringify({error:'Saisis ton UID Free Fire et ton PIN de 4 à 8 chiffres.'})};
-   let records=[],offset;
-   do{const q=new URLSearchParams({pageSize:'100'});if(offset)q.set('offset',offset);const d=await airtable('Inscriptions?'+q);records.push(...(d.records||[]));offset=d.offset;}while(offset);
-   const matches=records.filter(r=>String(r.fields['ID Free Fire']||'').trim()===loginUid);
+   const matches=await db.findPlayersByUid(loginUid);
    if(matches.length!==1)return{statusCode:401,headers,body:JSON.stringify({error:'UID Free Fire introuvable ou associé à plusieurs comptes. Vérifie ton UID.'})};
    const r=matches[0],fields=r.fields||{},status=fields['Statut inscription']||'En attente';
    if(!isApproved(status))return{statusCode:403,headers,body:JSON.stringify({error:'Ton inscription doit être acceptée par un administrateur avant de te connecter.'})};
@@ -50,7 +49,7 @@ exports.handler=async(event)=>{
    if(!pinStored){
     const salt=crypto.randomBytes(16).toString('hex');
     pinStored=salt+'$'+hashPin(String(pin),salt);
-    await airtable('Inscriptions/'+encodeURIComponent(r.id),{method:'PATCH',body:JSON.stringify({fields:{'PIN hash':pinStored}})});
+    await db.updatePlayer(r.id,{'PIN hash':pinStored});
    }else if(!validPin(String(pin),pinStored)){
     return{statusCode:401,headers,body:JSON.stringify({error:'Code PIN incorrect.'})};
    }
@@ -59,7 +58,8 @@ exports.handler=async(event)=>{
   }
   if(event.httpMethod==='GET'){
    const session=verifyPlayer(event);if(!session)return{statusCode:401,headers,body:JSON.stringify({error:'Session joueur expirée. Reconnecte-toi.'})};
-   const r=await airtable('Inscriptions/'+encodeURIComponent(session.id));
+   const r=await db.getPlayerById(session.id);
+   if(!r)return{statusCode:401,headers,body:JSON.stringify({error:'Session joueur expirée. Reconnecte-toi.'})};
    const f=r.fields||{};
    if(!isApproved(f['Statut inscription']))return{statusCode:403,headers,body:JSON.stringify({error:'Ton inscription n’est plus acceptée.'})};
    const tournamentSignups=await getPlayerTournamentSignups(String(f['ID Free Fire']||'').trim());
@@ -76,22 +76,22 @@ exports.handler=async(event)=>{
    if(x.action==='changePin'){
     const current=String(x.currentPin||''),next=String(x.newPin||'');
     if(!/^[0-9]{4,8}$/.test(current)||!/^[0-9]{4,8}$/.test(next))return{statusCode:400,headers,body:JSON.stringify({error:'Les PIN doivent contenir 4 à 8 chiffres.'})};
-    const record=await airtable('Inscriptions/'+encodeURIComponent(session.id)),fields=record.fields||{};
+    const record=await db.getPlayerById(session.id),fields=(record&&record.fields)||{};
     if(!validPin(current,fields['PIN hash']))return{statusCode:401,headers,body:JSON.stringify({error:'Ancien code PIN incorrect.'})};
     const salt=crypto.randomBytes(16).toString('hex');
     const pinHash=salt+'$'+hashPin(next,salt);
-    await airtable('Inscriptions/'+encodeURIComponent(session.id),{method:'PATCH',body:JSON.stringify({fields:{'PIN hash':pinHash}})});
+    await db.updatePlayer(session.id,{'PIN hash':pinHash});
     return{statusCode:200,headers,body:JSON.stringify({success:true})};
    }
    if(typeof x.couleur==='string'){
     const c=x.couleur.trim();
     if(!/^#[0-9a-fA-F]{6}$/.test(c))return{statusCode:400,headers,body:JSON.stringify({error:'Couleur invalide.'})};
-    await airtable('Inscriptions/'+encodeURIComponent(session.id),{method:'PATCH',body:JSON.stringify({fields:{'Couleur profil':c}})});
+    await db.updatePlayer(session.id,{'Couleur profil':c});
     return{statusCode:200,headers,body:JSON.stringify({success:true,couleur:c})};
    }
    if(typeof x.photo!=='string'||!/^https:\/\//i.test(x.photo))return{statusCode:400,headers,body:JSON.stringify({error:'Photo invalide.'})};
-   const out=await airtable('Inscriptions/'+encodeURIComponent(session.id),{method:'PATCH',body:JSON.stringify({fields:{Photo:x.photo}})});
-   return{statusCode:200,headers,body:JSON.stringify({success:true,photo:out.fields.Photo})};
+   const out=await db.updatePlayer(session.id,{Photo:x.photo});
+   return{statusCode:200,headers,body:JSON.stringify({success:true,photo:(out&&out.fields&&out.fields.Photo)||x.photo})};
   }
   return{statusCode:405,headers,body:JSON.stringify({error:'Méthode non autorisée'})};
  }catch(e){return{statusCode:500,headers,body:JSON.stringify({error:e.message})}}

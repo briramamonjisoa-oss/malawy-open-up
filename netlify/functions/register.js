@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 const { airtable } = require('./auth');
 const { queuePlayerEventNotification } = require('./notifications');
+const db = require('../../src/db/index.js');
 const TABLE = 'Inscriptions';
 const hashPin = (pin, salt) => crypto.scryptSync(pin, salt, 64).toString('hex');
 const sign = data => {
@@ -26,30 +27,17 @@ exports.handler=async event=>{
   const apiResponse=await fetch(url.toString(),{headers:{Accept:'application/json'},signal:AbortSignal.timeout(15000)});
   const profile=await apiResponse.json().catch(()=>({}));
   if(!apiResponse.ok||profile.error||String(profile.basicInfo?.accountId||'')!==uid)return response(422,{error:'Profil Free Fire introuvable ou UID incorrect. Vérifie ton UID et réessaie.'});
-  let records=[],offset;
-  do{const q=new URLSearchParams({pageSize:'100'});if(offset)q.set('offset',offset);const data=await airtable(encodeURIComponent(TABLE)+'?'+q.toString());records.push(...(data.records||[]));offset=data.offset;}while(offset);
-  if(records.some(r=>String(r.fields?.['ID Free Fire']||'').trim()===uid))return response(409,{error:'Cet UID possède déjà un compte. Utilise « Se connecter ».'});
+  const existingByUid=await db.findPlayersByUid(uid);
+  if(existingByUid.length)return response(409,{error:'Cet UID possède déjà un compte. Utilise « Se connecter ».'});
   const pseudo=String(profile.basicInfo.nickname||'Joueur').slice(0,32),salt=crypto.randomBytes(16).toString('hex');
-  const created=await airtable(encodeURIComponent(TABLE),{method:'POST',body:JSON.stringify({records:[{fields:{'Pseudo Free Fire':pseudo,'ID Free Fire':uid,Photo:photo,'PIN hash':salt+'$'+hashPin(pin,salt),'Statut inscription':'Accepté','Profil Free Fire JSON':JSON.stringify(profile),'Profil Free Fire synchronisé le':new Date().toISOString()}}]})});
-  const player=created.records?.[0];if(!player?.id)throw new Error('Le compte n’a pas pu être enregistré.');
+  const player=await db.createPlayer({'Pseudo Free Fire':pseudo,'ID Free Fire':uid,Photo:photo,'PIN hash':salt+'$'+hashPin(pin,salt),'Statut inscription':'Accepté','Profil Free Fire JSON':JSON.stringify(profile),'Profil Free Fire synchronisé le':new Date().toISOString()});
+  if(!player?.id)throw new Error('Le compte n’a pas pu être enregistré.');
   const endpoint=isFcm?'https://fcm.googleapis.com/device/'+fcmToken:subscription.endpoint;
   const subscriptionFields={Endpoint:endpoint,P256dh:isFcm?'FCM':subscription.keys.p256dh,Auth:isFcm?'FCM':subscription.keys.auth,'Player record ID':player.id,Pseudo:pseudo,UID:uid,Active:true,'Created At':new Date().toISOString()};
   try {
-   let existing=[],offset;
-   do {
-    const query=new URLSearchParams({pageSize:'100'});
-    if(offset)query.set('offset',offset);
-    const rows=await airtable(encodeURIComponent('Push subscriptions')+'?'+query.toString());
-    existing.push(...(rows.records||[]));offset=rows.offset;
-   } while(offset);
-   const match=existing.find(row=>String(row.fields?.Endpoint||'').trim()===endpoint);
-   if(match) {
-    await airtable(encodeURIComponent('Push subscriptions')+'/'+encodeURIComponent(match.id),{method:'PATCH',body:JSON.stringify({fields:subscriptionFields})});
-   } else {
-    await airtable(encodeURIComponent('Push subscriptions'),{method:'POST',body:JSON.stringify({records:[{fields:subscriptionFields}]})});
-   }
+   await db.upsertPushSubscription(subscriptionFields);
   } catch(pushError) {
-   try { await airtable(encodeURIComponent(TABLE)+'/'+encodeURIComponent(player.id),{method:'DELETE'}); }
+   try { await db.deletePlayer(player.id); }
    catch(rollbackError) { console.error('Rollback compte incomplet:',rollbackError.message); }
    throw new Error('Impossible d’enregistrer tes notifications. Réessaie.');
   }

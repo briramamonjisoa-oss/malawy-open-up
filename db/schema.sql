@@ -43,7 +43,11 @@ CREATE TABLE IF NOT EXISTS players (
   free_fire_profile_json  TEXT,                 -- "Profil Free Fire JSON"
   free_fire_synced_at     TEXT,                 -- "Profil Free Fire synchronisé le"
   last_seen               TEXT,                 -- présence (fldnilxQoLEsLNiH2)
-  circle_seen             TEXT                  -- présence "Cercle" (fld6FLW3XcwyuqgRo)
+  circle_seen             TEXT,                 -- présence "Cercle" (fld6FLW3XcwyuqgRo)
+  combat_mode             TEXT,                 -- "Mode de combat"
+  points                  INTEGER,              -- "Points"
+  wins                    INTEGER,              -- "Victoires"
+  losses                  INTEGER               -- "Défaites"
 );
 CREATE INDEX IF NOT EXISTS idx_players_uid    ON players(uid_free_fire);
 CREATE INDEX IF NOT EXISTS idx_players_status ON players(status);
