@@ -3,3 +3,4 @@ node_modules/
 public/
 .env
 .dev.vars
+db/migrate-players.generated.sql

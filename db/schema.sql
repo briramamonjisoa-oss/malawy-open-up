@@ -47,7 +47,8 @@ CREATE TABLE IF NOT EXISTS players (
   combat_mode             TEXT,                 -- "Mode de combat"
   points                  INTEGER,              -- "Points"
   wins                    INTEGER,              -- "Victoires"
-  losses                  INTEGER               -- "Défaites"
+  losses                  INTEGER,              -- "Défaites"
+  matches_played          INTEGER               -- "Matchs joués"
 );
 CREATE INDEX IF NOT EXISTS idx_players_uid    ON players(uid_free_fire);
 CREATE INDEX IF NOT EXISTS idx_players_status ON players(status);

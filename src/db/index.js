@@ -45,7 +45,10 @@ const PLAYER_COLS = {
   'Mode de combat': 'combat_mode',
   'Points': 'points',
   'Victoires': 'wins',
-  'Défaites': 'losses'
+  'Défaites': 'losses',
+  'Matchs joués': 'matches_played',
+  'Dernière activité': 'last_seen',
+  'Dernière activité Cercle': 'circle_seen'
 };
 const PUSH_COLS = {
   'Endpoint': 'endpoint',
