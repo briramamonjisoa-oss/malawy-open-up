@@ -24,6 +24,18 @@
     "TURN_URLS": "turn:openrelay.metered.ca:80,turn:openrelay.metered.ca:443",
     "TURN_USERNAME": "openrelayproject",
     "VAPID_PUBLIC_KEY": "BBpVJbMZlNL6Zf9zNlaU7MuWUFqPKGJFEVmxCq9Oe86W1UpfoYo-Ql4YoyUt8P_RhLVGAiDtl1kXHisuyAGINwI",
-    "VAPID_SUBJECT": "https://github.com/briramamonjisoa-oss/malawy-open-up"
-  }
+    "VAPID_SUBJECT": "https://github.com/briramamonjisoa-oss/malawy-open-up",
+    // Bascule de backend de données. "airtable" = comportement actuel inchangé.
+    // Passera à "d1" plus tard, une fois la migration des données terminée.
+    "DB_BACKEND": "airtable"
+  },
+  // Base de données Cloudflare D1. Le "database_id" est à remplir avec la valeur
+  // renvoyée par `npx wrangler d1 create malawy-db` (voir README migration).
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "malawy-db",
+      "database_id": "REMPLACER_APRES_WRANGLER_D1_CREATE"
+    }
+  ]
 }
