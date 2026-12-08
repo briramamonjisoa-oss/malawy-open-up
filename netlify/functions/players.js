@@ -43,8 +43,8 @@ exports.handler = async (event) => {
       const { verifyPlayer } = require('./auth');
       const me = verifyPlayer(event);
       if (me && me.id) {
-        const rel = await fetch('https://api.airtable.com/v0/' + baseId + '/tblQoAGcQhii58Hwe?pageSize=100&returnFieldsByFieldId=true', { headers: { Authorization: 'Bearer ' + token } });
-        if (rel.ok) { const rd = await rel.json(); (rd.records || []).forEach(r => { const f = r.fields || {}; if (f.fldV1k5nClaf3CT9M === 'Bloquée') { const a = f.fldV969gNKryDledy, b = f.fldbn9UWoDNNZPpS6; if (a === me.id && b) blockedSet.add(b); if (b === me.id && a) blockedSet.add(a); } }); }
+        const rels = await db.listRelations();
+        rels.forEach(r => { const f = r.fields || {}; if (f.fldV1k5nClaf3CT9M === 'Bloquée') { const a = f.fldV969gNKryDledy, b = f.fldbn9UWoDNNZPpS6; if (a === me.id && b) blockedSet.add(b); if (b === me.id && a) blockedSet.add(a); } });
       }
     } catch (e) {}
 

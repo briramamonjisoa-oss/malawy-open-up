@@ -3,11 +3,12 @@ const {queuePlayerEventNotification}=require('./notifications');
 const TABLE='tblurcTUHZq4hgYVo',REL='tblQoAGcQhii58Hwe';
 const F={id:'flddFspJ786tqtN5z',from:'fldnHZSKMrIxwsqFT',to:'fldACeLLXwsW4cTRo',type:'fldjGQz0LpHUWZ6Ed',status:'fldNhIfDytJpn2cbx',offer:'fld247bpN6s92tPv0',answer:'fldcsD34bwK3PQPH2',ice:'fldpzLBigCtIu4WuD',created:'fldcssy4XAJuiwGIj',expires:'fld1iyMQtX6iCbDrW',updated:'fldBDlaQ7KO38XHFu'};
 const R={from:'fldV969gNKryDledy',to:'fldbn9UWoDNNZPpS6',status:'fldV1k5nClaf3CT9M'};
+const db=require('../../src/db/index.js');
 const out=(statusCode,data)=>({statusCode,headers:{'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Content-Type, Authorization','Access-Control-Allow-Methods':'GET, POST, OPTIONS'},body:JSON.stringify(data)});
 const body=e=>{try{return JSON.parse(e.body||'{}')}catch{return {}}};
 const val=v=>'"'+String(v).replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"';
 async function find(table,formula){const q=new URLSearchParams({pageSize:'100',returnFieldsByFieldId:'true',filterByFormula:formula});const d=await airtable(encodeURIComponent(table)+'?'+q);return d.records||[];}
-async function friend(a,b){if(!a||!b||a===b)return false;const rows=await find(REL,`AND({Statut}="Acceptée",OR(AND({Joueur demandeur ID}=${val(a)},{Joueur destinataire ID}=${val(b)}),AND({Joueur demandeur ID}=${val(b)},{Joueur destinataire ID}=${val(a)})))`);return rows.length>0;}
+async function friend(a,b){return db.areAccepted(a,b);}
 const publicIce=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}];
 function iceServers(){const env=globalThis.__MOU_ENV||process.env;const urls=String(env.TURN_URLS||'').split(',').map(x=>x.trim()).filter(Boolean);if(!urls.length)return publicIce;return [...publicIce,{urls,username:String(env.TURN_USERNAME||'').trim(),credential:String(env.TURN_CREDENTIAL||'').trim()}];}
 exports.handler=async event=>{

@@ -2,6 +2,7 @@ const crypto=require('crypto');
 const {airtable,verifyPlayer}=require('./auth');
 const {queuePlayerEventNotification,queuePlayersEventNotification}=require('./notifications');
 const TABLE='tblvtmlhTFkVdsX0C',REL='tblQoAGcQhii58Hwe',PLAYERS='tblz0rJpaQBpafBN2',GROUPS='tblOf7CoOFBKpIueo',REACTIONS='tblIIl8Kj2yoXOljw';
+const db=require('../../src/db/index.js');
 const XR={message:'fldGfsp1SMu06bScV',player:'fld4GON2r9U35rOuE',emoji:'fldBNVtRerpvuTDKt'};
 const F={id:'fldBfRkQQLeYnV9ti',key:'fldaRDVwnflWRAR0L',from:'fldV3hCY47mznFBfu',fromName:'fldO6V4B8zA2QGNfW',to:'fld1Kaj1hVyHDPeb0',toName:'fld6MjPNGRqATQDmD',content:'fldOMcUM8kSHFz3ML',created:'fldbLOwXN5hSzieoD',read:'fldtXgb1lWgzNBc0E',status:'fldiPm5xI7CBgEq5q'};
 const R={from:'fldV969gNKryDledy',to:'fldbn9UWoDNNZPpS6',status:'fldV1k5nClaf3CT9M'};
@@ -33,7 +34,7 @@ async function guildMemberIds(guildId) {
  }
  return members;
 }
-async function accepted(a,b){const rows=await find(REL,`AND({Statut}="Acceptée",OR(AND({${R.from}}=${value(a)},{${R.to}}=${value(b)}),AND({${R.from}}=${value(b)},{${R.to}}=${value(a)})))`);return rows.length>0;}
+async function accepted(a,b){return db.areAccepted(a,b);}
 async function reactionsFor(messageIds){const map={};try{const ids=[...new Set(messageIds.filter(Boolean))].slice(-80);if(!ids.length)return map;const rows=await find(REACTIONS,'OR('+ids.map(id=>'{Message ID}='+value(id)).join(',')+')');rows.forEach(rr=>{const mid=rr.fields?.[XR.message];if(mid)(map[mid]=map[mid]||[]).push({playerId:rr.fields?.[XR.player]||'',emoji:rr.fields?.[XR.emoji]||''});});}catch(e){}return map;}
 exports.handler=async event=>{
  const me=verifyPlayer(event);if(!me)return out(401,{error:'Connecte-toi pour accéder à la messagerie.'});
@@ -52,7 +53,7 @@ exports.handler=async event=>{
 
    const withId=String(event.queryStringParameters?.with||'');
    if(withId&&withId!==me.id&&!await accepted(me.id,withId))return out(403,{error:'La messagerie privée est réservée aux amis acceptés.'});
-   const pair=withId?`OR(AND({Expéditeur record ID}=${value(me.id)},{Destinataire record ID}=${value(withId)}),AND({Expéditeur record ID}=${value(withId)},{Destinataire record ID}=${value(me.id)}))`:`OR({Expéditeur record ID}=${value(me.id)},{Destinataire record ID}=${value(me.id)})`;const rows=await find(TABLE,`AND({Statut}!="Supprimé",NOT(LEFT({Conversation Key},6)="group:"),${pair})`);let visible=rows;if(!withId){const brows=await find(REL,`AND({Statut}="Bloquée",OR({${R.from}}=${value(me.id)},{${R.to}}=${value(me.id)}))`);const blk=new Set(brows.map(r=>r.fields?.[R.from]===me.id?r.fields?.[R.to]:r.fields?.[R.from]).filter(Boolean));if(blk.size)visible=visible.filter(r=>{const o=r.fields?.[F.from]===me.id?r.fields?.[F.to]:r.fields?.[F.from];return !blk.has(o);});}
+   const pair=withId?`OR(AND({Expéditeur record ID}=${value(me.id)},{Destinataire record ID}=${value(withId)}),AND({Expéditeur record ID}=${value(withId)},{Destinataire record ID}=${value(me.id)}))`:`OR({Expéditeur record ID}=${value(me.id)},{Destinataire record ID}=${value(me.id)})`;const rows=await find(TABLE,`AND({Statut}!="Supprimé",NOT(LEFT({Conversation Key},6)="group:"),${pair})`);let visible=rows;if(!withId){const brows=await db.listRelationsForPlayer(me.id);const blk=new Set(brows.filter(r=>r.fields?.[R.status]==='Bloquée').map(r=>r.fields?.[R.from]===me.id?r.fields?.[R.to]:r.fields?.[R.from]).filter(Boolean));if(blk.size)visible=visible.filter(r=>{const o=r.fields?.[F.from]===me.id?r.fields?.[F.to]:r.fields?.[F.from];return !blk.has(o);});}
    if(withId){
     const unread=visible.filter(r=>r.fields?.[F.to]===me.id&&!r.fields?.[F.read]);
     const readAt=new Date().toISOString();for(let i=0;i<Math.min(unread.length,20);i+=10){const batch=unread.slice(i,i+10);await airtable(encodeURIComponent(TABLE),{method:'PATCH',body:JSON.stringify({records:batch.map(r=>({id:r.id,fields:{[F.read]:readAt}}))})});}

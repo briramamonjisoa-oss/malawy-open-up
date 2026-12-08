@@ -2,6 +2,7 @@ const {airtable,verifyPlayer}=require('./auth');
 const {queuePlayerEventNotification}=require('./notifications');
 const PLAYERS='tblz0rJpaQBpafBN2';
 const RELATIONS='tblQoAGcQhii58Hwe';
+const db=require('../../src/db/index.js');
 const F={pseudo:'fldaNsxza3T3krjfr',displayPseudo:'fldMBBZMw1aIlZXOJ',uid:'fldbZWPSxIePTc41P',status:'fldmc3ktn1we8phLq',photo:'flds2WZeeSrLJZVOC',lastSeen:'fldnilxQoLEsLNiH2',circleSeen:'fld6FLW3XcwyuqgRo'};
 const R={key:'fldv1Zlsgkl0YQDHR',from:'fldV969gNKryDledy',fromName:'fldZnm4SNGHBE04cz',to:'fldbn9UWoDNNZPpS6',toName:'fldsPztDNdzkcBdh6',status:'fldV1k5nClaf3CT9M',created:'fldXjv0WpwBUiBFW9',updated:'fldh9cgvKYYYfHnGh'};
 const out=(statusCode,data)=>({statusCode,headers:{'Content-Type':'application/json','Cache-Control':'no-store'},body:JSON.stringify(data)});
@@ -29,7 +30,7 @@ exports.handler=async event=>{
   if(method==='GET'){
    const action=event.queryStringParameters?.action||'list';
    if(action==='suggestions'){
-    const [players,allRelations]=await Promise.all([all(PLAYERS),all(RELATIONS)]);
+    const [players,allRelations]=await Promise.all([all(PLAYERS),db.listRelations()]);
     const accepted=allRelations.filter(r=>fields(r)[R.status]==='Acceptée');
     const myFriends=new Set();
     const excluded=new Set();
@@ -46,14 +47,14 @@ exports.handler=async event=>{
     const q=String(event.queryStringParameters?.q||'').trim().toLocaleLowerCase('fr');
     if(q.length<2)return out(200,{players:[]});
     const rows=await all(PLAYERS);
-    const relations=await all(RELATIONS);
+    const relations=await db.listRelations();
     const blocked=new Set(relations.filter(r=>fields(r)[R.status]==='Bloquée'&&(fields(r)[R.from]===me.id||fields(r)[R.to]===me.id)).map(r=>fields(r)[R.from]===me.id?fields(r)[R.to]:fields(r)[R.from]));
     const players=rows.filter(x=>x.id!==me.id&&!blocked.has(x.id)&&String(fields(x)[F.status]||'').toLocaleLowerCase('fr').includes('accept')&&(String(fields(x)[F.pseudo]||'').toLocaleLowerCase('fr').includes(q)||String(fields(x)[F.uid]||'').includes(q))).slice(0,20).map(x=>({id:x.id,pseudo:fields(x)[F.pseudo]||'Joueur',uid:fields(x)[F.uid]||'',photo:fields(x)[F.photo]||'',relation:relations.find(r=>{const f=fields(r);return f[R.key]===[me.id,x.id].sort().join('_')})?.fields?.[R.status]||'Aucune'}));
     return out(200,{players});
    }
    if(action==='mutual'){
     const target=String(event.queryStringParameters?.with||'');if(!target)return out(400,{error:'Joueur manquant.'});
-    const [players,allRelations]=await Promise.all([all(PLAYERS),all(RELATIONS)]);
+    const [players,allRelations]=await Promise.all([all(PLAYERS),db.listRelations()]);
     const friendsOf=id=>{const s=new Set();for(const r of allRelations){const f=fields(r);if(f[R.status]!=='Acceptée')continue;if(f[R.from]===id)s.add(f[R.to]);else if(f[R.to]===id)s.add(f[R.from]);}return s;};
     const mine=friendsOf(me.id),theirs=friendsOf(target);
     const mutualIds=[...mine].filter(id=>theirs.has(id)&&id!==me.id&&id!==target);
@@ -61,7 +62,7 @@ exports.handler=async event=>{
     const list=mutualIds.slice(0,30).map(id=>{const f=pmap.get(id)||{};return{id,pseudo:f[F.pseudo]||'Joueur',photo:f[F.photo]||''};});
     return out(200,{count:mutualIds.length,friends:list});
    }
-   const rows=await find(RELATIONS,`OR({Joueur demandeur ID}="${me.id}",{Joueur destinataire ID}="${me.id}")`);
+   const rows=await db.listRelationsForPlayer(me.id);
    const mineRelations=rows.filter(x=>fields(x)[R.from]===me.id||fields(x)[R.to]===me.id);
    const otherIds=[...new Set(mineRelations.map(x=>fields(x)[R.from]===me.id?fields(x)[R.to]:fields(x)[R.from]).filter(Boolean))];
    const acceptedIds=mineRelations.filter(x=>fields(x)[R.status]==='Acceptée').map(x=>fields(x)[R.from]===me.id?fields(x)[R.to]:fields(x)[R.from]);
@@ -86,18 +87,18 @@ exports.handler=async event=>{
    const target=String(b.targetId||'');if(!target||target===me.id)return out(400,{error:'Joueur invalide.'});
    const targetRecord=await airtable('Inscriptions/'+encodeURIComponent(target)+'?returnFieldsByFieldId=true');
    const targetFields=fields(targetRecord);if(!targetFields[F.pseudo]||!String(targetFields[F.status]||'').toLocaleLowerCase('fr').includes('accept'))return out(404,{error:'Joueur introuvable ou compte non actif.'});
-   const key=[me.id,target].sort().join('_'),rows=await all(RELATIONS,true),existing=rows.find(x=>fields(x)[R.key]===key);
-   if(existing){const st=fields(existing)[R.status];if(st==='Acceptée')return out(409,{error:'Vous êtes déjà amis.'});if(st==='En attente')return out(200,{success:true,alreadyPending:true});if(st==='Bloquée')return out(403,{error:'Cette relation est bloquée.'});await airtable(RELATIONS+'/'+existing.id,{method:'PATCH',body:JSON.stringify({fields:{[R.from]:me.id,[R.fromName]:myPseudo,[R.to]:target,[R.toName]:String(targetFields[F.pseudo]),[R.status]:'En attente',[R.updated]:now}})});}
-   else await airtable(encodeURIComponent(RELATIONS),{method:'POST',body:JSON.stringify({records:[{fields:{[R.key]:key,[R.from]:me.id,[R.fromName]:myPseudo,[R.to]:target,[R.toName]:String(targetFields[F.pseudo]),[R.status]:'En attente',[R.created]:now,[R.updated]:now}}]})});
+   const key=[me.id,target].sort().join('_'),existing=await db.findRelationByKey(key);
+   if(existing){const st=fields(existing)[R.status];if(st==='Acceptée')return out(409,{error:'Vous êtes déjà amis.'});if(st==='En attente')return out(200,{success:true,alreadyPending:true});if(st==='Bloquée')return out(403,{error:'Cette relation est bloquée.'});await db.updateRelation(existing.id,{[R.from]:me.id,[R.fromName]:myPseudo,[R.to]:target,[R.toName]:String(targetFields[F.pseudo]),[R.status]:'En attente',[R.updated]:now});}
+   else await db.createRelation({[R.key]:key,[R.from]:me.id,[R.fromName]:myPseudo,[R.to]:target,[R.toName]:String(targetFields[F.pseudo]),[R.status]:'En attente',[R.created]:now,[R.updated]:now});
    tableCache.delete(RELATIONS);
    try{await queuePlayerEventNotification(target,'Nouvelle demande d’ami',myPseudo+' souhaite devenir ton ami.','/#profile','friend-request:'+key+':'+now);}catch(error){console.warn('Notification de demande d’ami non envoyée:',error.message);}
    return out(201,{success:true,status:'En attente'});
   }
   if(action==='respond'){
    const id=String(b.relationId||''),decision=String(b.decision||'');if(!id||!['Acceptée','Refusée'].includes(decision))return out(400,{error:'Réponse invalide.'});
-   const rec=await airtable(encodeURIComponent(RELATIONS)+'/'+encodeURIComponent(id)+'?returnFieldsByFieldId=true'),f=fields(rec);
+   const rec=await db.getRelationById(id),f=fields(rec);
    if(f[R.to]!==me.id||f[R.status]!=='En attente')return out(403,{error:'Cette demande ne peut pas être traitée.'});
-   await airtable(encodeURIComponent(RELATIONS)+'/'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify({fields:{[R.status]:decision,[R.updated]:now}})});
+   await db.updateRelation(id,{[R.status]:decision,[R.updated]:now});
    tableCache.delete(RELATIONS);
    if(decision==='Acceptée'){
     try{await queuePlayerEventNotification(f[R.from],'Demande d’ami acceptée',myPseudo+' a accepté ta demande d’ami.','/#profile','friend-accepted:'+id);}catch(error){console.warn('Notification d’acceptation non envoyée:',error.message);}
@@ -106,24 +107,24 @@ exports.handler=async event=>{
   }
   if(action==='remove'){
    const id=String(b.relationId||'');if(!id)return out(400,{error:'Relation introuvable.'});
-   const rec=await airtable(encodeURIComponent(RELATIONS)+'/'+encodeURIComponent(id)+'?returnFieldsByFieldId=true'),f=fields(rec);
+   const rec=await db.getRelationById(id),f=fields(rec);
    if(f[R.from]!==me.id&&f[R.to]!==me.id)return out(403,{error:'Action non autorisée.'});
-   await airtable(encodeURIComponent(RELATIONS)+'/'+encodeURIComponent(id),{method:'DELETE'});
+   await db.deleteRelation(id);
    tableCache.delete(RELATIONS);
    return out(200,{success:true});
   }
   if(action==='block'){
    const target=String(b.targetId||'');if(!target||target===me.id)return out(400,{error:'Joueur invalide.'});
-   const key=[me.id,target].sort().join('_'),rows=await all(RELATIONS,true),existing=rows.find(x=>fields(x)[R.key]===key);
-   if(existing)await airtable(RELATIONS+'/'+existing.id,{method:'PATCH',body:JSON.stringify({fields:{[R.from]:me.id,[R.to]:target,[R.status]:'Bloquée',[R.updated]:now}})});
-   else await airtable(encodeURIComponent(RELATIONS),{method:'POST',body:JSON.stringify({records:[{fields:{[R.key]:key,[R.from]:me.id,[R.fromName]:myPseudo,[R.to]:target,[R.status]:'Bloquée',[R.created]:now,[R.updated]:now}}]})});
+   const key=[me.id,target].sort().join('_'),existing=await db.findRelationByKey(key);
+   if(existing)await db.updateRelation(existing.id,{[R.from]:me.id,[R.to]:target,[R.status]:'Bloquée',[R.updated]:now});
+   else await db.createRelation({[R.key]:key,[R.from]:me.id,[R.fromName]:myPseudo,[R.to]:target,[R.status]:'Bloquée',[R.created]:now,[R.updated]:now});
    tableCache.delete(RELATIONS);
    return out(200,{success:true});
   }
   if(action==='unblock'){
    const target=String(b.targetId||'');if(!target)return out(400,{error:'Joueur invalide.'});
-   const key=[me.id,target].sort().join('_'),rows=await all(RELATIONS,true),existing=rows.find(x=>fields(x)[R.key]===key);
-   if(existing&&fields(existing)[R.status]==='Bloquée')await airtable(RELATIONS+'/'+encodeURIComponent(existing.id),{method:'DELETE'});
+   const key=[me.id,target].sort().join('_'),existing=await db.findRelationByKey(key);
+   if(existing&&fields(existing)[R.status]==='Bloquée')await db.deleteRelation(existing.id);
    tableCache.delete(RELATIONS);
    return out(200,{success:true});
   }

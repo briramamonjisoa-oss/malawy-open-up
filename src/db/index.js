@@ -206,6 +206,127 @@ async function upsertPushSubscription(fields) {
   else await airtable(encodeURIComponent(PUSH_TABLE), { method: 'POST', body: JSON.stringify({ records: [{ fields }] }) });
 }
 
+// ========================================================================
+// RELATIONS D'AMIS (Airtable "Relations joueurs" tblQoAGcQhii58Hwe / D1 "friend_relations")
+// Les fonctions consommatrices lisent les champs par ID Airtable -> on renvoie
+// { id, fields } avec des clés = IDs de champs Airtable (pour ne rien casser).
+// ========================================================================
+const RELATIONS_TABLE = 'tblQoAGcQhii58Hwe';
+const REL_COLS = {
+  'fldv1Zlsgkl0YQDHR': 'relation_key',             // Clé relation
+  'fldV969gNKryDledy': 'from_player_airtable_id',  // Joueur demandeur ID
+  'fldZnm4SNGHBE04cz': 'from_name',                // Joueur demandeur pseudo
+  'fldbn9UWoDNNZPpS6': 'to_player_airtable_id',    // Joueur destinataire ID
+  'fldsPztDNdzkcBdh6': 'to_name',                  // Joueur destinataire pseudo
+  'fldV1k5nClaf3CT9M': 'status',                   // Statut
+  'fldXjv0WpwBUiBFW9': 'created_at',               // Créée le
+  'fldh9cgvKYYYfHnGh': 'updated_at'                // Modifiée le
+};
+const REL_COL_TO_FIELD = invert(REL_COLS);
+const REL_STATUS_FIELD = 'fldV1k5nClaf3CT9M';
+
+async function atRelationsAll() {
+  let records = [], offset;
+  do {
+    const q = new URLSearchParams({ pageSize: '100', returnFieldsByFieldId: 'true' });
+    if (offset) q.set('offset', offset);
+    const d = await airtable(RELATIONS_TABLE + '?' + q.toString());
+    records.push(...(d.records || []));
+    offset = d.offset;
+  } while (offset);
+  return records;
+}
+
+async function listRelations() {
+  if (backend() === 'd1') {
+    const { results } = await d1().prepare('SELECT * FROM friend_relations').all();
+    return (results || []).map(r => rowToRecord(r, REL_COL_TO_FIELD));
+  }
+  return atRelationsAll();
+}
+
+async function listRelationsForPlayer(playerId) {
+  const pid = String(playerId || '');
+  if (backend() === 'd1') {
+    const { results } = await d1().prepare('SELECT * FROM friend_relations WHERE from_player_airtable_id = ? OR to_player_airtable_id = ?').bind(pid, pid).all();
+    return (results || []).map(r => rowToRecord(r, REL_COL_TO_FIELD));
+  }
+  let records = [], offset;
+  const formula = 'OR({Joueur demandeur ID}="' + pid + '",{Joueur destinataire ID}="' + pid + '")';
+  do {
+    const q = new URLSearchParams({ pageSize: '100', returnFieldsByFieldId: 'true', filterByFormula: formula });
+    if (offset) q.set('offset', offset);
+    const d = await airtable(RELATIONS_TABLE + '?' + q.toString());
+    records.push(...(d.records || []));
+    offset = d.offset;
+  } while (offset);
+  return records;
+}
+
+async function findRelationByKey(key) {
+  const k = String(key || '');
+  if (backend() === 'd1') {
+    const row = await d1().prepare('SELECT * FROM friend_relations WHERE relation_key = ? LIMIT 1').bind(k).first();
+    return rowToRecord(row, REL_COL_TO_FIELD);
+  }
+  const q = new URLSearchParams({ maxRecords: '1', returnFieldsByFieldId: 'true', filterByFormula: '{Clé relation}="' + k + '"' });
+  const d = await airtable(RELATIONS_TABLE + '?' + q.toString());
+  const rec = d.records && d.records[0];
+  return rec ? { id: rec.id, fields: rec.fields || {} } : null;
+}
+
+async function getRelationById(id) {
+  if (backend() === 'd1') {
+    const row = await d1().prepare('SELECT * FROM friend_relations WHERE airtable_id = ?').bind(String(id)).first();
+    return rowToRecord(row, REL_COL_TO_FIELD);
+  }
+  return airtable(RELATIONS_TABLE + '/' + encodeURIComponent(id) + '?returnFieldsByFieldId=true');
+}
+
+async function areAccepted(a, b) {
+  if (!a || !b || a === b) return false;
+  const key = [a, b].sort().join('_');
+  const rel = await findRelationByKey(key);
+  return !!(rel && rel.fields && rel.fields[REL_STATUS_FIELD] === 'Acceptée');
+}
+
+async function createRelation(fields) {
+  if (backend() === 'd1') {
+    const id = newId();
+    const row = fieldsToRow(fields, REL_COLS);
+    row.airtable_id = id;
+    const cols = Object.keys(row);
+    const sql = 'INSERT INTO friend_relations (' + cols.join(', ') + ') VALUES (' + cols.map(() => '?').join(', ') + ')';
+    await d1().prepare(sql).bind(...cols.map(c => row[c])).run();
+    return { id, fields: { ...fields } };
+  }
+  const r = await airtable(RELATIONS_TABLE, { method: 'POST', body: JSON.stringify({ records: [{ fields }] }) });
+  const rec = r.records && r.records[0];
+  return { id: rec && rec.id, fields: (rec && rec.fields) || fields };
+}
+
+async function updateRelation(id, fields) {
+  if (backend() === 'd1') {
+    const row = fieldsToRow(fields, REL_COLS);
+    const cols = Object.keys(row);
+    if (cols.length) {
+      const sql = 'UPDATE friend_relations SET ' + cols.map(c => c + ' = ?').join(', ') + ' WHERE airtable_id = ?';
+      await d1().prepare(sql).bind(...cols.map(c => row[c]), String(id)).run();
+    }
+    return getRelationById(id);
+  }
+  const out = await airtable(RELATIONS_TABLE + '/' + encodeURIComponent(id), { method: 'PATCH', body: JSON.stringify({ fields }) });
+  return { id: out.id, fields: out.fields || {} };
+}
+
+async function deleteRelation(id) {
+  if (backend() === 'd1') {
+    await d1().prepare('DELETE FROM friend_relations WHERE airtable_id = ?').bind(String(id)).run();
+    return;
+  }
+  await airtable(RELATIONS_TABLE + '/' + encodeURIComponent(id), { method: 'DELETE' });
+}
+
 module.exports = {
   backend,
   // joueurs
@@ -216,5 +337,14 @@ module.exports = {
   updatePlayer,
   deletePlayer,
   // push
-  upsertPushSubscription
+  upsertPushSubscription,
+  // relations
+  listRelations,
+  listRelationsForPlayer,
+  findRelationByKey,
+  getRelationById,
+  areAccepted,
+  createRelation,
+  updateRelation,
+  deleteRelation
 };

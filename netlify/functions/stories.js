@@ -1,5 +1,6 @@
 const {airtable,verifyPlayer}=require('./auth');
 const TABLE='tblxP7R5Pa9hbOJ1Z',REL='tblQoAGcQhii58Hwe',PLAYERS='tblz0rJpaQBpafBN2';
+const db=require('../../src/db/index.js');
 const F={author:'fldTXpmWUSxyw0ED6',pseudo:'fldgxaf9qpBZcEDLT',photo:'fldaxw9mvGKh2U1yL',media:'fldo3TPTUqnJ9AWno',caption:'fldkEy60HPPnCXxzA',created:'fldVZLJAKABNvO3l3',expires:'fldi1GHX4OujTzEDc',audience:'fld7RVLnuwGeDmiJZ',status:'fldET3vMcOO4SokUr'};
 const R={from:'fldV969gNKryDledy',to:'fldbn9UWoDNNZPpS6',status:'fldV1k5nClaf3CT9M'};
 const out=(statusCode,data)=>({statusCode,headers:{'Content-Type':'application/json','Cache-Control':'no-store'},body:JSON.stringify(data)});
@@ -15,7 +16,7 @@ exports.handler=async event=>{
    const rows=await all(TABLE);
    let friends=new Set(),blocked=new Set();
    try{
-    const relations=await all(REL);
+    const relations=await db.listRelations();
     friends=new Set(relations.filter(x=>x.fields?.[R.status]==='Acceptée'&&(x.fields[R.from]===me.id||x.fields[R.to]===me.id)).map(x=>x.fields[R.from]===me.id?x.fields[R.to]:x.fields[R.from]));
     blocked=new Set(relations.filter(x=>x.fields?.[R.status]==='Bloquée'&&(x.fields[R.from]===me.id||x.fields[R.to]===me.id)).map(x=>x.fields[R.from]===me.id?x.fields[R.to]:x.fields[R.from]));
    }catch(relationError){console.warn('Stories: relations indisponibles, stories publiques conservées',relationError);}
@@ -30,7 +31,7 @@ exports.handler=async event=>{
    const story=await airtable(encodeURIComponent(TABLE)+'/'+encodeURIComponent(storyId)+'?returnFieldsByFieldId=true'),sf=story.fields||{},expiry=Date.parse(sf[F.expires]||'')||Date.parse(sf[F.created]||'')+86400000;
    if(sf[F.status]!=='Publié'||expiry<=Date.now())return out(404,{error:'Cette story n’est plus disponible.'});
    if(sf[F.author]!==me.id&&sf[F.audience]==='Amis'){
-    const relations=await all(REL),ok=relations.some(r=>r.fields?.[R.status]==='Acceptée'&&((r.fields[R.from]===me.id&&r.fields[R.to]===sf[F.author])||(r.fields[R.to]===me.id&&r.fields[R.from]===sf[F.author])));
+    const ok=await db.areAccepted(me.id,sf[F.author]);
     if(!ok)return out(403,{error:'Cette story est réservée aux amis.'});
    }
    const key=storyId+'_'+me.id,reactions=await all('tbll4617fx7IWwHIF'),existing=reactions.find(r=>r.fields?.fldqXaCFYR72SubYI===key);

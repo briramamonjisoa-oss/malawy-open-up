@@ -1,4 +1,5 @@
 const {airtable,verifyPlayer,verify}=require('./auth');
+const db=require('../../src/db/index.js');
 const POSTS='tbltBxmUUVIfPYLCs',REACTIONS='tblQ9pxLdxCtRikyR',COMMENTS='tblMi1WWNVioVT2As',PLAYERS='tblz0rJpaQBpafBN2';
 const F={p:{title:'fldohdagvSTcjPbMD',author:'flde1j39JdPXunYKk',pseudo:'fld7S8WadtrhtitNs',photo:'fld6DAinzN0BXHfxO',content:'fldfNdaDjLNPExWu4',image:'fldGcsqV9Hgh6JMqA',created:'fld66Uh2GK2kdZpOL',status:'fldt5TLMRPoj9kox5'},r:{key:'fldOjwBK4D9VW2eVs',post:'fldnD3s3S8yXDBwBO',author:'fldlkKxt0144dAALY',type:'fldPmKe5VyFbTTKJp',created:'flddbbu8Etwccrdfz'},c:{text:'fldDIQiZn8NBE1b8h',post:'fldfe4dqKQTp2DIGl',parent:'fldlAGClV0n0Ut7GW',author:'fld13nH3PfYI4n5bF',pseudo:'fldC7kjuSfbQJId8P',photo:'flddzRuP7lCM4g2fT',created:'fldcm8YXYQXoP9tVO'}};
 const out=(statusCode,data)=>({statusCode,headers:{'Content-Type':'application/json','Cache-Control':'no-store'},body:JSON.stringify(data)});
@@ -17,7 +18,7 @@ exports.handler=async event=>{
   let playerPseudo='Joueur',playerPhoto='';
   if(method==='GET'){
    const scope=event.queryStringParameters?.scope||'all';
-   const [posts,reactions,comments,relations]=await Promise.all([all(POSTS),all(REACTIONS),all(COMMENTS),player?all('tblQoAGcQhii58Hwe').catch(()=>[]):Promise.resolve([])]);
+   const [posts,reactions,comments,relations]=await Promise.all([all(POSTS),all(REACTIONS),all(COMMENTS),player?db.listRelations().catch(()=>[]):Promise.resolve([])]);
    const accepted=new Set(relations.filter(r=>r.fields?.fldV1k5nClaf3CT9M==='Acceptée').flatMap(r=>[r.fields?.fldV969gNKryDledy,r.fields?.fldbn9UWoDNNZPpS6]).filter(id=>id&&id!==player?.id));
    const blocked=new Set(relations.filter(r=>r.fields?.fldV1k5nClaf3CT9M==='Bloquée').flatMap(r=>[r.fields?.fldV969gNKryDledy,r.fields?.fldbn9UWoDNNZPpS6]).filter(id=>id&&id!==player?.id));
    const visible=posts.filter(x=>{const author=x.fields?.[F.p.author]||'';return x.fields?.[F.p.status]==='Publié'&&!blocked.has(author)&&(scope==='public'?author!==player?.id&&!accepted.has(author):scope==='friends'?author===player?.id||accepted.has(author):true);});

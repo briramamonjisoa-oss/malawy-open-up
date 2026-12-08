@@ -4,3 +4,4 @@ public/
 .env
 .dev.vars
 db/migrate-players.generated.sql
+db/migrate-relations.generated.sql
