@@ -153,6 +153,8 @@ export default {
       try {
         globalThis.__MOU_ENV = {
           ADMIN_CODE: env.ADMIN_CODE,
+          DB: env.DB,
+          DB_BACKEND: env.DB_BACKEND,
           AIRTABLE_TOKEN: env.AIRTABLE_TOKEN,
           AIRTABLE_BASE_ID: env.AIRTABLE_BASE_ID,
           VAPID_PRIVATE_KEY: env.VAPID_PRIVATE_KEY,
