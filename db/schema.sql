@@ -70,7 +70,9 @@ CREATE TABLE IF NOT EXISTS friend_relations (
   FOREIGN KEY (from_player_airtable_id) REFERENCES players(airtable_id),
   FOREIGN KEY (to_player_airtable_id)   REFERENCES players(airtable_id)
 );
-CREATE UNIQUE INDEX IF NOT EXISTS idx_rel_key  ON friend_relations(relation_key);
+-- NB: relation_key n'est PAS unique (l'historique Airtable contient parfois
+-- plusieurs enregistrements pour la même paire). findRelationByKey prend le 1er.
+CREATE INDEX IF NOT EXISTS idx_rel_key  ON friend_relations(relation_key);
 CREATE INDEX IF NOT EXISTS idx_rel_from        ON friend_relations(from_player_airtable_id);
 CREATE INDEX IF NOT EXISTS idx_rel_to          ON friend_relations(to_player_airtable_id);
 CREATE INDEX IF NOT EXISTS idx_rel_status      ON friend_relations(status);
