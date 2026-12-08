@@ -5,3 +5,4 @@ public/
 .dev.vars
 db/migrate-players.generated.sql
 db/migrate-relations.generated.sql
+db/migrate-social.generated.sql

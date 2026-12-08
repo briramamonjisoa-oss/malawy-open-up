@@ -90,8 +90,7 @@ CREATE TABLE IF NOT EXISTS posts (
   content            TEXT,
   image_urls         TEXT,                      -- tableau JSON d'URL (Cloudinary)
   created_at         TEXT,
-  status             TEXT,                      -- "Publié"
-  FOREIGN KEY (author_airtable_id) REFERENCES players(airtable_id)
+  status             TEXT                       -- "Publié"
 );
 CREATE INDEX IF NOT EXISTS idx_posts_author  ON posts(author_airtable_id);
 CREATE INDEX IF NOT EXISTS idx_posts_created ON posts(created_at);
@@ -107,9 +106,7 @@ CREATE TABLE IF NOT EXISTS post_reactions (
   post_airtable_id   TEXT,                      -- FK posts
   author_airtable_id TEXT,                      -- FK players
   type               TEXT,                      -- J'aime / J'adore / Haha
-  created_at         TEXT,
-  FOREIGN KEY (post_airtable_id)   REFERENCES posts(airtable_id),
-  FOREIGN KEY (author_airtable_id) REFERENCES players(airtable_id)
+  created_at         TEXT
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_postreact_key ON post_reactions(reaction_key);
 CREATE INDEX IF NOT EXISTS idx_postreact_post       ON post_reactions(post_airtable_id);
@@ -126,10 +123,7 @@ CREATE TABLE IF NOT EXISTS comments (
   author_airtable_id        TEXT,               -- FK players
   author_pseudo             TEXT,
   author_photo_url          TEXT,
-  created_at                TEXT,
-  FOREIGN KEY (post_airtable_id)           REFERENCES posts(airtable_id),
-  FOREIGN KEY (parent_comment_airtable_id) REFERENCES comments(airtable_id),
-  FOREIGN KEY (author_airtable_id)         REFERENCES players(airtable_id)
+  created_at                TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_comments_post    ON comments(post_airtable_id);
 CREATE INDEX IF NOT EXISTS idx_comments_author  ON comments(author_airtable_id);
@@ -188,8 +182,7 @@ CREATE TABLE IF NOT EXISTS stories (
   created_at         TEXT,
   expires_at         TEXT,
   audience           TEXT,                      -- Tous / Amis
-  status             TEXT,                      -- Publié
-  FOREIGN KEY (author_airtable_id) REFERENCES players(airtable_id)
+  status             TEXT                       -- Publié
 );
 CREATE INDEX IF NOT EXISTS idx_stories_author  ON stories(author_airtable_id);
 CREATE INDEX IF NOT EXISTS idx_stories_expires ON stories(expires_at);
@@ -206,9 +199,7 @@ CREATE TABLE IF NOT EXISTS story_reactions (
   player_airtable_id TEXT,                      -- FK players
   player_pseudo      TEXT,
   type               TEXT,                      -- Cœur / Étoile
-  created_at         TEXT,
-  FOREIGN KEY (story_airtable_id)  REFERENCES stories(airtable_id),
-  FOREIGN KEY (player_airtable_id) REFERENCES players(airtable_id)
+  created_at         TEXT
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_storyreact_key ON story_reactions(reaction_key);
 CREATE INDEX IF NOT EXISTS idx_storyreact_story      ON story_reactions(story_airtable_id);
@@ -222,8 +213,7 @@ CREATE TABLE IF NOT EXISTS presence (
   player_airtable_id TEXT,                      -- FK players
   pseudo             TEXT,
   last_seen          TEXT,
-  hidden             INTEGER,                   -- 0/1
-  FOREIGN KEY (player_airtable_id) REFERENCES players(airtable_id)
+  hidden             INTEGER                    -- 0/1
 );
 CREATE INDEX IF NOT EXISTS idx_presence_player ON presence(player_airtable_id);
 
@@ -259,9 +249,7 @@ CREATE TABLE IF NOT EXISTS profile_visits (
   airtable_id         TEXT UNIQUE NOT NULL,
   visitor_airtable_id TEXT,                     -- "Visiteur ID" (FK players)
   profile_airtable_id TEXT,                     -- "Profil ID" (FK players)
-  visited_at          TEXT,                     -- "Date"
-  FOREIGN KEY (visitor_airtable_id) REFERENCES players(airtable_id),
-  FOREIGN KEY (profile_airtable_id) REFERENCES players(airtable_id)
+  visited_at          TEXT                      -- "Date"
 );
 CREATE INDEX IF NOT EXISTS idx_visits_profile ON profile_visits(profile_airtable_id);
 CREATE INDEX IF NOT EXISTS idx_visits_visitor ON profile_visits(visitor_airtable_id);

@@ -327,6 +327,142 @@ async function deleteRelation(id) {
   await airtable(RELATIONS_TABLE + '/' + encodeURIComponent(id), { method: 'DELETE' });
 }
 
+// ========================================================================
+// LOT B "SOCIAL" — helpers génériques (Airtable + D1)
+// Les consommateurs lisent par ID de champ (returnFieldsByFieldId) -> on
+// renvoie { id, fields } avec des clés = IDs de champs Airtable.
+// ========================================================================
+async function atAllById(tableId) {
+  let records = [], offset;
+  do {
+    const q = new URLSearchParams({ pageSize: '100', returnFieldsByFieldId: 'true' });
+    if (offset) q.set('offset', offset);
+    const d = await airtable(tableId + '?' + q.toString());
+    records.push(...(d.records || []));
+    offset = d.offset;
+  } while (offset);
+  return records;
+}
+async function d1SelectAll(table) { const r = await d1().prepare('SELECT * FROM ' + table).all(); return r.results || []; }
+async function d1SelectWhere(table, where, binds) { const r = await d1().prepare('SELECT * FROM ' + table + ' WHERE ' + where).bind(...binds).all(); return r.results || []; }
+async function d1SelectFirst(table, where, binds) { return (await d1().prepare('SELECT * FROM ' + table + ' WHERE ' + where + ' LIMIT 1').bind(...binds).first()) || null; }
+async function d1Insert(table, row) { const cols = Object.keys(row); await d1().prepare('INSERT INTO ' + table + ' (' + cols.join(', ') + ') VALUES (' + cols.map(() => '?').join(', ') + ')').bind(...cols.map(c => row[c])).run(); }
+async function d1UpdateById(table, row, idVal) { const cols = Object.keys(row); if (!cols.length) return; await d1().prepare('UPDATE ' + table + ' SET ' + cols.map(c => c + ' = ?').join(', ') + ' WHERE airtable_id = ?').bind(...cols.map(c => row[c]), String(idVal)).run(); }
+async function d1DeleteById(table, idVal) { await d1().prepare('DELETE FROM ' + table + ' WHERE airtable_id = ?').bind(String(idVal)).run(); }
+
+// Fabrique un jeu d'opérations CRUD "forme Airtable" pour une table (clés = IDs de champ).
+function makeTable({ airtableId, d1Table, cols }) {
+  const colToField = invert(cols);
+  return {
+    async list() {
+      if (backend() === 'd1') return (await d1SelectAll(d1Table)).map(r => rowToRecord(r, colToField));
+      return atAllById(airtableId);
+    },
+    async getById(id) {
+      if (backend() === 'd1') return rowToRecord(await d1SelectFirst(d1Table, 'airtable_id = ?', [String(id)]), colToField);
+      return airtable(airtableId + '/' + encodeURIComponent(id) + '?returnFieldsByFieldId=true');
+    },
+    async create(fields) {
+      if (backend() === 'd1') { const id = newId(); const row = fieldsToRow(fields, cols); row.airtable_id = id; await d1Insert(d1Table, row); return { id, fields: { ...fields } }; }
+      const r = await airtable(airtableId, { method: 'POST', body: JSON.stringify({ records: [{ fields }] }) });
+      const rec = r.records && r.records[0]; return { id: rec && rec.id, fields: (rec && rec.fields) || fields };
+    },
+    async update(id, fields) {
+      if (backend() === 'd1') { await d1UpdateById(d1Table, fieldsToRow(fields, cols), id); return rowToRecord(await d1SelectFirst(d1Table, 'airtable_id = ?', [String(id)]), colToField); }
+      const out = await airtable(airtableId + '/' + encodeURIComponent(id), { method: 'PATCH', body: JSON.stringify({ fields }) });
+      return { id: out.id, fields: out.fields || {} };
+    },
+    async remove(id) {
+      if (backend() === 'd1') return d1DeleteById(d1Table, id);
+      await airtable(airtableId + '/' + encodeURIComponent(id), { method: 'DELETE' });
+    }
+  };
+}
+
+// ---- Publications ----
+const POSTS_T = makeTable({ airtableId: 'tbltBxmUUVIfPYLCs', d1Table: 'posts', cols: {
+  'fldohdagvSTcjPbMD': 'title', 'flde1j39JdPXunYKk': 'author_airtable_id', 'fld7S8WadtrhtitNs': 'author_pseudo',
+  'fld6DAinzN0BXHfxO': 'author_photo_url', 'fldfNdaDjLNPExWu4': 'content', 'fldGcsqV9Hgh6JMqA': 'image_urls',
+  'fld66Uh2GK2kdZpOL': 'created_at', 'fldt5TLMRPoj9kox5': 'status' } });
+const listPosts = () => POSTS_T.list();
+const getPostById = id => POSTS_T.getById(id);
+const createPost = f => POSTS_T.create(f);
+const updatePost = (id, f) => POSTS_T.update(id, f);
+const deletePost = id => POSTS_T.remove(id);
+
+// ---- Réactions publications ----
+const PREACT_T = makeTable({ airtableId: 'tblQ9pxLdxCtRikyR', d1Table: 'post_reactions', cols: {
+  'fldOjwBK4D9VW2eVs': 'reaction_key', 'fldnD3s3S8yXDBwBO': 'post_airtable_id', 'fldlkKxt0144dAALY': 'author_airtable_id',
+  'fldPmKe5VyFbTTKJp': 'type', 'flddbbu8Etwccrdfz': 'created_at' } });
+const listReactions = () => PREACT_T.list();
+const createReaction = f => PREACT_T.create(f);
+const updateReaction = (id, f) => PREACT_T.update(id, f);
+
+// ---- Commentaires ----
+const COMMENTS_T = makeTable({ airtableId: 'tblMi1WWNVioVT2As', d1Table: 'comments', cols: {
+  'fldDIQiZn8NBE1b8h': 'text', 'fldfe4dqKQTp2DIGl': 'post_airtable_id', 'fldlAGClV0n0Ut7GW': 'parent_comment_airtable_id',
+  'fld13nH3PfYI4n5bF': 'author_airtable_id', 'fldC7kjuSfbQJId8P': 'author_pseudo', 'flddzRuP7lCM4g2fT': 'author_photo_url',
+  'fldcm8YXYQXoP9tVO': 'created_at' } });
+const listComments = () => COMMENTS_T.list();
+const getCommentById = id => COMMENTS_T.getById(id);
+const createComment = f => COMMENTS_T.create(f);
+const deleteComment = id => COMMENTS_T.remove(id);
+
+// ---- Stories ----
+const STORIES_T = makeTable({ airtableId: 'tblxP7R5Pa9hbOJ1Z', d1Table: 'stories', cols: {
+  'fldTXpmWUSxyw0ED6': 'author_airtable_id', 'fldgxaf9qpBZcEDLT': 'author_pseudo', 'fldaxw9mvGKh2U1yL': 'author_photo_url',
+  'fldo3TPTUqnJ9AWno': 'media_url', 'fldkEy60HPPnCXxzA': 'caption', 'fldVZLJAKABNvO3l3': 'created_at',
+  'fldi1GHX4OujTzEDc': 'expires_at', 'fld7RVLnuwGeDmiJZ': 'audience', 'fldET3vMcOO4SokUr': 'status' } });
+const listStories = () => STORIES_T.list();
+const getStoryById = id => STORIES_T.getById(id);
+const createStory = f => STORIES_T.create(f);
+const updateStory = (id, f) => STORIES_T.update(id, f);
+
+// ---- Réactions stories ----
+const STORYREACT_T = makeTable({ airtableId: 'tbll4617fx7IWwHIF', d1Table: 'story_reactions', cols: {
+  'fldqXaCFYR72SubYI': 'reaction_key', 'fldkr9L5Ba2XOEl1J': 'story_airtable_id', 'fldoE2V95Bib1KJuv': 'player_airtable_id',
+  'fldFh0WBIdJAY4GS9': 'player_pseudo', 'fldCZIIrH61GvxqIB': 'type', 'fldHPLMaG6xZskuIX': 'created_at' } });
+const listStoryReactions = () => STORYREACT_T.list();
+const createStoryReaction = f => STORYREACT_T.create(f);
+const updateStoryReaction = (id, f) => STORYREACT_T.update(id, f);
+const deleteStoryReaction = id => STORYREACT_T.remove(id);
+
+// ---- Présence ----
+const PRESENCE_T = makeTable({ airtableId: 'tblWeARZwdTBJrMiP', d1Table: 'presence', cols: {
+  'fld12eZop0VEKP0mS': 'player_airtable_id', 'fldJBTox63f0A6x3n': 'pseudo', 'fldBCUhUOABDJxAZQ': 'last_seen',
+  'fldGamWVmLHus6dY0': 'hidden' } });
+const listPresence = () => PRESENCE_T.list();
+const createPresence = f => PRESENCE_T.create(f);
+const updatePresence = (id, f) => PRESENCE_T.update(id, f);
+
+// ---- Visites profil (clés = NOMS de champs : Visiteur ID / Profil ID / Date) ----
+const VISITS_TABLE = 'Visites profil';
+const VISIT_COLS = { 'Visiteur ID': 'visitor_airtable_id', 'Profil ID': 'profile_airtable_id', 'Date': 'visited_at' };
+const VISIT_COL_TO_FIELD = invert(VISIT_COLS);
+async function atVisitsFind(formula) {
+  const q = new URLSearchParams({ pageSize: '100', filterByFormula: formula });
+  const d = await airtable(encodeURIComponent(VISITS_TABLE) + '?' + q.toString());
+  return d.records || [];
+}
+async function listProfileVisitsForProfile(profileId) {
+  if (backend() === 'd1') return (await d1SelectWhere('profile_visits', 'profile_airtable_id = ?', [String(profileId)])).map(r => rowToRecord(r, VISIT_COL_TO_FIELD));
+  return atVisitsFind('{Profil ID}="' + String(profileId) + '"');
+}
+async function findProfileVisit(visitorId, profileId) {
+  if (backend() === 'd1') return rowToRecord(await d1SelectFirst('profile_visits', 'visitor_airtable_id = ? AND profile_airtable_id = ?', [String(visitorId), String(profileId)]), VISIT_COL_TO_FIELD);
+  const rows = await atVisitsFind('AND({Visiteur ID}="' + String(visitorId) + '",{Profil ID}="' + String(profileId) + '")');
+  return rows[0] ? { id: rows[0].id, fields: rows[0].fields || {} } : null;
+}
+async function createProfileVisit(fields) {
+  if (backend() === 'd1') { const id = newId(); const row = fieldsToRow(fields, VISIT_COLS); row.airtable_id = id; await d1Insert('profile_visits', row); return { id, fields: { ...fields } }; }
+  const r = await airtable(encodeURIComponent(VISITS_TABLE), { method: 'POST', body: JSON.stringify({ records: [{ fields }] }) });
+  const rec = r.records && r.records[0]; return { id: rec && rec.id, fields: (rec && rec.fields) || fields };
+}
+async function updateProfileVisit(id, fields) {
+  if (backend() === 'd1') { await d1UpdateById('profile_visits', fieldsToRow(fields, VISIT_COLS), id); return; }
+  await airtable(encodeURIComponent(VISITS_TABLE) + '/' + encodeURIComponent(id), { method: 'PATCH', body: JSON.stringify({ fields }) });
+}
+
 module.exports = {
   backend,
   // joueurs
@@ -346,5 +482,19 @@ module.exports = {
   areAccepted,
   createRelation,
   updateRelation,
-  deleteRelation
+  deleteRelation,
+  // publications
+  listPosts, getPostById, createPost, updatePost, deletePost,
+  // réactions publications
+  listReactions, createReaction, updateReaction,
+  // commentaires
+  listComments, getCommentById, createComment, deleteComment,
+  // stories
+  listStories, getStoryById, createStory, updateStory,
+  // réactions stories
+  listStoryReactions, createStoryReaction, updateStoryReaction, deleteStoryReaction,
+  // présence
+  listPresence, createPresence, updatePresence,
+  // visites profil
+  listProfileVisitsForProfile, findProfileVisit, createProfileVisit, updateProfileVisit
 };

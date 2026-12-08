@@ -1,5 +1,6 @@
 const {airtable,verifyPlayer}=require('./auth');
 const TABLE='Visites profil';
+const db=require('../../src/db/index.js');
 const out=(statusCode,data)=>({statusCode,headers:{'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Content-Type, Authorization','Access-Control-Allow-Methods':'GET, POST, OPTIONS'},body:JSON.stringify(data)});
 const body=e=>{try{return JSON.parse(e.body||'{}')}catch{return {}}};
 const val=v=>'"'+String(v).replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"';
@@ -30,17 +31,17 @@ exports.handler=async event=>{
    if(!profileId)return out(400,{error:'Profil manquant.'});
    if(profileId===me.id)return out(200,{success:true,self:true});
    const now=new Date().toISOString();
-   const existing=await find(`AND({Visiteur ID}=${val(me.id)},{Profil ID}=${val(profileId)})`);
-   if(existing[0]){
-    await airtable(encodeURIComponent(TABLE)+'/'+encodeURIComponent(existing[0].id),{method:'PATCH',body:JSON.stringify({fields:{'Date':now}})});
+   const existing=await db.findProfileVisit(me.id,profileId);
+   if(existing){
+    await db.updateProfileVisit(existing.id,{'Date':now});
    }else{
-    await airtable(encodeURIComponent(TABLE),{method:'POST',body:JSON.stringify({records:[{fields:{'Visiteur ID':me.id,'Profil ID':profileId,'Date':now}}]})});
+    await db.createProfileVisit({'Visiteur ID':me.id,'Profil ID':profileId,'Date':now});
    }
    return out(201,{success:true});
   }
   const profileId=String(event.queryStringParameters&&event.queryStringParameters.profileId||'');
   if(!profileId)return out(400,{error:'Profil manquant.'});
-  const rows=await find(`{Profil ID}=${val(profileId)}`);
+  const rows=await db.listProfileVisitsForProfile(profileId);
   rows.sort((a,b)=>String((b.fields||{}).Date||'').localeCompare(String((a.fields||{}).Date||'')));
   const top=rows.slice(0,30);
   const info=await playersByIds([...new Set(top.map(r=>(r.fields||{})['Visiteur ID']).filter(Boolean))]);

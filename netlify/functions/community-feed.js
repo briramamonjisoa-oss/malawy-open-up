@@ -18,7 +18,7 @@ exports.handler=async event=>{
   let playerPseudo='Joueur',playerPhoto='';
   if(method==='GET'){
    const scope=event.queryStringParameters?.scope||'all';
-   const [posts,reactions,comments,relations]=await Promise.all([all(POSTS),all(REACTIONS),all(COMMENTS),player?db.listRelations().catch(()=>[]):Promise.resolve([])]);
+   const [posts,reactions,comments,relations]=await Promise.all([db.listPosts(),db.listReactions(),db.listComments(),player?db.listRelations().catch(()=>[]):Promise.resolve([])]);
    const accepted=new Set(relations.filter(r=>r.fields?.fldV1k5nClaf3CT9M==='Acceptée').flatMap(r=>[r.fields?.fldV969gNKryDledy,r.fields?.fldbn9UWoDNNZPpS6]).filter(id=>id&&id!==player?.id));
    const blocked=new Set(relations.filter(r=>r.fields?.fldV1k5nClaf3CT9M==='Bloquée').flatMap(r=>[r.fields?.fldV969gNKryDledy,r.fields?.fldbn9UWoDNNZPpS6]).filter(id=>id&&id!==player?.id));
    const visible=posts.filter(x=>{const author=x.fields?.[F.p.author]||'';return x.fields?.[F.p.status]==='Publié'&&!blocked.has(author)&&(scope==='public'?author!==player?.id&&!accepted.has(author):scope==='friends'?author===player?.id||accepted.has(author):true);});
@@ -27,9 +27,9 @@ exports.handler=async event=>{
   if(method!=='POST')return out(405,{error:'Méthode non autorisée.'});
   if(body.action==='delete'){
    const postId=String(body.postId||'');if(!postId)return out(400,{error:'Publication introuvable.'});
-   const post=await airtable(encodeURIComponent(POSTS)+'/'+encodeURIComponent(postId)+'?returnFieldsByFieldId=true');
+   const post=await db.getPostById(postId);
    if(!admin&&(!player||post.fields?.[F.p.author]!==player.id))return out(403,{error:'Tu ne peux supprimer que tes propres publications.'});
-   await airtable(encodeURIComponent(POSTS)+'/'+encodeURIComponent(postId),{method:'DELETE'});tableCache.delete(POSTS);
+   await db.deletePost(postId);
    return out(200,{success:true});
   }
   if(body.action==='edit'){
@@ -38,20 +38,19 @@ exports.handler=async event=>{
    if(!postId)return out(400,{error:'Publication introuvable.'});
    if(!content&&!(hasImage&&image))return out(400,{error:'Ajoute un texte ou un média.'});
    if(content.length>2000)return out(400,{error:'Publication trop longue.'});
-   const post=await airtable(encodeURIComponent(POSTS)+'/'+encodeURIComponent(postId)+'?returnFieldsByFieldId=true');
+   const post=await db.getPostById(postId);
    if(!admin&&(!player||post.fields?.[F.p.author]!==player.id))return out(403,{error:'Tu ne peux modifier que tes propres publications.'});
    const fields={[F.p.content]:content,[F.p.title]:content.slice(0,70)||'Publication'};
    if(hasImage)fields[F.p.image]=image;
-   await airtable(encodeURIComponent(POSTS)+'/'+encodeURIComponent(postId),{method:'PATCH',body:JSON.stringify({fields})});
-   tableCache.delete(POSTS);
+   await db.updatePost(postId,fields);
    return out(200,{success:true});
   }
   if(body.action==='deleteComment'){
    const commentId=String(body.commentId||'');if(!commentId)return out(400,{error:'Commentaire introuvable.'});
-   const c=await airtable(encodeURIComponent(COMMENTS)+'/'+encodeURIComponent(commentId)+'?returnFieldsByFieldId=true');const cf=c.fields||{};
-   let postAuthor='';const pid=cf[F.c.post];if(pid){try{const pr=await airtable(encodeURIComponent(POSTS)+'/'+encodeURIComponent(pid)+'?returnFieldsByFieldId=true');postAuthor=pr.fields?.[F.p.author]||'';}catch(e){}}
+   const c=await db.getCommentById(commentId);const cf=(c&&c.fields)||{};
+   let postAuthor='';const pid=cf[F.c.post];if(pid){try{const pr=await db.getPostById(pid);postAuthor=pr?.fields?.[F.p.author]||'';}catch(e){}}
    if(!(admin||(player&&(cf[F.c.author]===player.id||postAuthor===player.id))))return out(403,{error:'Action non autorisée.'});
-   await airtable(encodeURIComponent(COMMENTS)+'/'+encodeURIComponent(commentId),{method:'DELETE'});tableCache.delete(COMMENTS);
+   await db.deleteComment(commentId);
    return out(200,{success:true});
   }
   if(!player)return out(403,{error:'Un compte joueur est nécessaire pour cette action.'});
@@ -61,22 +60,19 @@ exports.handler=async event=>{
   if(body.action==='publish'){
    const text=String(body.content||'').trim(),image=String(body.image||'');if(!text&&!image)return out(400,{error:'Ajoute un texte ou une photo.'});if(text.length>2000)return out(400,{error:'Publication trop longue.'});
    const pseudo=String(playerPseudo||'Joueur').slice(0,32);
-   const r=await airtable(encodeURIComponent(POSTS),{method:'POST',body:JSON.stringify({records:[{fields:{[F.p.title]:text.slice(0,70)||'Photo de '+pseudo,[F.p.author]:player.id,[F.p.pseudo]:pseudo,[F.p.photo]:playerPhoto||'',[F.p.content]:text,[F.p.image]:image,[F.p.created]:now,[F.p.status]:'Publié'}}]})});
-   tableCache.delete(POSTS);
-   return out(201,{success:true,id:r.records?.[0]?.id});
+   const r=await db.createPost({[F.p.title]:text.slice(0,70)||'Photo de '+pseudo,[F.p.author]:player.id,[F.p.pseudo]:pseudo,[F.p.photo]:playerPhoto||'',[F.p.content]:text,[F.p.image]:image,[F.p.created]:now,[F.p.status]:'Publié'});
+   return out(201,{success:true,id:r.id});
   }
   if(body.action==='react'){
    const postId=String(body.postId||''),type=String(body.type||'');if(!['J\'aime','J\'adore','Haha'].includes(type))return out(400,{error:'Réaction invalide.'});
-   const key=postId+'_'+player.id,old=(await all(REACTIONS)).filter(r=>r.fields?.[F.r.key]===key);
-   if(old.length)await airtable(encodeURIComponent(REACTIONS)+'/'+encodeURIComponent(old[0].id),{method:'PATCH',body:JSON.stringify({fields:{[F.r.type]:type,[F.r.created]:now}})});
-   else await airtable(encodeURIComponent(REACTIONS),{method:'POST',body:JSON.stringify({records:[{fields:{[F.r.key]:key,[F.r.post]:postId,[F.r.author]:player.id,[F.r.type]:type,[F.r.created]:now}}]})});
-   tableCache.delete(REACTIONS);
+   const key=postId+'_'+player.id,old=(await db.listReactions()).filter(r=>r.fields?.[F.r.key]===key);
+   if(old.length)await db.updateReaction(old[0].id,{[F.r.type]:type,[F.r.created]:now});
+   else await db.createReaction({[F.r.key]:key,[F.r.post]:postId,[F.r.author]:player.id,[F.r.type]:type,[F.r.created]:now});
    return out(200,{success:true});
   }
   if(body.action==='comment'){
    const text=String(body.text||'').trim();if(!text||text.length>800)return out(400,{error:'Commentaire invalide.'});
-   await airtable(encodeURIComponent(COMMENTS),{method:'POST',body:JSON.stringify({records:[{fields:{[F.c.text]:text,[F.c.post]:String(body.postId||''),[F.c.parent]:String(body.parentId||''),[F.c.author]:player.id,[F.c.pseudo]:String(playerPseudo||'Joueur').slice(0,32),[F.c.photo]:playerPhoto||'',[F.c.created]:now}}]})});
-   tableCache.delete(COMMENTS);
+   await db.createComment({[F.c.text]:text,[F.c.post]:String(body.postId||''),[F.c.parent]:String(body.parentId||''),[F.c.author]:player.id,[F.c.pseudo]:String(playerPseudo||'Joueur').slice(0,32),[F.c.photo]:playerPhoto||'',[F.c.created]:now});
    return out(201,{success:true});
   }
   return out(400,{error:'Action inconnue.'});
