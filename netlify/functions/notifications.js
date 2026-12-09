@@ -1,13 +1,11 @@
-const { verify, verifyPlayer, airtable } = require('./auth');
+const { verify, verifyPlayer } = require('./auth');
 const { sendPush } = require('./push-crypto');
 const { sendFcm } = require('./fcm');
 const db = require('../../src/db/index.js');
 
-// LOT C : les tables « Push subscriptions », « Notification queue » et
-// « Notifications » (historique), ainsi que les joueurs (« Inscriptions »),
-// passent par la couche d'accès (Airtable/D1 selon DB_BACKEND).
-// Les tables « Tournois » et « Inscriptions tournois » restent sur Airtable :
-// elles font partie du LOT D (non migré).
+// Toutes les tables lues/écrites ici passent par la couche d'accès
+// (Airtable/D1 selon DB_BACKEND) : push, file et historique de notifications,
+// joueurs, ainsi que Tournois + Inscriptions tournois (LOT D).
 const headers = {
   'Content-Type': 'application/json; charset=utf-8',
   'Cache-Control': 'no-store',
@@ -17,19 +15,6 @@ const headers = {
 };
 const response = (status, data) => ({ statusCode: status, headers, body: JSON.stringify(data) });
 const clean = value => String(value || '').trim();
-
-// Lecture générique Airtable (LOT D uniquement : Tournois, Inscriptions tournois).
-async function allAirtable(table) {
-  let records = [], offset = '';
-  do {
-    const q = new URLSearchParams({ pageSize: '100' });
-    if (offset) q.set('offset', offset);
-    const data = await airtable(encodeURIComponent(table) + '?' + q);
-    records.push(...(data.records || []));
-    offset = data.offset || '';
-  } while (offset);
-  return records;
-}
 
 async function queuePlayerApproval(player) {
   try {
@@ -113,8 +98,7 @@ function playerIdsFromSignup(fields) {
 }
 
 async function tournamentRecipients(tournamentId, players) {
-  // LOT D : « Inscriptions tournois » lue sur Airtable.
-  const signups = await allAirtable('Inscriptions tournois');
+  const signups = await db.listTournamentSignups();
   const uids = new Set();
   for (const signup of signups) {
     const f = signup.fields || {};
@@ -223,7 +207,7 @@ async function processScheduledNotifications(env) {
     FIREBASE_SERVICE_ACCOUNT_JSON: env.FIREBASE_SERVICE_ACCOUNT_JSON
   };
   const [tournaments, queue, subscriptions, players] = await Promise.all([
-    allAirtable('Tournois'), db.listNotificationQueue(), db.listPushSubscriptions(), db.listPlayers()
+    db.listTournaments(), db.listNotificationQueue(), db.listPushSubscriptions(), db.listPlayers()
   ]);
   const now = Date.now();
   const existingKeys = new Set(queue.map(r => clean(r.fields?.['Notification Key'])));

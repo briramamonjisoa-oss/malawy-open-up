@@ -1,11 +1,9 @@
-const {airtable,verifyPlayer}=require('./auth');
-const TABLE='tblxP7R5Pa9hbOJ1Z',REL='tblQoAGcQhii58Hwe',PLAYERS='tblz0rJpaQBpafBN2';
+const {verifyPlayer}=require('./auth');
 const db=require('../../src/db/index.js');
 const F={author:'fldTXpmWUSxyw0ED6',pseudo:'fldgxaf9qpBZcEDLT',photo:'fldaxw9mvGKh2U1yL',media:'fldo3TPTUqnJ9AWno',caption:'fldkEy60HPPnCXxzA',created:'fldVZLJAKABNvO3l3',expires:'fldi1GHX4OujTzEDc',audience:'fld7RVLnuwGeDmiJZ',status:'fldET3vMcOO4SokUr'};
 const R={from:'fldV969gNKryDledy',to:'fldbn9UWoDNNZPpS6',status:'fldV1k5nClaf3CT9M'};
 const out=(statusCode,data)=>({statusCode,headers:{'Content-Type':'application/json','Cache-Control':'no-store'},body:JSON.stringify(data)});
 const body=e=>{try{return JSON.parse(e.body||'{}')}catch{return {}}};
-async function all(table){let rows=[],offset;do{const q=new URLSearchParams({pageSize:'100',returnFieldsByFieldId:'true'});if(offset)q.set('offset',offset);const d=await airtable(encodeURIComponent(table)+'?'+q);rows.push(...(d.records||[]));offset=d.offset;}while(offset&&rows.length<1000);return rows;}
 exports.handler=async event=>{
  const me=verifyPlayer(event);if(!me)return out(401,{error:'Connecte-toi pour accéder aux stories.'});
  const b=body(event),now=Date.now();
@@ -20,10 +18,10 @@ exports.handler=async event=>{
     friends=new Set(relations.filter(x=>x.fields?.[R.status]==='Acceptée'&&(x.fields[R.from]===me.id||x.fields[R.to]===me.id)).map(x=>x.fields[R.from]===me.id?x.fields[R.to]:x.fields[R.from]));
     blocked=new Set(relations.filter(x=>x.fields?.[R.status]==='Bloquée'&&(x.fields[R.from]===me.id||x.fields[R.to]===me.id)).map(x=>x.fields[R.from]===me.id?x.fields[R.to]:x.fields[R.from]));
    }catch(relationError){console.warn('Stories: relations indisponibles, stories publiques conservées',relationError);}
-   const playerRows=await all(PLAYERS).catch(()=>[]),playerMap=new Map(playerRows.map(x=>[x.id,x.fields||{}]));
+   const playerRows=await db.listPlayers().catch(()=>[]),playerMap=new Map(playerRows.map(x=>[x.id,x.fields||{}]));
    const reactionRows=await db.listStoryReactions().catch(()=>[]);
    const visible=rows.filter(x=>{const f=x.fields||{};const expiry=Date.parse(f[F.expires]||'')||Date.parse(f[F.created]||'')+86400000;return f[F.status]==='Publié'&&expiry>now&&!blocked.has(f[F.author])&&(f[F.author]===me.id||f[F.audience]==='Tous'||(f[F.audience]==='Amis'&&friends.has(f[F.author])));});
-   return out(200,{stories:visible.sort((a,b)=>String(a.fields[F.created]).localeCompare(String(b.fields[F.created]))).map(x=>{const f=x.fields||{},p=playerMap.get(f[F.author])||{},rr=reactionRows.filter(r=>r.fields?.fldkr9L5Ba2XOEl1J===x.id);return{id:x.id,authorId:f[F.author],pseudo:f[F.pseudo]||p.fldaNsxza3T3krjfr||'Joueur',photo:f[F.photo]||p.flds2WZeeSrLJZVOC||'',media:f[F.media]||'',caption:f[F.caption]||'',created:f[F.created]||'',expires:f[F.expires]||'',mine:f[F.author]===me.id,reactionCounts:{'Cœur':rr.filter(r=>r.fields?.fldCZIIrH61GvxqIB==='Cœur').length,'Étoile':rr.filter(r=>r.fields?.fldCZIIrH61GvxqIB==='Étoile').length},myReaction:rr.find(r=>r.fields?.fldoE2V95Bib1KJuv===me.id)?.fields?.fldCZIIrH61GvxqIB||''};})});
+   return out(200,{stories:visible.sort((a,b)=>String(a.fields[F.created]).localeCompare(String(b.fields[F.created]))).map(x=>{const f=x.fields||{},p=playerMap.get(f[F.author])||{},rr=reactionRows.filter(r=>r.fields?.fldkr9L5Ba2XOEl1J===x.id);return{id:x.id,authorId:f[F.author],pseudo:f[F.pseudo]||p['Pseudo Free Fire']||'Joueur',photo:f[F.photo]||p['Photo']||'',media:f[F.media]||'',caption:f[F.caption]||'',created:f[F.created]||'',expires:f[F.expires]||'',mine:f[F.author]===me.id,reactionCounts:{'Cœur':rr.filter(r=>r.fields?.fldCZIIrH61GvxqIB==='Cœur').length,'Étoile':rr.filter(r=>r.fields?.fldCZIIrH61GvxqIB==='Étoile').length},myReaction:rr.find(r=>r.fields?.fldoE2V95Bib1KJuv===me.id)?.fields?.fldCZIIrH61GvxqIB||''};})});
   }
   if(event.httpMethod==='POST'&&b.action==='react'){
    const storyId=String(b.storyId||''),type=String(b.type||'');
@@ -36,14 +34,14 @@ exports.handler=async event=>{
    }
    const key=storyId+'_'+me.id,reactions=await db.listStoryReactions(),existing=reactions.find(r=>r.fields?.fldqXaCFYR72SubYI===key);
    if(existing&&existing.fields?.fldCZIIrH61GvxqIB===type){await db.deleteStoryReaction(existing.id);return out(200,{success:true,reaction:'',removed:true});}
-   const player=await airtable(PLAYERS+'/'+encodeURIComponent(me.id)+'?returnFieldsByFieldId=true'),pseudo=String(player.fields?.fldaNsxza3T3krjfr||me.pseudo||'Joueur');
+   const player=await db.getPlayerById(me.id),pseudo=String(player?.fields?.['Pseudo Free Fire']||me.pseudo||'Joueur');
    const fields={fldqXaCFYR72SubYI:key,fldkr9L5Ba2XOEl1J:storyId,fldoE2V95Bib1KJuv:me.id,fldFh0WBIdJAY4GS9:pseudo,fldCZIIrH61GvxqIB:type,fldHPLMaG6xZskuIX:new Date().toISOString()};
    if(existing)await db.updateStoryReaction(existing.id,fields);
    else await db.createStoryReaction(fields);
    return out(200,{success:true,reaction:type});
   }
-  const player=await airtable(PLAYERS+'/'+encodeURIComponent(me.id)+'?returnFieldsByFieldId=true');
-  const pf=player.fields||{},pseudo=String(pf.fldaNsxza3T3krjfr||me.pseudo||'Joueur'),photo=String(pf.flds2WZeeSrLJZVOC||'');
+  const player=await db.getPlayerById(me.id);
+  const pf=(player&&player.fields)||{},pseudo=String(pf['Pseudo Free Fire']||me.pseudo||'Joueur'),photo=String(pf['Photo']||'');
   if(event.httpMethod!=='POST')return out(405,{error:'Méthode non autorisée.'});
   if(b.action==='publish'){
    const media=String(b.media||''),caption=String(b.caption||'').trim(),audience=b.audience==='Tous'?'Tous':'Amis';

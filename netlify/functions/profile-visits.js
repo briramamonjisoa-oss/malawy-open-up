@@ -1,22 +1,14 @@
-const {airtable,verifyPlayer}=require('./auth');
-const TABLE='Visites profil';
+const {verifyPlayer}=require('./auth');
 const db=require('../../src/db/index.js');
 const out=(statusCode,data)=>({statusCode,headers:{'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Content-Type, Authorization','Access-Control-Allow-Methods':'GET, POST, OPTIONS'},body:JSON.stringify(data)});
 const body=e=>{try{return JSON.parse(e.body||'{}')}catch{return {}}};
-const val=v=>'"'+String(v).replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"';
 
-async function find(formula){
- const q=new URLSearchParams({pageSize:'100',filterByFormula:formula});
- const d=await airtable(encodeURIComponent(TABLE)+'?'+q);
- return d.records||[];
-}
 async function playersByIds(ids){
  if(!ids.length)return {};
- const clauses=ids.map(id=>`RECORD_ID()=${val(id)}`);
- const q=new URLSearchParams({pageSize:'100',filterByFormula:`OR(${clauses.join(',')})`});
- const d=await airtable('Inscriptions?'+q);
+ const want=new Set(ids.map(String));
+ const players=await db.listPlayers();
  const map={};
- (d.records||[]).forEach(r=>{const f=r.fields||{};map[r.id]={pseudo:f['Nom affiché MALAWY']||f['Pseudo Free Fire']||'Joueur',photo:f['Photo']||''};});
+ players.forEach(r=>{if(!want.has(r.id))return;const f=r.fields||{};map[r.id]={pseudo:f['Nom affiché MALAWY']||f['Pseudo Free Fire']||'Joueur',photo:f['Photo']||''};});
  return map;
 }
 

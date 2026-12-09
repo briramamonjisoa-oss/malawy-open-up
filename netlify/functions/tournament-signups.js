@@ -1,8 +1,6 @@
 
-const { verify, airtable } = require('./auth');
-
-const T = 'Inscriptions tournois';
-const P = 'Inscriptions';
+const { verify } = require('./auth');
+const db = require('../../src/db/index.js');
 
 const H = {
   'Content-Type': 'application/json',
@@ -21,41 +19,10 @@ function clean(value) {
   return String(value || '').trim();
 }
 
-function escapeFormula(value) {
-  return String(value).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-}
-
-async function getAllRecords(table, extraParams = {}) {
-  let records = [];
-  let offset = '';
-
-  do {
-    const params = new URLSearchParams({
-      ...extraParams,
-      pageSize: '100'
-    });
-
-    if (offset) params.set('offset', offset);
-
-    const data = await airtable(
-      encodeURIComponent(table) + '?' + params.toString()
-    );
-
-    records = records.concat(data.records || []);
-    offset = data.offset || '';
-  } while (offset);
-
-  return records;
-}
-
-
 async function createAcceptedTeam(signup) {
   const f = signup.fields || {};
   const signupId = signup.id;
-  const existing = await getAllRecords('Equipes', {
-    filterByFormula: `{ID inscription tournoi}='${escapeFormula(signupId)}'`,
-    maxRecords: '1'
-  });
+  const existing = (await db.listTeams()).filter(t => String(t.fields?.['ID inscription tournoi'] || '') === String(signupId));
   if (existing.length) return existing[0];
 
   const format = clean(f.Format);
@@ -80,10 +47,7 @@ async function createAcceptedTeam(signup) {
     'Format': format,
     'Joueurs': roster.join(', ')
   };
-  return airtable('Equipes', {
-    method: 'POST',
-    body: JSON.stringify({ records: [{ fields }] })
-  });
+  return db.createTeam(fields);
 }
 
 async function addAcceptedPlayers(signup) {
@@ -138,34 +102,15 @@ async function addAcceptedPlayers(signup) {
 
   // Ajouter ou actualiser chaque participant
   for (const player of players) {
-    const formula = `{ID Free Fire}='${escapeFormula(player.id)}'`;
-
-    const existing = await getAllRecords(P, {
-      filterByFormula: formula,
-      maxRecords: '1'
-    });
+    const existing = await db.findPlayersByUid(player.id);
 
     if (existing.length) {
-      await airtable(`${P}/${existing[0].id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({
-          fields: {
-            'Statut inscription': 'Accepté'
-          }
-        })
-      });
+      await db.updatePlayer(existing[0].id, { 'Statut inscription': 'Accepté' });
     } else {
-      await airtable(encodeURIComponent(P), {
-        method: 'POST',
-        body: JSON.stringify({
-          records: [{
-            fields: {
-              'Pseudo Free Fire': player.pseudo,
-              'ID Free Fire': player.id,
-              'Statut inscription': 'Accepté'
-            }
-          }]
-        })
+      await db.createPlayer({
+        'Pseudo Free Fire': player.pseudo,
+        'ID Free Fire': player.id,
+        'Statut inscription': 'Accepté'
       });
     }
   }
@@ -174,9 +119,8 @@ async function addAcceptedPlayers(signup) {
 }
 
 async function removeAcceptedTeam(signupId) {
-  const formula = "{ID inscription tournoi}='" + escapeFormula(signupId) + "'";
-  const teams = await getAllRecords('Equipes', { filterByFormula: formula });
-  for (const team of teams) await airtable('Equipes/' + encodeURIComponent(team.id), { method: 'DELETE' });
+  const teams = (await db.listTeams()).filter(t => String(t.fields?.['ID inscription tournoi'] || '') === String(signupId));
+  await db.deleteTeams(teams.map(t => t.id));
 }
 exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return R(200, {});
@@ -188,7 +132,7 @@ exports.handler = async (event) => {
 
     // Récupération de toutes les demandes
     if (event.httpMethod === 'GET') {
-      const records = await getAllRecords(T);
+      const records = await db.listTournamentSignups();
       for (const record of records) {
         if (record.fields?.Statut === 'Acceptée') {
           await createAcceptedTeam(record);
@@ -228,21 +172,19 @@ exports.handler = async (event) => {
       return R(400, { error: 'Statut invalide' });
     }
 
-    const signup = await airtable(
-      encodeURIComponent(T) + '/' + encodeURIComponent(x.id)
-    );
+    const signup = await db.getTournamentSignupById(x.id);
 
-    const currentStatus = signup.fields?.Statut || 'En attente';
+    const currentStatus = signup?.fields?.Statut || 'En attente';
 
     if (x.action === 'delete') {
       await removeAcceptedTeam(x.id);
-      await airtable(encodeURIComponent(T) + '/' + encodeURIComponent(x.id), { method: 'DELETE' });
+      await db.deleteTournamentSignup(x.id);
       return R(200, { success: true, message: 'Inscription supprimée définitivement.' });
     }
 
     if (x.status === 'Annulée') {
       await removeAcceptedTeam(x.id);
-      await airtable(encodeURIComponent(T) + '/' + encodeURIComponent(x.id), { method: 'PATCH', body: JSON.stringify({ fields: { Statut: 'Annulée' } }) });
+      await db.updateTournamentSignup(x.id, { Statut: 'Annulée' });
       return R(200, { success: true, message: 'Inscription annulée.' });
     }
 
@@ -250,14 +192,7 @@ exports.handler = async (event) => {
       const count = await addAcceptedPlayers(signup);
       await createAcceptedTeam(signup);
 
-      await airtable(encodeURIComponent(T) + '/' + encodeURIComponent(x.id),
-        {
-          method: 'PATCH',
-          body: JSON.stringify({
-            fields: { Statut: 'Acceptée' }
-          })
-        }
-      );
+      await db.updateTournamentSignup(x.id, { Statut: 'Acceptée' });
 
       return R(200, {
         success: true,
@@ -265,15 +200,7 @@ exports.handler = async (event) => {
       });
     }
 
-    await airtable(
-      encodeURIComponent(T) + '/' + encodeURIComponent(x.id),
-      {
-        method: 'PATCH',
-        body: JSON.stringify({
-          fields: { Statut: x.status }
-        })
-      }
-    );
+    await db.updateTournamentSignup(x.id, { Statut: x.status });
 
     return R(200, { success: true });
 

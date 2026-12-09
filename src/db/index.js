@@ -522,6 +522,16 @@ function makeNamedTable({ airtableName, d1Table, cols }) {
     async remove(id) {
       if (backend() === 'd1') return d1DeleteById(d1Table, id);
       await airtable(enc + '/' + encodeURIComponent(id), { method: 'DELETE' });
+    },
+    async removeMany(ids) {
+      const list = [...new Set((ids || []).filter(Boolean).map(String))];
+      if (!list.length) return;
+      if (backend() === 'd1') { for (const id of list) await d1DeleteById(d1Table, id); return; }
+      for (let i = 0; i < list.length; i += 10) {
+        const q = new URLSearchParams();
+        list.slice(i, i + 10).forEach(id => q.append('records[]', id));
+        await airtable(enc + '?' + q.toString(), { method: 'DELETE' });
+      }
     }
   };
 }
@@ -710,6 +720,76 @@ async function findNotificationHistoryByKey(key) {
   return rec ? { id: rec.id, fields: rec.fields || {} } : null;
 }
 
+// ========================================================================
+// LOT D — tournois / équipes / matchs / inscriptions / résultats BR
+// Tables compétition : manipulées par NOM de champ (pas d'ID de champ ni de FK).
+// ========================================================================
+
+// ---- Tournois ----
+const TOURNAMENTS_COLS = {
+  'Nom du tournoi': 'name', 'Jeu': 'game', 'Format': 'format', 'Statut': 'status',
+  'Description et règles': 'rules', 'Date du tournoi': 'tournament_date',
+  'Date limite inscription': 'registration_deadline', 'Affiche du tournoi': 'poster_url',
+  "Nombre maximum d'équipes": 'max_teams'
+};
+const TOURNAMENTS_T = makeNamedTable({ airtableName: 'Tournois', d1Table: 'tournaments', cols: TOURNAMENTS_COLS });
+const listTournaments = () => TOURNAMENTS_T.list();
+const getTournamentById = id => TOURNAMENTS_T.getById(id);
+const createTournament = f => TOURNAMENTS_T.create(f);
+const updateTournament = (id, f) => TOURNAMENTS_T.update(id, f);
+const deleteTournament = id => TOURNAMENTS_T.remove(id);
+
+// ---- Équipes ----
+const TEAMS_COLS = {
+  'Nom équipe': 'team_name', 'Statut': 'status', 'Points': 'points', 'Victoires': 'wins', 'Défaites': 'losses',
+  'Nom tournoi': 'tournament_name', 'Format': 'format', 'Joueurs': 'players_list', 'ID inscription tournoi': 'signup_id'
+};
+const TEAMS_T = makeNamedTable({ airtableName: 'Equipes', d1Table: 'teams', cols: TEAMS_COLS });
+const listTeams = () => TEAMS_T.list();
+const getTeamById = id => TEAMS_T.getById(id);
+const createTeam = f => TEAMS_T.create(f);
+const updateTeam = (id, f) => TEAMS_T.update(id, f);
+const deleteTeam = id => TEAMS_T.remove(id);
+const deleteTeams = ids => TEAMS_T.removeMany(ids);
+
+// ---- Matchs ----
+const MATCHES_COLS = {
+  'Équipe A': 'team_a', 'Équipe B': 'team_b', 'Score A': 'score_a', 'Score B': 'score_b',
+  'Mode': 'mode', 'Statut': 'status', 'Date du match': 'match_date'
+};
+const MATCHES_T = makeNamedTable({ airtableName: 'Matchs', d1Table: 'matches', cols: MATCHES_COLS });
+const listMatches = () => MATCHES_T.list();
+const createMatch = f => MATCHES_T.create(f);
+const updateMatch = (id, f) => MATCHES_T.update(id, f);
+const deleteMatch = id => MATCHES_T.remove(id);
+
+// ---- Inscriptions tournois ----
+const SIGNUPS_COLS = {
+  'Nom équipe': 'team_name', 'Chef équipe': 'captain', 'ID Free Fire chef': 'captain_uid', 'Logo équipe': 'logo_url',
+  'Joueur 1': 'player_1', 'ID joueur 1': 'player_1_uid', 'Joueur 2': 'player_2', 'ID joueur 2': 'player_2_uid',
+  'Joueur 3': 'player_3', 'ID joueur 3': 'player_3_uid', 'Joueur 4': 'player_4', 'ID joueur 4': 'player_4_uid',
+  'Remplaçant 1': 'substitute_1', 'ID remplaçant 1': 'substitute_1_uid', 'Remplaçant 2': 'substitute_2', 'ID remplaçant 2': 'substitute_2_uid',
+  'Nom tournoi': 'tournament_name', 'Jeu': 'game', 'Format': 'format', 'Statut': 'status', 'Date inscription': 'registered_at',
+  'Points': 'points', 'Victoires': 'wins', 'Défaites': 'losses', 'Joueurs': 'players_list', 'ID tournoi': 'tournament_id'
+};
+const SIGNUPS_T = makeNamedTable({ airtableName: 'Inscriptions tournois', d1Table: 'tournament_signups', cols: SIGNUPS_COLS });
+const listTournamentSignups = () => SIGNUPS_T.list();
+const getTournamentSignupById = id => SIGNUPS_T.getById(id);
+const createTournamentSignup = f => SIGNUPS_T.create(f);
+const updateTournamentSignup = (id, f) => SIGNUPS_T.update(id, f);
+const deleteTournamentSignup = id => SIGNUPS_T.remove(id);
+
+// ---- Résultats Battle Royale ----
+const BR_COLS = {
+  'ID tournoi': 'tournament_id', 'ID inscription tournoi': 'signup_id', 'Nom tournoi': 'tournament_name', 'Pseudo': 'pseudo',
+  'Map': 'map_number', 'Classement': 'ranking', 'Kills': 'kills', 'Points classement': 'placement_points',
+  'Points kills': 'kill_points', 'Total points': 'total_points', 'Capture résultat': 'screenshot_url'
+};
+const BR_T = makeNamedTable({ airtableName: 'Résultats Battle Royale', d1Table: 'battle_royale_results', cols: BR_COLS });
+const listBattleRoyaleResults = () => BR_T.list();
+const createBattleRoyaleResultsBatch = rows => BR_T.createBatch(rows);
+const deleteBattleRoyaleResults = ids => BR_T.removeMany(ids);
+
 module.exports = {
   backend,
   // joueurs
@@ -759,5 +839,15 @@ module.exports = {
   // LOT C — file de notifications
   listNotificationQueue, createNotificationQueue, createNotificationQueueBatch, updateNotificationQueue,
   // LOT C — historique de notifications
-  listNotificationsHistory, getNotificationHistoryById, createNotificationsHistoryBatch, updateNotificationHistory, updateNotificationsHistoryBatch, findNotificationHistoryByKey
+  listNotificationsHistory, getNotificationHistoryById, createNotificationsHistoryBatch, updateNotificationHistory, updateNotificationsHistoryBatch, findNotificationHistoryByKey,
+  // LOT D — tournois
+  listTournaments, getTournamentById, createTournament, updateTournament, deleteTournament,
+  // LOT D — équipes
+  listTeams, getTeamById, createTeam, updateTeam, deleteTeam, deleteTeams,
+  // LOT D — matchs
+  listMatches, createMatch, updateMatch, deleteMatch,
+  // LOT D — inscriptions tournois
+  listTournamentSignups, getTournamentSignupById, createTournamentSignup, updateTournamentSignup, deleteTournamentSignup,
+  // LOT D — résultats Battle Royale
+  listBattleRoyaleResults, createBattleRoyaleResultsBatch, deleteBattleRoyaleResults
 };

@@ -1,22 +1,12 @@
-const { airtable } = require('./auth');
+const db = require('../../src/db/index.js');
 
 const H = {'Content-Type':'application/json','Access-Control-Allow-Origin':'*','Cache-Control':'no-store'};
 const R = (status,data)=>({statusCode:status,headers:H,body:JSON.stringify(data)});
-async function all(table){
- let records=[],offset='';
- do{
-  const q=new URLSearchParams({pageSize:'100'});
-  if(offset)q.set('offset',offset);
-  const d=await airtable(encodeURIComponent(table)+'?'+q.toString());
-  records.push(...(d.records||[]));offset=d.offset||'';
- }while(offset);
- return records;
-}
 exports.handler=async(event)=>{
  if(event.httpMethod==='OPTIONS')return R(200,{});
  if(event.httpMethod!=='GET')return R(405,{error:'Méthode non autorisée'});
  try{
-  const [tournaments,signups,playerRecords]=await Promise.all([all('Tournois'),all('Inscriptions tournois'),all('Inscriptions')]);
+  const [tournaments,signups,playerRecords]=await Promise.all([db.listTournaments(),db.listTournamentSignups(),db.listPlayers()]);
   const photoByUid=new Map();
   const photoByPseudo=new Map();
   for(const record of playerRecords){

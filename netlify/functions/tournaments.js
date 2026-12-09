@@ -1,7 +1,6 @@
 
-const { verify, airtable } = require('./auth');
-
-const T = 'Tournois';
+const { verify } = require('./auth');
+const db = require('../../src/db/index.js');
 
 const H = {
   'Content-Type': 'application/json',
@@ -33,73 +32,27 @@ function mapTournament(r) {
   };
 }
 
-// Récupérer tous les tournois, sans limite de 100
-async function getAllRecords() {
-  let records = [];
-  let offset = '';
-
-  do {
-    const params = new URLSearchParams({
-      pageSize: '100'
-    });
-
-    if (offset) {
-      params.set('offset', offset);
-    }
-
-    const data = await airtable(
-      encodeURIComponent(T) + '?' + params.toString()
-    );
-
-    records = records.concat(data.records || []);
-    offset = data.offset || '';
-
-  } while (offset);
-
-  return records;
-}
-
-async function getTableRecords(table) {
-  let records = [], offset = '';
-  do {
-    const params = new URLSearchParams({pageSize:'100'});
-    if (offset) params.set('offset', offset);
-    const data = await airtable(encodeURIComponent(table)+'?'+params.toString());
-    records.push(...(data.records || []));
-    offset = data.offset || '';
-  } while (offset);
-  return records;
-}
-
-async function deleteRecords(table, records) {
-  for (let i=0;i<records.length;i+=10) {
-    const batch=records.slice(i,i+10);
-    for (const record of batch) {
-      await airtable(encodeURIComponent(table)+'/'+encodeURIComponent(record.id),{method:'DELETE'});
-    }
-  }
-}
-
+// Supprime les tournois dont la date est passée, avec leurs inscriptions et équipes.
 async function cleanupExpiredTournaments() {
   const [tournaments, signups, teams] = await Promise.all([
-    getAllRecords(),
-    getTableRecords('Inscriptions tournois'),
-    getTableRecords('Equipes')
+    db.listTournaments(),
+    db.listTournamentSignups(),
+    db.listTeams()
   ]);
-  const now=Date.now();
-  const expired=tournaments.filter(r=>{
-    const date=r.fields?.['Date du tournoi'];
+  const now = Date.now();
+  const expired = tournaments.filter(r => {
+    const date = r.fields?.['Date du tournoi'];
     return date && !Number.isNaN(new Date(date).getTime()) && new Date(date).getTime() < now;
   });
   if (!expired.length) return tournaments;
-  const expiredIds=new Set(expired.map(r=>r.id));
-  const expiredSignups=signups.filter(s=>expiredIds.has(String(s.fields?.['ID tournoi']||'')));
-  const signupIds=new Set(expiredSignups.map(s=>s.id));
-  const expiredTeams=teams.filter(t=>signupIds.has(String(t.fields?.['ID inscription tournoi']||'')));
-  await deleteRecords('Equipes',expiredTeams);
-  await deleteRecords('Inscriptions tournois',expiredSignups);
-  await deleteRecords(T,expired);
-  return tournaments.filter(t=>!expiredIds.has(t.id));
+  const expiredIds = new Set(expired.map(r => r.id));
+  const expiredSignups = signups.filter(s => expiredIds.has(String(s.fields?.['ID tournoi'] || '')));
+  const signupIds = new Set(expiredSignups.map(s => s.id));
+  const expiredTeams = teams.filter(t => signupIds.has(String(t.fields?.['ID inscription tournoi'] || '')));
+  await db.deleteTeams(expiredTeams.map(t => t.id));
+  for (const s of expiredSignups) await db.deleteTournamentSignup(s.id);
+  for (const t of expired) await db.deleteTournament(t.id);
+  return tournaments.filter(t => !expiredIds.has(t.id));
 }
 
 // Vérifier et convertir une date
@@ -152,12 +105,7 @@ exports.handler = async (event) => {
         throw Error('Identifiant manquant');
       }
 
-      await airtable(
-        encodeURIComponent(T) + '/' + encodeURIComponent(x.id),
-        {
-          method: 'DELETE'
-        }
-      );
+      await db.deleteTournament(x.id);
 
       return R(200, {
         success: true
@@ -177,17 +125,7 @@ exports.handler = async (event) => {
         throw Error('Statut invalide');
       }
 
-      await airtable(
-        encodeURIComponent(T) + '/' + encodeURIComponent(x.id),
-        {
-          method: 'PATCH',
-          body: JSON.stringify({
-            fields: {
-              Statut: x.status
-            }
-          })
-        }
-      );
+      await db.updateTournament(x.id, { Statut: x.status });
 
       return R(200, {
         success: true
@@ -277,41 +215,14 @@ exports.handler = async (event) => {
       fields['Affiche du tournoi'] = null;
     }
 
-    let result;
-
-    // MODIFICATION
-    if (x.id) {
-      result = await airtable(
-        encodeURIComponent(T) + '/' + encodeURIComponent(x.id),
-        {
-          method: 'PATCH',
-          body: JSON.stringify({
-            fields
-          })
-        }
-      );
-    }
-
-    // CRÉATION
-    else {
-      result = await airtable(
-        encodeURIComponent(T),
-        {
-          method: 'POST',
-          body: JSON.stringify({
-            records: [
-              {
-                fields
-              }
-            ]
-          })
-        }
-      );
-    }
+    // MODIFICATION ou CRÉATION
+    const result = x.id
+      ? await db.updateTournament(x.id, fields)
+      : await db.createTournament(fields);
 
     return R(200, {
       success: true,
-      id: result.id || result.records?.[0]?.id
+      id: result.id
     });
 
   } catch (error) {

@@ -1,8 +1,5 @@
 
-const { airtable } = require('./auth');
-
-const T = 'Inscriptions tournois';
-const U = 'Tournois';
+const db = require('../../src/db/index.js');
 
 const H = {
   'Content-Type': 'application/json',
@@ -21,34 +18,9 @@ function clean(value) {
   return String(value || '').trim();
 }
 
-function escapeFormula(value) {
-  return String(value)
-    .replace(/\\/g, '\\\\')
-    .replace(/'/g, "\\'");
-}
-
 async function getTournamentSignups(tournamentId) {
-  const formula = `{ID tournoi}='${escapeFormula(tournamentId)}'`;
-  let records = [];
-  let offset = '';
-
-  do {
-    const params = new URLSearchParams({
-      filterByFormula: formula,
-      pageSize: '100'
-    });
-
-    if (offset) params.set('offset', offset);
-
-    const data = await airtable(
-      encodeURIComponent(T) + '?' + params.toString()
-    );
-
-    records = records.concat(data.records || []);
-    offset = data.offset || '';
-  } while (offset);
-
-  return records;
+  const records = await db.listTournamentSignups();
+  return records.filter(r => String(r.fields?.['ID tournoi'] || '') === String(tournamentId));
 }
 
 function getSignupUIDs(fields) {
@@ -83,11 +55,9 @@ exports.handler = async (event) => {
       throw Error('Identifiant du tournoi manquant');
     }
 
-    const tournament = await airtable(
-      encodeURIComponent(U) + '/' + encodeURIComponent(x.tournamentId)
-    );
+    const tournament = await db.getTournamentById(x.tournamentId);
 
-    const f = tournament.fields || {};
+    const f = (tournament && tournament.fields) || {};
 
     if (f.Statut !== 'Inscriptions ouvertes') {
       throw Error('Les inscriptions sont fermées');
@@ -240,16 +210,11 @@ exports.handler = async (event) => {
       }
     }
 
-    const result = await airtable(encodeURIComponent(T), {
-      method: 'POST',
-      body: JSON.stringify({
-        records: [{ fields }]
-      })
-    });
+    const result = await db.createTournamentSignup(fields);
 
     return R(200, {
       success: true,
-      id: result.records?.[0]?.id,
+      id: result.id,
       message: 'Inscription envoyée avec succès'
     });
 

@@ -1,16 +1,8 @@
-const {airtable,verifyPlayer,verify}=require('./auth');
+const {verifyPlayer,verify}=require('./auth');
 const db=require('../../src/db/index.js');
-const POSTS='tbltBxmUUVIfPYLCs',REACTIONS='tblQ9pxLdxCtRikyR',COMMENTS='tblMi1WWNVioVT2As',PLAYERS='tblz0rJpaQBpafBN2';
 const F={p:{title:'fldohdagvSTcjPbMD',author:'flde1j39JdPXunYKk',pseudo:'fld7S8WadtrhtitNs',photo:'fld6DAinzN0BXHfxO',content:'fldfNdaDjLNPExWu4',image:'fldGcsqV9Hgh6JMqA',created:'fld66Uh2GK2kdZpOL',status:'fldt5TLMRPoj9kox5'},r:{key:'fldOjwBK4D9VW2eVs',post:'fldnD3s3S8yXDBwBO',author:'fldlkKxt0144dAALY',type:'fldPmKe5VyFbTTKJp',created:'flddbbu8Etwccrdfz'},c:{text:'fldDIQiZn8NBE1b8h',post:'fldfe4dqKQTp2DIGl',parent:'fldlAGClV0n0Ut7GW',author:'fld13nH3PfYI4n5bF',pseudo:'fldC7kjuSfbQJId8P',photo:'flddzRuP7lCM4g2fT',created:'fldcm8YXYQXoP9tVO'}};
 const out=(statusCode,data)=>({statusCode,headers:{'Content-Type':'application/json','Cache-Control':'no-store'},body:JSON.stringify(data)});
 const parse=e=>{try{return JSON.parse(e.body||'{}')}catch{return {}}};
-const tableCache=new Map(),tableInflight=new Map();
-async function all(table){
- const cached=tableCache.get(table);if(cached&&Date.now()-cached.time<10000)return cached.rows;
- if(tableInflight.has(table))return tableInflight.get(table);
- const task=(async()=>{let lastErr;for(let attempt=0;attempt<2;attempt++){try{let records=[],offset;do{const q=new URLSearchParams({pageSize:'100',returnFieldsByFieldId:'true'});if(offset)q.set('offset',offset);const d=await airtable(encodeURIComponent(table)+'?'+q);records.push(...(d.records||[]));offset=d.offset;}while(offset&&records.length<500);tableCache.set(table,{time:Date.now(),rows:records});return records;}catch(e){lastErr=e;if(attempt===0)await new Promise(r=>setTimeout(r,650));}}throw lastErr;})();
- tableInflight.set(table,task);try{return await task;}finally{tableInflight.delete(table);}
-}
 exports.handler=async event=>{
  const player=verifyPlayer(event),admin=verify(event);if(!player&&!admin)return out(401,{error:'Connecte-toi pour accéder à la communauté.'});
  const method=event.httpMethod||'GET',body=parse(event),now=new Date().toISOString();
@@ -55,7 +47,7 @@ exports.handler=async event=>{
   }
   if(!player)return out(403,{error:'Un compte joueur est nécessaire pour cette action.'});
   if(body.action==='publish'||body.action==='comment'){
-   const playerRecord=await airtable(PLAYERS+'/'+encodeURIComponent(player.id));const playerFields=playerRecord.fields||{};playerPseudo=String(playerFields['Pseudo Free Fire']||'Joueur').slice(0,32);playerPhoto=String(playerFields.Photo||'');
+   const playerRecord=await db.getPlayerById(player.id);const playerFields=(playerRecord&&playerRecord.fields)||{};playerPseudo=String(playerFields['Pseudo Free Fire']||'Joueur').slice(0,32);playerPhoto=String(playerFields.Photo||'');
   }
   if(body.action==='publish'){
    const text=String(body.content||'').trim(),image=String(body.image||'');if(!text&&!image)return out(400,{error:'Ajoute un texte ou une photo.'});if(text.length>2000)return out(400,{error:'Publication trop longue.'});

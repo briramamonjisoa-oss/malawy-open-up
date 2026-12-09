@@ -1,5 +1,4 @@
 const crypto = require('crypto');
-const { airtable } = require('./auth');
 const { queuePlayerEventNotification } = require('./notifications');
 const db = require('../../src/db/index.js');
 const TABLE = 'Inscriptions';

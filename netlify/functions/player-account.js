@@ -1,5 +1,5 @@
 const crypto=require('crypto');
-const {airtable,verifyPlayer}=require('./auth');
+const {verifyPlayer}=require('./auth');
 const db=require('../../src/db/index.js');
 const headers={'Content-Type':'application/json','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Content-Type, Authorization','Access-Control-Allow-Methods':'POST, GET, PATCH, OPTIONS'};
 const sign=(data)=>{const payload=Buffer.from(JSON.stringify(data)).toString('base64url');const secret=(globalThis.__MOU_ENV || process.env).ADMIN_CODE;if(!secret)throw new Error('ADMIN_CODE absent des variables et secrets du Worker Cloudflare');const signature=crypto.createHmac('sha256',secret).update(payload).digest('base64url');return payload+'.'+signature;};
@@ -25,12 +25,12 @@ const syncFreeFireProfile=async(record)=>{
 const hashPin=(pin,salt)=>crypto.scryptSync(pin,salt,64).toString('hex');
 const validPin=(pin,stored)=>{try{const [salt,hash]=String(stored||'').split('$');if(!salt||!hash)return false;const actual=Buffer.from(hashPin(pin,salt),'hex'),expected=Buffer.from(hash,'hex');return actual.length===expected.length&&crypto.timingSafeEqual(actual,expected);}catch{return false;}};
 const getPlayerTournamentSignups=async uid=>{
- const safe=String(uid||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+ const target=String(uid||'').trim();
+ if(!target)return [];
  const names=['ID joueur 1','ID joueur 2','ID joueur 3','ID joueur 4','ID remplaçant 1','ID remplaçant 2'];
- const formula='OR('+names.map(name=>'{'+name+"}='"+safe+"'").join(',')+')';
- const q=new URLSearchParams({filterByFormula:formula,pageSize:'100'});
- const data=await airtable(encodeURIComponent('Inscriptions tournois')+'?'+q.toString());
- return(data.records||[]).map(record=>{const f=record.fields||{};return{id:record.id,tournamentId:f['ID tournoi']||'',tournamentName:f['Nom tournoi']||'Tournoi',game:f.Jeu||'',format:f.Format||'',status:f.Statut||'En attente',date:f['Date inscription']||''};});
+ const records=await db.listTournamentSignups();
+ return records.filter(record=>{const f=record.fields||{};return names.some(name=>String(f[name]||'').trim()===target);})
+  .map(record=>{const f=record.fields||{};return{id:record.id,tournamentId:f['ID tournoi']||'',tournamentName:f['Nom tournoi']||'Tournoi',game:f.Jeu||'',format:f.Format||'',status:f.Statut||'En attente',date:f['Date inscription']||''};});
 };
 const isApproved=(status)=>['accepte','acceptee','accepted','valide','validee','approved'].includes(String(status||'').trim().toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g,''));
 exports.handler=async(event)=>{
