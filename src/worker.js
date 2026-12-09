@@ -21,6 +21,7 @@ import guildGroups from "../netlify/functions/guild-groups.js";
 import calls from "../netlify/functions/calls.js";
 import messageActions from "../netlify/functions/message-actions.js";
 import profileVisits from "../netlify/functions/profile-visits.js";
+import db from "./db/index.js";
 
 const handlers = {
   admin: admin.handler,
@@ -106,7 +107,8 @@ export default {
     ctx.waitUntil(Promise.allSettled([
       handlers.tournaments({httpMethod:"GET",headers:{},body:""}),
       handlers.players({httpMethod:"GET",headers:{},body:"",queryStringParameters:{syncOnly:"1"}}),
-      notifications.processScheduledNotifications(env)
+      notifications.processScheduledNotifications(env),
+      db.deleteExpiredCalls()
     ]));
   },
   async fetch(request, env) {

@@ -1,10 +1,13 @@
 const { verify, verifyPlayer, airtable } = require('./auth');
 const { sendPush } = require('./push-crypto');
 const { sendFcm } = require('./fcm');
+const db = require('../../src/db/index.js');
 
-const SUBSCRIPTIONS = 'Push subscriptions';
-const QUEUE = 'Notification queue';
-const HISTORY = 'Notifications';
+// LOT C : les tables « Push subscriptions », « Notification queue » et
+// « Notifications » (historique), ainsi que les joueurs (« Inscriptions »),
+// passent par la couche d'accès (Airtable/D1 selon DB_BACKEND).
+// Les tables « Tournois » et « Inscriptions tournois » restent sur Airtable :
+// elles font partie du LOT D (non migré).
 const headers = {
   'Content-Type': 'application/json; charset=utf-8',
   'Cache-Control': 'no-store',
@@ -15,7 +18,8 @@ const headers = {
 const response = (status, data) => ({ statusCode: status, headers, body: JSON.stringify(data) });
 const clean = value => String(value || '').trim();
 
-async function all(table) {
+// Lecture générique Airtable (LOT D uniquement : Tournois, Inscriptions tournois).
+async function allAirtable(table) {
   let records = [], offset = '';
   do {
     const q = new URLSearchParams({ pageSize: '100' });
@@ -27,51 +31,19 @@ async function all(table) {
   return records;
 }
 
-async function createBatch(table, records) {
-  for (let i = 0; i < records.length; i += 10) {
-    await airtable(encodeURIComponent(table), {
-      method: 'POST',
-      body: JSON.stringify({ records: records.slice(i, i + 10) })
-    });
-  }
-}
-
-async function updateBatch(table, records) {
-  for (let i = 0; i < records.length; i += 10) {
-    await airtable(encodeURIComponent(table), {
-      method: 'PATCH',
-      body: JSON.stringify({ records: records.slice(i, i + 10) })
-    });
-  }
-}
-
-async function updateRecord(table, id, fields) {
-  return airtable(encodeURIComponent(table) + '/' + encodeURIComponent(id), {
-    method: 'PATCH',
-    body: JSON.stringify({ fields })
-  });
-}
-
 async function queuePlayerApproval(player) {
   try {
-    const queued = await all(QUEUE);
+    const queued = await db.listNotificationQueue();
     if (queued.some(record => clean(record.fields?.['Notification Key']) === 'player-approved:' + player.id && clean(record.fields?.Status) !== 'Échec')) return;
-    await airtable(encodeURIComponent(QUEUE), {
-      method: 'POST',
-      body: JSON.stringify({
-        records: [{
-          fields: {
-            Title: 'Inscription acceptée !',
-            Message: 'Bonne nouvelle ' + clean(player.pseudo) + ' ! Ton inscription à MALAWY OPEN UP a été acceptée. Tu peux maintenant accéder à ton profil.',
-            URL: '/#profile',
-            'Target type': 'player',
-            'Target ID': player.id,
-            'Scheduled At': new Date().toISOString(),
-            Status: 'En attente',
-            'Notification Key': 'player-approved:' + player.id
-          }
-        }]
-      })
+    await db.createNotificationQueue({
+      Title: 'Inscription acceptée !',
+      Message: 'Bonne nouvelle ' + clean(player.pseudo) + ' ! Ton inscription à MALAWY OPEN UP a été acceptée. Tu peux maintenant accéder à ton profil.',
+      URL: '/#profile',
+      'Target type': 'player',
+      'Target ID': player.id,
+      'Scheduled At': new Date().toISOString(),
+      Status: 'En attente',
+      'Notification Key': 'player-approved:' + player.id
     });
   } catch (error) {
     console.error('Notification acceptation non planifiée:', error);
@@ -81,50 +53,45 @@ async function queuePlayerApproval(player) {
 async function queuePlayerEventNotification(playerId, title, message, url, key) {
   const id = clean(playerId), notificationKey = clean(key);
   if (!id || !notificationKey || !clean(title) || !clean(message)) return { queued: false };
-  const queued = await all(QUEUE);
+  const queued = await db.listNotificationQueue();
   const existing = queued.find(record => clean(record.fields?.['Notification Key']) === notificationKey);
   if (existing && clean(existing.fields?.Status) !== 'Échec') return { queued: false, duplicate: true };
-  const created = await airtable(encodeURIComponent(QUEUE), {
-    method: 'POST',
-    body: JSON.stringify({ records: [{ fields: {
-      Title: clean(title).slice(0, 80),
-      Message: clean(message).slice(0, 500),
-      URL: clean(url) || '/#home',
-      'Target type': 'player',
-      'Target ID': id,
-      'Scheduled At': new Date().toISOString(),
-      Status: 'En attente',
-      'Notification Key': notificationKey
-    } }] })
+  const created = await db.createNotificationQueue({
+    Title: clean(title).slice(0, 80),
+    Message: clean(message).slice(0, 500),
+    URL: clean(url) || '/#home',
+    'Target type': 'player',
+    'Target ID': id,
+    'Scheduled At': new Date().toISOString(),
+    Status: 'En attente',
+    'Notification Key': notificationKey
   });
   const env = globalThis.__MOU_ENV || process.env;
   if ((env.VAPID_PRIVATE_KEY && env.VAPID_PUBLIC_KEY) || env.FIREBASE_SERVICE_ACCOUNT_JSON) {
     await processScheduledNotifications(env);
   }
-  return { queued: true, id: created.records?.[0]?.id || '' };
+  return { queued: true, id: created.id || '' };
 }
 
 async function queuePlayersEventNotification(playerIds, title, message, url, keyPrefix) {
   const ids = [...new Set((playerIds || []).map(clean).filter(Boolean))];
   if (!ids.length || !clean(keyPrefix) || !clean(title) || !clean(message)) return { queued: 0 };
-  const queued = await all(QUEUE);
+  const queued = await db.listNotificationQueue();
   const existing = new Set(queued
     .filter(record => clean(record.fields?.Status) !== 'Échec')
     .map(record => clean(record.fields?.['Notification Key'])));
   const rows = ids.filter(id => !existing.has(clean(keyPrefix) + ':' + id)).map(id => ({
-    fields: {
-      Title: clean(title).slice(0, 80),
-      Message: clean(message).slice(0, 500),
-      URL: clean(url) || '/#messages',
-      'Target type': 'player',
-      'Target ID': id,
-      'Scheduled At': new Date().toISOString(),
-      Status: 'En attente',
-      'Notification Key': clean(keyPrefix) + ':' + id
-    }
+    Title: clean(title).slice(0, 80),
+    Message: clean(message).slice(0, 500),
+    URL: clean(url) || '/#messages',
+    'Target type': 'player',
+    'Target ID': id,
+    'Scheduled At': new Date().toISOString(),
+    Status: 'En attente',
+    'Notification Key': clean(keyPrefix) + ':' + id
   }));
   if (!rows.length) return { queued: 0, duplicate: true };
-  await createBatch(QUEUE, rows);
+  await db.createNotificationQueueBatch(rows);
   const env = globalThis.__MOU_ENV || process.env;
   if ((env.VAPID_PRIVATE_KEY && env.VAPID_PUBLIC_KEY) || env.FIREBASE_SERVICE_ACCOUNT_JSON) {
     await processScheduledNotifications(env);
@@ -146,7 +113,8 @@ function playerIdsFromSignup(fields) {
 }
 
 async function tournamentRecipients(tournamentId, players) {
-  const signups = await all('Inscriptions tournois');
+  // LOT D : « Inscriptions tournois » lue sur Airtable.
+  const signups = await allAirtable('Inscriptions tournois');
   const uids = new Set();
   for (const signup of signups) {
     const f = signup.fields || {};
@@ -173,7 +141,7 @@ async function dispatchQueueRecord(record, env, subscriptions, players) {
   }
 
   const recipientIds = new Set(recipients.map(p => p.id));
-  const deliveries = subscriptions.filter(s => recipientIds.has(clean(s.fields?.['Player record ID'])) && s.fields?.Active !== false);
+  const deliveries = subscriptions.filter(s => recipientIds.has(clean(s.fields?.['Player record ID'])) && String(s.fields?.Active) !== 'false' && Number(s.fields?.Active) !== 0);
   const byPlayer = new Map();
   for (const sub of deliveries) {
     const id = clean(sub.fields?.['Player record ID']);
@@ -208,7 +176,7 @@ async function dispatchQueueRecord(record, env, subscriptions, players) {
           delivered = true;
           sent++;
         } else if (result.invalid || result.status === 404 || result.status === 410) {
-          await airtable(encodeURIComponent(SUBSCRIPTIONS) + '/' + encodeURIComponent(sub.id), { method: 'DELETE' });
+          await db.deletePushSubscription(sub.id);
         } else {
           failed++;
           failureDetails.push((isFcm ? 'FCM ' : 'HTTP ') + result.status + ' (' + clean(sub.fields.Pseudo || 'joueur') + ')');
@@ -222,20 +190,18 @@ async function dispatchQueueRecord(record, env, subscriptions, players) {
     }
     if (delivered) {
       historyRows.push({
-        fields: {
-          'Player record ID': player.id,
-          Title: clean(f.Title) || 'MALAWY OPEN UP',
-          Message: clean(f.Message),
-          URL: clean(f.URL) || '/',
-          'Created At': new Date().toISOString(),
-          'Notification Key': clean(f['Notification Key']) || record.id
-        }
+        'Player record ID': player.id,
+        Title: clean(f.Title) || 'MALAWY OPEN UP',
+        Message: clean(f.Message),
+        URL: clean(f.URL) || '/',
+        'Created At': new Date().toISOString(),
+        'Notification Key': clean(f['Notification Key']) || record.id
       });
     }
   }
 
-  if (historyRows.length) await createBatch(HISTORY, historyRows);
-  await updateRecord(QUEUE, record.id, {
+  if (historyRows.length) await db.createNotificationsHistoryBatch(historyRows);
+  await db.updateNotificationQueue(record.id, {
     Status: failed && !sent ? 'Échec' : 'Envoyée',
     'Sent At': new Date().toISOString(),
     'Recipient Count': sent,
@@ -247,6 +213,8 @@ async function dispatchQueueRecord(record, env, subscriptions, players) {
 async function processScheduledNotifications(env) {
   globalThis.__MOU_ENV = {
     ADMIN_CODE: env.ADMIN_CODE,
+    DB: env.DB,
+    DB_BACKEND: env.DB_BACKEND,
     AIRTABLE_TOKEN: env.AIRTABLE_TOKEN,
     AIRTABLE_BASE_ID: env.AIRTABLE_BASE_ID,
     VAPID_PRIVATE_KEY: env.VAPID_PRIVATE_KEY,
@@ -255,7 +223,7 @@ async function processScheduledNotifications(env) {
     FIREBASE_SERVICE_ACCOUNT_JSON: env.FIREBASE_SERVICE_ACCOUNT_JSON
   };
   const [tournaments, queue, subscriptions, players] = await Promise.all([
-    all('Tournois'), all(QUEUE), all(SUBSCRIPTIONS), all('Inscriptions')
+    allAirtable('Tournois'), db.listNotificationQueue(), db.listPushSubscriptions(), db.listPlayers()
   ]);
   const now = Date.now();
   const existingKeys = new Set(queue.map(r => clean(r.fields?.['Notification Key'])));
@@ -275,24 +243,22 @@ async function processScheduledNotifications(env) {
       const key = 'tournament:' + tournament.id + ':' + reminder.key;
       if (now >= due && now < due + 16 * 60 * 1000 && !existingKeys.has(key)) {
         newRows.push({
-          fields: {
-            Title: reminder.title,
-            Message: reminder.message + ' Tournoi : ' + clean(f['Nom du tournoi']) + '.',
-            URL: '/#tournaments',
-            'Target type': 'tournament',
-            'Target ID': tournament.id,
-            'Scheduled At': new Date(due).toISOString(),
-            Status: 'En attente',
-            'Notification Key': key
-          }
+          Title: reminder.title,
+          Message: reminder.message + ' Tournoi : ' + clean(f['Nom du tournoi']) + '.',
+          URL: '/#tournaments',
+          'Target type': 'tournament',
+          'Target ID': tournament.id,
+          'Scheduled At': new Date(due).toISOString(),
+          Status: 'En attente',
+          'Notification Key': key
         });
         existingKeys.add(key);
       }
     }
   }
-  if (newRows.length) await createBatch(QUEUE, newRows);
+  if (newRows.length) await db.createNotificationQueueBatch(newRows);
   if ((!env.VAPID_PRIVATE_KEY || !env.VAPID_PUBLIC_KEY) && !env.FIREBASE_SERVICE_ACCOUNT_JSON) return;
-  const currentQueue = newRows.length ? await all(QUEUE) : queue;
+  const currentQueue = newRows.length ? await db.listNotificationQueue() : queue;
 
   const pending = currentQueue.filter(r =>
     r.id && clean(r.fields?.Status) === 'En attente' &&
@@ -303,7 +269,7 @@ async function processScheduledNotifications(env) {
       await dispatchQueueRecord(item, env, subscriptions, players);
     } catch (error) {
       console.error('Notification programmée en échec:', error);
-      if (item.id) await updateRecord(QUEUE, item.id, { Status: 'Échec', Error: error.message });
+      if (item.id) await db.updateNotificationQueue(item.id, { Status: 'Échec', Error: error.message });
     }
   }
 }
@@ -319,7 +285,7 @@ exports.handler = async event => {
     if (event.httpMethod === 'GET') {
       const session = verifyPlayer(event);
       if (!session) return response(401, { error: 'Session joueur requise.' });
-      const records = await all(HISTORY);
+      const records = await db.listNotificationsHistory();
       return response(200, {
         notifications: records
           .filter(r => clean(r.fields?.['Player record ID']) === session.id)
@@ -341,19 +307,19 @@ exports.handler = async event => {
       if (!session) return response(401, { error: 'Session joueur requise.' });
       const x = JSON.parse(event.body || '{}');
       if (x.action === 'read-all') {
-        const records = await all(HISTORY);
+        const records = await db.listNotificationsHistory();
         const unread = records.filter(record =>
           clean(record.fields?.['Player record ID']) === session.id &&
           !clean(record.fields?.['Read At'])
         );
         const readAt = new Date().toISOString();
-        await updateBatch(HISTORY, unread.map(record => ({ id: record.id, fields: { 'Read At': readAt } })));
+        await db.updateNotificationsHistoryBatch(unread.map(record => ({ id: record.id, fields: { 'Read At': readAt } })));
         return response(200, { success: true, updated: unread.length });
       }
       if (!x.id) return response(400, { error: 'Notification manquante.' });
-      const record = await airtable(encodeURIComponent(HISTORY) + '/' + encodeURIComponent(x.id));
-      if (clean(record.fields?.['Player record ID']) !== session.id) return response(403, { error: 'Accès refusé.' });
-      await updateRecord(HISTORY, x.id, { 'Read At': new Date().toISOString() });
+      const record = await db.getNotificationHistoryById(x.id);
+      if (clean(record?.fields?.['Player record ID']) !== session.id) return response(403, { error: 'Accès refusé.' });
+      await db.updateNotificationHistory(x.id, { 'Read At': new Date().toISOString() });
       return response(200, { success: true });
     }
 
@@ -362,8 +328,8 @@ exports.handler = async event => {
       if (['subscribe', 'unsubscribe', 'subscribe-fcm', 'unsubscribe-fcm'].includes(x.action)) {
         const session = verifyPlayer(event);
         if (!session) return response(401, { error: 'Connecte-toi pour activer les notifications.' });
-        const player = await airtable('Inscriptions/' + encodeURIComponent(session.id));
-        const records = await all(SUBSCRIPTIONS);
+        const player = await db.getPlayerById(session.id);
+        const records = await db.listPushSubscriptions();
         const isFcm = x.action.endsWith('-fcm');
         const endpoint = isFcm
           ? 'https://fcm.googleapis.com/device/' + clean(x.fcmToken)
@@ -375,7 +341,7 @@ exports.handler = async event => {
         const existing = records.find(r => clean(r.fields?.Endpoint) === endpoint);
         if (x.action === 'unsubscribe' || x.action === 'unsubscribe-fcm') {
           if (existing && clean(existing.fields?.['Player record ID']) === session.id) {
-            await airtable(encodeURIComponent(SUBSCRIPTIONS) + '/' + encodeURIComponent(existing.id), { method: 'DELETE' });
+            await db.deletePushSubscription(existing.id);
           }
           return response(200, { success: true });
         }
@@ -386,13 +352,13 @@ exports.handler = async event => {
           P256dh: isFcm ? 'FCM' : clean(keys.p256dh),
           Auth: isFcm ? 'FCM' : clean(keys.auth),
           'Player record ID': session.id,
-          Pseudo: clean(player.fields?.['Pseudo Free Fire']),
-          UID: clean(player.fields?.['ID Free Fire']),
+          Pseudo: clean(player?.fields?.['Pseudo Free Fire']),
+          UID: clean(player?.fields?.['ID Free Fire']),
           Active: true,
           'Created At': new Date().toISOString()
         };
-        if (existing) await updateRecord(SUBSCRIPTIONS, existing.id, fields);
-        else await airtable(encodeURIComponent(SUBSCRIPTIONS), { method: 'POST', body: JSON.stringify({ records: [{ fields }] }) });
+        if (existing) await db.updatePushSubscription(existing.id, fields);
+        else await db.createPushSubscription(fields);
         return response(200, { success: true, provider: isFcm ? 'fcm' : 'webpush' });
       }
 
@@ -406,24 +372,21 @@ exports.handler = async event => {
       if (targetType !== 'all' && !targetId) return response(400, { error: 'Choisis un joueur ou un tournoi.' });
       const scheduledAt = x.scheduledAt ? new Date(x.scheduledAt) : new Date();
       if (Number.isNaN(scheduledAt.getTime())) return response(400, { error: 'Date de programmation invalide.' });
-      const created = await airtable(encodeURIComponent(QUEUE), {
-        method: 'POST',
-        body: JSON.stringify({ records: [{ fields: {
-          Title: title,
-          Message: message,
-          URL: clean(x.url) || '/',
-          'Target type': targetType,
-          'Target ID': targetId,
-          'Scheduled At': scheduledAt.toISOString(),
-          Status: 'En attente',
-          'Notification Key': 'manual:' + Date.now() + ':' + Math.random().toString(36).slice(2, 8)
-        } }] })
+      const created = await db.createNotificationQueue({
+        Title: title,
+        Message: message,
+        URL: clean(x.url) || '/',
+        'Target type': targetType,
+        'Target ID': targetId,
+        'Scheduled At': scheduledAt.toISOString(),
+        Status: 'En attente',
+        'Notification Key': 'manual:' + Date.now() + ':' + Math.random().toString(36).slice(2, 8)
       });
       if (scheduledAt.getTime() <= Date.now()) {
         try { await processScheduledNotifications(globalThis.__MOU_ENV || process.env); }
         catch (dispatchError) { console.error('Envoi immédiat différé:', dispatchError); }
       }
-      return response(200, { success: true, id: created.records?.[0]?.id, message: scheduledAt.getTime() <= Date.now() ? 'Notification ajoutée à la file d’envoi.' : 'Notification programmée.' });
+      return response(200, { success: true, id: created.id, message: scheduledAt.getTime() <= Date.now() ? 'Notification ajoutée à la file d’envoi.' : 'Notification programmée.' });
     }
 
     return response(405, { error: 'Méthode non autorisée.' });

@@ -463,6 +463,253 @@ async function updateProfileVisit(id, fields) {
   await airtable(encodeURIComponent(VISITS_TABLE) + '/' + encodeURIComponent(id), { method: 'PATCH', body: JSON.stringify({ fields }) });
 }
 
+// ========================================================================
+// LOT C — messagerie, appels, notifications, guildes
+// Helpers Airtable complémentaires (recherche par formule, forme {id,fields}
+// à clés = IDs de champ) + fabrique de tables à clés = NOMS de champ.
+// ========================================================================
+const fval = v => '"' + String(v).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
+async function atFindById(tableId, formula) {
+  let rows = [], offset;
+  do {
+    const q = new URLSearchParams({ pageSize: '100', returnFieldsByFieldId: 'true', filterByFormula: formula });
+    if (offset) q.set('offset', offset);
+    const d = await airtable(tableId + '?' + q.toString());
+    rows.push(...(d.records || []));
+    offset = d.offset;
+  } while (offset && rows.length < 2000);
+  return rows;
+}
+
+// Fabrique CRUD "forme Airtable" pour une table dont on manipule les champs par
+// NOM (pas par ID) : push, file et historique de notifications.
+function makeNamedTable({ airtableName, d1Table, cols }) {
+  const colToField = invert(cols);
+  const enc = encodeURIComponent(airtableName);
+  return {
+    colToField,
+    async list() {
+      if (backend() === 'd1') return (await d1SelectAll(d1Table)).map(r => rowToRecord(r, colToField));
+      return atAll(airtableName);
+    },
+    async getById(id) {
+      if (backend() === 'd1') return rowToRecord(await d1SelectFirst(d1Table, 'airtable_id = ?', [String(id)]), colToField);
+      const r = await airtable(enc + '/' + encodeURIComponent(id));
+      return { id: r.id, fields: r.fields || {} };
+    },
+    async create(fields) {
+      if (backend() === 'd1') { const id = newId(); const row = fieldsToRow(fields, cols); row.airtable_id = id; await d1Insert(d1Table, row); return { id, fields: { ...fields } }; }
+      const r = await airtable(enc, { method: 'POST', body: JSON.stringify({ records: [{ fields }] }) });
+      const rec = r.records && r.records[0]; return { id: rec && rec.id, fields: (rec && rec.fields) || fields };
+    },
+    async createBatch(rowsFields) {
+      const rows = (rowsFields || []).filter(Boolean);
+      if (!rows.length) return;
+      if (backend() === 'd1') { for (const f of rows) { const id = newId(); const row = fieldsToRow(f, cols); row.airtable_id = id; await d1Insert(d1Table, row); } return; }
+      for (let i = 0; i < rows.length; i += 10) await airtable(enc, { method: 'POST', body: JSON.stringify({ records: rows.slice(i, i + 10).map(fields => ({ fields })) }) });
+    },
+    async update(id, fields) {
+      if (backend() === 'd1') { await d1UpdateById(d1Table, fieldsToRow(fields, cols), id); return rowToRecord(await d1SelectFirst(d1Table, 'airtable_id = ?', [String(id)]), colToField); }
+      const out = await airtable(enc + '/' + encodeURIComponent(id), { method: 'PATCH', body: JSON.stringify({ fields }) });
+      return { id: out.id, fields: out.fields || {} };
+    },
+    async updateBatch(records) {
+      const list = (records || []).filter(r => r && r.id);
+      if (!list.length) return;
+      if (backend() === 'd1') { for (const r of list) await d1UpdateById(d1Table, fieldsToRow(r.fields || {}, cols), r.id); return; }
+      for (let i = 0; i < list.length; i += 10) await airtable(enc, { method: 'PATCH', body: JSON.stringify({ records: list.slice(i, i + 10) }) });
+    },
+    async remove(id) {
+      if (backend() === 'd1') return d1DeleteById(d1Table, id);
+      await airtable(enc + '/' + encodeURIComponent(id), { method: 'DELETE' });
+    }
+  };
+}
+
+// ---- Messages (clés = IDs de champ) ----
+const MSG_AT = 'tblvtmlhTFkVdsX0C';
+const MSG_COLS = {
+  'fldBfRkQQLeYnV9ti': 'message_id', 'fldaRDVwnflWRAR0L': 'conversation_key', 'fldV3hCY47mznFBfu': 'from_player_airtable_id',
+  'fldO6V4B8zA2QGNfW': 'from_name', 'fld1Kaj1hVyHDPeb0': 'to_target', 'fld6MjPNGRqATQDmD': 'to_name',
+  'fldOMcUM8kSHFz3ML': 'content', 'fldbLOwXN5hSzieoD': 'created_at', 'fldtXgb1lWgzNBc0E': 'read_at', 'fldiPm5xI7CBgEq5q': 'status'
+};
+const MSG_COL_TO_FIELD = invert(MSG_COLS);
+const MSG_T = makeTable({ airtableId: MSG_AT, d1Table: 'messages', cols: MSG_COLS });
+const createMessage = f => MSG_T.create(f);
+const updateMessage = (id, f) => MSG_T.update(id, f);
+async function listMessagesByConversation(key) {
+  if (backend() === 'd1') return (await d1SelectWhere('messages', 'conversation_key = ?', [String(key)])).map(r => rowToRecord(r, MSG_COL_TO_FIELD));
+  return atFindById(MSG_AT, '{Conversation Key}=' + fval(key));
+}
+async function listInboxMessages(meId) {
+  const id = String(meId);
+  if (backend() === 'd1') return (await d1SelectWhere('messages', '(from_player_airtable_id = ? OR to_target = ?)', [id, id])).map(r => rowToRecord(r, MSG_COL_TO_FIELD));
+  return atFindById(MSG_AT, 'OR({Expéditeur record ID}=' + fval(id) + ',{Destinataire record ID}=' + fval(id) + ')');
+}
+async function findMessageByMessageId(mid) {
+  if (backend() === 'd1') return rowToRecord(await d1SelectFirst('messages', 'message_id = ?', [String(mid)]), MSG_COL_TO_FIELD);
+  const rows = await atFindById(MSG_AT, '{Message ID}=' + fval(mid));
+  return rows[0] ? { id: rows[0].id, fields: rows[0].fields || {} } : null;
+}
+async function markMessagesRead(recordIds, readAt) {
+  const ids = [...new Set((recordIds || []).filter(Boolean).map(String))];
+  if (!ids.length) return;
+  if (backend() === 'd1') { for (const id of ids) await d1UpdateById('messages', { read_at: readAt }, id); return; }
+  for (let i = 0; i < ids.length; i += 10) {
+    const batch = ids.slice(i, i + 10);
+    await airtable(encodeURIComponent(MSG_AT), { method: 'PATCH', body: JSON.stringify({ records: batch.map(id => ({ id, fields: { 'fldtXgb1lWgzNBc0E': readAt } })) }) });
+  }
+}
+
+// ---- Réactions aux messages (clés = IDs de champ) ----
+const MREACT_AT = 'tblIIl8Kj2yoXOljw';
+const MREACT_COLS = {
+  'fldhpIicgyhg5C3tY': 'reaction_key', 'fldGfsp1SMu06bScV': 'message_id', 'fld4GON2r9U35rOuE': 'player_airtable_id',
+  'fldBNVtRerpvuTDKt': 'emoji', 'fldNoCSVxyGi4MyJH': 'created_at'
+};
+const MREACT_COL_TO_FIELD = invert(MREACT_COLS);
+const MREACT_T = makeTable({ airtableId: MREACT_AT, d1Table: 'message_reactions', cols: MREACT_COLS });
+const createMessageReaction = f => MREACT_T.create(f);
+const updateMessageReaction = (id, f) => MREACT_T.update(id, f);
+const deleteMessageReaction = id => MREACT_T.remove(id);
+async function listReactionsForMessage(mid) {
+  if (backend() === 'd1') return (await d1SelectWhere('message_reactions', 'message_id = ?', [String(mid)])).map(r => rowToRecord(r, MREACT_COL_TO_FIELD));
+  return atFindById(MREACT_AT, '{Message ID}=' + fval(mid));
+}
+async function listReactionsForMessages(ids) {
+  const list = [...new Set((ids || []).filter(Boolean).map(String))];
+  if (!list.length) return [];
+  if (backend() === 'd1') { const ph = list.map(() => '?').join(','); return (await d1SelectWhere('message_reactions', 'message_id IN (' + ph + ')', list)).map(r => rowToRecord(r, MREACT_COL_TO_FIELD)); }
+  return atFindById(MREACT_AT, 'OR(' + list.map(id => '{Message ID}=' + fval(id)).join(',') + ')');
+}
+async function findReactionByKey(key) {
+  if (backend() === 'd1') return rowToRecord(await d1SelectFirst('message_reactions', 'reaction_key = ?', [String(key)]), MREACT_COL_TO_FIELD);
+  const rows = await atFindById(MREACT_AT, '{Clé réaction}=' + fval(key));
+  return rows[0] ? { id: rows[0].id, fields: rows[0].fields || {} } : null;
+}
+
+// ---- Appels WebRTC (clés = IDs de champ) ----
+const CALLS_AT = 'tblurcTUHZq4hgYVo';
+const CALL_COLS = {
+  'flddFspJ786tqtN5z': 'call_id', 'fldnHZSKMrIxwsqFT': 'from_player_airtable_id', 'fldACeLLXwsW4cTRo': 'to_player_airtable_id',
+  'fldjGQz0LpHUWZ6Ed': 'type', 'fldNhIfDytJpn2cbx': 'status', 'fld247bpN6s92tPv0': 'offer', 'fldcsD34bwK3PQPH2': 'answer',
+  'fldpzLBigCtIu4WuD': 'ice', 'fldcssy4XAJuiwGIj': 'created_at', 'fld1iyMQtX6iCbDrW': 'expires_at', 'fldBDlaQ7KO38XHFu': 'updated_at'
+};
+const CALL_COL_TO_FIELD = invert(CALL_COLS);
+const CALLS_T = makeTable({ airtableId: CALLS_AT, d1Table: 'calls', cols: CALL_COLS });
+const createCall = f => CALLS_T.create(f);
+const updateCall = (id, f) => CALLS_T.update(id, f);
+async function findCallByCallId(cid) {
+  if (backend() === 'd1') return rowToRecord(await d1SelectFirst('calls', 'call_id = ?', [String(cid)]), CALL_COL_TO_FIELD);
+  const rows = await atFindById(CALLS_AT, '{Call ID}=' + fval(cid));
+  return rows[0] ? { id: rows[0].id, fields: rows[0].fields || {} } : null;
+}
+async function listRingingCallsBetween(from, to) {
+  if (backend() === 'd1') return (await d1SelectWhere('calls', 'from_player_airtable_id = ? AND to_player_airtable_id = ? AND status = ?', [String(from), String(to), 'ringing'])).map(r => rowToRecord(r, CALL_COL_TO_FIELD));
+  return atFindById(CALLS_AT, 'AND({Appelant record ID}=' + fval(from) + ',{Destinataire record ID}=' + fval(to) + ',{Statut}="ringing")');
+}
+async function listIncomingRingingCalls(to) {
+  if (backend() === 'd1') return (await d1SelectWhere('calls', 'to_player_airtable_id = ? AND status = ?', [String(to), 'ringing'])).map(r => rowToRecord(r, CALL_COL_TO_FIELD));
+  return atFindById(CALLS_AT, 'AND({Destinataire record ID}=' + fval(to) + ',{Statut}="ringing")');
+}
+// Nettoyage optionnel des appels expirés (le worker peut l'appeler). L'expiration
+// reste de toute façon logique (comparaison du timestamp à la lecture).
+async function deleteExpiredCalls(nowIso) {
+  const now = nowIso || new Date().toISOString();
+  const nowMs = Date.parse(now) || Date.now();
+  if (backend() === 'd1') { await d1().prepare('DELETE FROM calls WHERE expires_at IS NOT NULL AND expires_at <> \'\' AND expires_at < ?').bind(now).run(); return; }
+  // Airtable : on liste et on filtre en JS (pas de dépendance à un nom de champ).
+  const rows = await CALLS_T.list();
+  for (const r of rows) {
+    const exp = r.fields && r.fields['fld1iyMQtX6iCbDrW'];
+    if (exp && Date.parse(exp) < nowMs) await airtable(CALLS_AT + '/' + encodeURIComponent(r.id), { method: 'DELETE' });
+  }
+}
+
+// ---- Groupes de guilde (clés = IDs de champ) ----
+const GROUPS_AT = 'tblOf7CoOFBKpIueo';
+const GROUP_COLS = {
+  'fldR1XeGsryaDzlAa': 'group_id', 'fldfLYjJEme1kBMx0': 'guild_id', 'fldr1iPGh1XKgvqMU': 'name', 'fldClrRG6DV8rrGsg': 'level',
+  'fldOI53lZNVaqEyT3': 'region', 'fldKcXZ2Miz5CmKm1': 'leader_record_airtable_id', 'fldK0983lKd0dFqfH': 'leader_uid',
+  'flddhMQ8z9yVtfzU2': 'leader_name', 'fld7ca2t1SdIwGo3c': 'officers', 'fldBZBT3Vm1aexeXD': 'status',
+  'fldtKzjWbRofTULEA': 'created_at', 'fldafzcYOPNNq5xGc': 'updated_at', 'fldjoJiutMFR6TNQ7': 'photo_url'
+};
+const GROUPS_T = makeTable({ airtableId: GROUPS_AT, d1Table: 'guild_groups', cols: GROUP_COLS });
+const listGuildGroups = () => GROUPS_T.list();
+const getGuildGroupById = id => GROUPS_T.getById(id);
+const createGuildGroup = f => GROUPS_T.create(f);
+const updateGuildGroup = (id, f) => GROUPS_T.update(id, f);
+
+// ---- Cache guilde Free Fire (clés = IDs de champ) ----
+const GUILDS_AT = 'tblHgA9YIuR9Oqwe5';
+const GUILD_COLS = {
+  'flde1aEl0Rfmt8oEb': 'guild_id', 'fldqXbfYepLyAxtrD': 'name', 'fld0uMiE1PHh3GoAg': 'level', 'fldNGVDjZxHMbaFKM': 'region',
+  'fldudC5wdD6EZsQnB': 'members', 'fldEVWY1R0aInz996': 'capacity', 'flde3AkNObHR0BusJ': 'online', 'fld4Um2XwpcgXoySZ': 'leader',
+  'fldh2AcVScdk5TQEh': 'leader_uid', 'fldXAWYVwscWFxbo4': 'leader_json', 'fldhImFvhTHv55oPh': 'raw', 'fldcgxLer6bnBKmkL': 'synced_at'
+};
+const GUILD_COL_TO_FIELD = invert(GUILD_COLS);
+const GUILDS_T = makeTable({ airtableId: GUILDS_AT, d1Table: 'guilds', cols: GUILD_COLS });
+const createGuildCache = f => GUILDS_T.create(f);
+const updateGuildCache = (id, f) => GUILDS_T.update(id, f);
+async function findGuildCacheByGuildId(gid) {
+  if (backend() === 'd1') return rowToRecord(await d1SelectFirst('guilds', 'guild_id = ?', [String(gid)]), GUILD_COL_TO_FIELD);
+  const rows = await atFindById(GUILDS_AT, '{ID guilde}=' + fval(gid));
+  return rows[0] ? { id: rows[0].id, fields: rows[0].fields || {} } : null;
+}
+async function listGuildCache() {
+  if (backend() === 'd1') {
+    const r = await d1().prepare('SELECT * FROM guilds ORDER BY synced_at DESC').all();
+    return (r.results || []).map(x => rowToRecord(x, GUILD_COL_TO_FIELD));
+  }
+  let rows = [], offset;
+  do {
+    const q = new URLSearchParams({ pageSize: '100', returnFieldsByFieldId: 'true', 'sort[0][field]': 'Synchronisé le', 'sort[0][direction]': 'desc' });
+    if (offset) q.set('offset', offset);
+    const d = await airtable(GUILDS_AT + '?' + q.toString());
+    rows.push(...(d.records || []));
+    offset = d.offset;
+  } while (offset && rows.length < 500);
+  return rows;
+}
+
+// ---- Abonnements push (clés = NOMS de champ) — réutilise PUSH_COLS ----
+const PUSH_T = makeNamedTable({ airtableName: PUSH_TABLE, d1Table: 'push_subscriptions', cols: PUSH_COLS });
+const listPushSubscriptions = () => PUSH_T.list();
+const createPushSubscription = f => PUSH_T.create(f);
+const updatePushSubscription = (id, f) => PUSH_T.update(id, f);
+const deletePushSubscription = id => PUSH_T.remove(id);
+
+// ---- File d'attente des notifications (clés = NOMS de champ) ----
+const QUEUE_COLS = {
+  'Title': 'title', 'Message': 'message', 'URL': 'url', 'Target type': 'target_type', 'Target ID': 'target_id',
+  'Scheduled At': 'scheduled_at', 'Sent At': 'sent_at', 'Status': 'status', 'Notification Key': 'notification_key',
+  'Recipient Count': 'recipient_count', 'Error': 'error'
+};
+const QUEUE_T = makeNamedTable({ airtableName: 'Notification queue', d1Table: 'notification_queue', cols: QUEUE_COLS });
+const listNotificationQueue = () => QUEUE_T.list();
+const createNotificationQueue = f => QUEUE_T.create(f);
+const createNotificationQueueBatch = rows => QUEUE_T.createBatch(rows);
+const updateNotificationQueue = (id, f) => QUEUE_T.update(id, f);
+
+// ---- Historique des notifications (clés = NOMS de champ) ----
+const HISTORY_COLS = {
+  'Player record ID': 'player_airtable_id', 'Title': 'title', 'Message': 'message', 'URL': 'url',
+  'Created At': 'created_at', 'Read At': 'read_at', 'Notification Key': 'notification_key'
+};
+const HISTORY_T = makeNamedTable({ airtableName: 'Notifications', d1Table: 'notifications_history', cols: HISTORY_COLS });
+const listNotificationsHistory = () => HISTORY_T.list();
+const getNotificationHistoryById = id => HISTORY_T.getById(id);
+const createNotificationsHistoryBatch = rows => HISTORY_T.createBatch(rows);
+const updateNotificationHistory = (id, f) => HISTORY_T.update(id, f);
+const updateNotificationsHistoryBatch = records => HISTORY_T.updateBatch(records);
+async function findNotificationHistoryByKey(key) {
+  if (backend() === 'd1') return rowToRecord(await d1SelectFirst('notifications_history', 'notification_key = ?', [String(key)]), HISTORY_T.colToField);
+  const q = new URLSearchParams({ pageSize: '1', filterByFormula: '{Notification Key}=' + fval(key) });
+  const d = await airtable(encodeURIComponent('Notifications') + '?' + q.toString());
+  const rec = (d.records || [])[0];
+  return rec ? { id: rec.id, fields: rec.fields || {} } : null;
+}
+
 module.exports = {
   backend,
   // joueurs
@@ -496,5 +743,21 @@ module.exports = {
   // présence
   listPresence, createPresence, updatePresence,
   // visites profil
-  listProfileVisitsForProfile, findProfileVisit, createProfileVisit, updateProfileVisit
+  listProfileVisitsForProfile, findProfileVisit, createProfileVisit, updateProfileVisit,
+  // LOT C — messages
+  createMessage, updateMessage, listMessagesByConversation, listInboxMessages, findMessageByMessageId, markMessagesRead,
+  // LOT C — réactions messages
+  createMessageReaction, updateMessageReaction, deleteMessageReaction, listReactionsForMessage, listReactionsForMessages, findReactionByKey,
+  // LOT C — appels
+  createCall, updateCall, findCallByCallId, listRingingCallsBetween, listIncomingRingingCalls, deleteExpiredCalls,
+  // LOT C — groupes de guilde
+  listGuildGroups, getGuildGroupById, createGuildGroup, updateGuildGroup,
+  // LOT C — cache guilde
+  listGuildCache, findGuildCacheByGuildId, createGuildCache, updateGuildCache,
+  // LOT C — push
+  listPushSubscriptions, createPushSubscription, updatePushSubscription, deletePushSubscription,
+  // LOT C — file de notifications
+  listNotificationQueue, createNotificationQueue, createNotificationQueueBatch, updateNotificationQueue,
+  // LOT C — historique de notifications
+  listNotificationsHistory, getNotificationHistoryById, createNotificationsHistoryBatch, updateNotificationHistory, updateNotificationsHistoryBatch, findNotificationHistoryByKey
 };
