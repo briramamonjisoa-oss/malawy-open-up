@@ -93,7 +93,7 @@ async function fetchAllAirtable() {
 
 function buildSql(records) {
   const setCols = COLS.filter(c => c !== 'airtable_id');
-  const lines = ['PRAGMA foreign_keys=OFF;', 'BEGIN TRANSACTION;'];
+  const lines = []; // D1 remote refuse BEGIN/COMMIT dans un --file
   for (const rec of records) {
     const f = rec.fields || {};
     const vals = [sqlVal(rec.id)];
@@ -103,7 +103,6 @@ function buildSql(records) {
       'ON CONFLICT(airtable_id) DO UPDATE SET ' + setCols.map(c => c + '=excluded.' + c).join(', ') + ';'
     );
   }
-  lines.push('COMMIT;');
   return lines.join('\n');
 }
 

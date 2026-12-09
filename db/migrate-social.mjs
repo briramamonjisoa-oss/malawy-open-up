@@ -99,7 +99,7 @@ function d1Count(d1Table) {
 }
 
 (async () => {
-  const lines = ['PRAGMA foreign_keys=OFF;', 'BEGIN TRANSACTION;'];
+  const lines = []; // D1 remote refuse BEGIN/COMMIT dans un --file
   const counts = [];
   for (const t of TABLES) {
     const fieldKeys = Object.keys(t.cols);
@@ -116,7 +116,6 @@ function d1Count(d1Table) {
     }
     console.log('   ' + records.length + ' lignes');
   }
-  lines.push('COMMIT;');
   fs.mkdirSync('db', { recursive: true });
   fs.writeFileSync(OUT, lines.join('\n'), 'utf8');
   console.log('→ SQL généré : ' + OUT + '  —  application sur D1 (' + TARGET + ')…');
