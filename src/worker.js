@@ -126,7 +126,9 @@ export default {
     if (url.pathname === "/__health") {
       return json({
         worker: "malawy-open-up",
+        dataBackend: String(env.DB_BACKEND || "airtable"),
         bindings: {
+          DB_BOUND: Boolean(env.DB),
           ADMIN_CODE: Boolean(env.ADMIN_CODE),
           AIRTABLE_TOKEN: Boolean(env.AIRTABLE_TOKEN),
           AIRTABLE_BASE_ID: Boolean(env.AIRTABLE_BASE_ID),
