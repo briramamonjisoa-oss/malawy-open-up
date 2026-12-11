@@ -251,7 +251,10 @@ document.addEventListener('click',e=>{
  const player=(window.MOU_PLAYER_BY_NAME&&window.MOU_PLAYER_BY_NAME(name))||null;
  if(!player)return; // laisse le comportement par défaut si on n'a pas la donnée
  e.stopImmediatePropagation();e.preventDefault();
- document.querySelector('.mpp-vsheet')?.setAttribute('hidden','');
+ // Ferme la feuille des Vues (classe .show, pas [hidden]) AVANT d'ouvrir le profil,
+ // sinon le profil apparaît flou derrière et il faut re-cliquer.
+ document.querySelector('.mpp-vsheet')?.classList.remove('show');
+ document.querySelector('.mpp-vsheet-bd')?.classList.remove('show');
  if(isSelfPlayer(player)){document.body.classList.remove('mou-chat-fullscreen');document.querySelector('#messages .mou-messages-shell')?.classList.remove('chat-open');const t=document.querySelector('[data-tab="profile"]');if(t)t.click();return;}
  openPreview(player);
 },true);

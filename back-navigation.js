@@ -42,6 +42,10 @@
     // Overlays personnalises Hash : profil joueur, menus ..., commentaires.
     // On les ferme avec la bonne action (le handler generique cliquerait le
     // premier bouton, ex. "Modifier", au lieu de fermer).
+    // Lecteur plein écran (vignettes profil) : fermé APRÈS le panneau de
+    // commentaires (ajouté avant lui = priorité plus basse).
+    const pvReader = document.querySelector('.mou-pv-reader.open');
+    add('mou-pv-reader', pvReader, () => { if (window.MOU_PV_CLOSE) window.MOU_PV_CLOSE(); else pvReader?.querySelector('.mou-pv-close')?.click(); });
     const ctxMenu = document.querySelector('.mou-post-menu-bd');
     add('mou-ctx-menu', ctxMenu, () => ctxMenu && ctxMenu.remove());
     const ppComments = document.querySelector('.mou-comments-backdrop');

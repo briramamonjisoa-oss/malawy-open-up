@@ -48,14 +48,17 @@ function tab(n,remember=true){
  if(!document.getElementById(n))return;
  if(n==='profile'&&!state.playerToken){$('#playerProfile').hidden=true;$('#playerLoginForm').hidden=false;}
  if(remember&&n!==currentPage){pageHistory.push(currentPage);history.pushState({mouPage:n},'','#'+n);}
+ try{(window.__mouScroll=window.__mouScroll||{})[currentPage]=window.scrollY||document.documentElement.scrollTop||0;}catch(e){}
  currentPage=n;
  try{localStorage.setItem('mou_last_page',n);}catch(e){}
  $$('.page').forEach(x=>x.classList.toggle('active',x.id===n));
  $$('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===n));
  window.dispatchEvent(new CustomEvent('mou:page-change',{detail:{page:n}}));
  if(n==='admin'&&state.token){state.admin=true;$('#adminForm').hidden=true;$('#adminContent').hidden=false;renderAdmin();loadAll();loadRequestsInbox();}
- window.scrollTo(0,0);
+ // Conserve la position de défilement par page (plus de retour-en-haut animé).
+ try{const y=(window.__mouScroll||{})[n]||0;window.scrollTo(0,y);}catch(e){window.scrollTo(0,0);}
 }
+window.MOU_TAB=tab;
 function addPageBackButtons(){
  $$('.page').forEach(p=>{
   if(p.id==='home'||p.querySelector('.page-back'))return;
