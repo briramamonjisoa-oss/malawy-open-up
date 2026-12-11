@@ -78,7 +78,7 @@ exports.handler=async event=>{
    const saved=await db.createMessage(fields);
    try{
     const recipients=(await guildMemberIds(groupId)).filter(player=>player.id!==me.id);
-    await queuePlayersEventNotification(recipients.map(player=>player.id),'Nouveau message dans ta guilde',membership.pseudo+' a écrit dans le groupe '+membership.groupName+'.','/#messages','guild-message:'+id);
+    await queuePlayersEventNotification(recipients.map(player=>player.id),'Nouveau message dans ta guilde',membership.pseudo+' a écrit dans le groupe '+membership.groupName+'.','/#messages','guild-message:group:'+groupId+':'+id);
    }catch(error){console.warn('Notifications du groupe de guilde non envoyées:',error.message);}
    return out(201,{success:true,id:saved.id,message:{id,senderId:me.id,senderPseudo:membership.pseudo,recipientId:key,recipientPseudo:membership.groupName,content,created,mine:true}});
   }
@@ -92,7 +92,7 @@ exports.handler=async event=>{
   const id='msg_'+crypto.randomUUID(),created=new Date().toISOString(),key=[me.id,target].sort().join('_');
   const fields={[F.id]:id,[F.key]:key,[F.from]:me.id,[F.fromName]:senderPseudo,[F.to]:target,[F.toName]:recipientPseudo,[F.content]:content,[F.created]:created,[F.status]:'Envoyé'};
   const saved=await db.createMessage(fields);
-  try{await queuePlayerEventNotification(target,'Nouveau message',senderPseudo+' t’a envoyé un message.','/#messages','message:'+id+':'+target);}catch(error){console.warn('Notification de message non envoyée:',error.message);}
+  try{await queuePlayerEventNotification(target,'Nouveau message',senderPseudo+' t’a envoyé un message.','/#messages','message:'+key+':'+id);}catch(error){console.warn('Notification de message non envoyée:',error.message);}
   return out(201,{success:true,id:saved.id,message:{id,senderId:me.id,senderPseudo,senderPhoto:sender?.fields?.[PN.photo]||'',recipientId:target,recipientPseudo,content,created,mine:true}});
  }catch(e){return out(500,{error:e.message||'Erreur messagerie.'});}
 };

@@ -1,4 +1,5 @@
 const {verifyPlayer,verify}=require('./auth');
+const achievements=require('./achievements');
 const db=require('../../src/db/index.js');
 const F={p:{title:'fldohdagvSTcjPbMD',author:'flde1j39JdPXunYKk',pseudo:'fld7S8WadtrhtitNs',photo:'fld6DAinzN0BXHfxO',content:'fldfNdaDjLNPExWu4',image:'fldGcsqV9Hgh6JMqA',created:'fld66Uh2GK2kdZpOL',status:'fldt5TLMRPoj9kox5'},r:{key:'fldOjwBK4D9VW2eVs',post:'fldnD3s3S8yXDBwBO',author:'fldlkKxt0144dAALY',type:'fldPmKe5VyFbTTKJp',created:'flddbbu8Etwccrdfz'},c:{text:'fldDIQiZn8NBE1b8h',post:'fldfe4dqKQTp2DIGl',parent:'fldlAGClV0n0Ut7GW',author:'fld13nH3PfYI4n5bF',pseudo:'fldC7kjuSfbQJId8P',photo:'flddzRuP7lCM4g2fT',created:'fldcm8YXYQXoP9tVO'}};
 const out=(statusCode,data)=>({statusCode,headers:{'Content-Type':'application/json','Cache-Control':'no-store'},body:JSON.stringify(data)});
@@ -53,6 +54,7 @@ exports.handler=async event=>{
    const text=String(body.content||'').trim(),image=String(body.image||'');if(!text&&!image)return out(400,{error:'Ajoute un texte ou une photo.'});if(text.length>2000)return out(400,{error:'Publication trop longue.'});
    const pseudo=String(playerPseudo||'Joueur').slice(0,32);
    const r=await db.createPost({[F.p.title]:text.slice(0,70)||'Photo de '+pseudo,[F.p.author]:player.id,[F.p.pseudo]:pseudo,[F.p.photo]:playerPhoto||'',[F.p.content]:text,[F.p.image]:image,[F.p.created]:now,[F.p.status]:'Publié'});
+   try{await achievements.unlock(player.id,'first_post');}catch(e){}
    return out(201,{success:true,id:r.id});
   }
   if(body.action==='react'){
@@ -60,6 +62,7 @@ exports.handler=async event=>{
    const key=postId+'_'+player.id,old=(await db.listReactions()).filter(r=>r.fields?.[F.r.key]===key);
    if(old.length)await db.updateReaction(old[0].id,{[F.r.type]:type,[F.r.created]:now});
    else await db.createReaction({[F.r.key]:key,[F.r.post]:postId,[F.r.author]:player.id,[F.r.type]:type,[F.r.created]:now});
+   try{const posts=await db.listPosts();const post=posts.find(p=>String(p.id)===postId);const author=post&&post.fields?.[F.p.author];if(author){const mine=new Set(posts.filter(p=>String(p.fields?.[F.p.author])===String(author)).map(p=>String(p.id)));const total=(await db.listReactions()).filter(r=>mine.has(String(r.fields?.[F.r.post]))).length;if(total>=100)await achievements.unlock(author,'likes_100');}}catch(e){}
    return out(200,{success:true});
   }
   if(body.action==='comment'){

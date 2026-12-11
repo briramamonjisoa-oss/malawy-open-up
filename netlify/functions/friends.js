@@ -1,5 +1,6 @@
 const {verifyPlayer}=require('./auth');
 const {queuePlayerEventNotification}=require('./notifications');
+const achievements=require('./achievements');
 const db=require('../../src/db/index.js');
 // Joueurs via la couche -> clés = NOMS de champ Airtable.
 const F={pseudo:'Pseudo Free Fire',displayPseudo:'Nom affiché MALAWY',uid:'ID Free Fire',status:'Statut inscription',photo:'Photo',lastSeen:'Dernière activité',circleSeen:'Dernière activité Cercle'};
@@ -86,6 +87,13 @@ exports.handler=async event=>{
    await db.updateRelation(id,{[R.status]:decision,[R.updated]:now});
    if(decision==='Acceptée'){
     try{await queuePlayerEventNotification(f[R.from],'Demande d’ami acceptée',myPseudo+' a accepté ta demande d’ami.','/#profile','friend-accepted:'+id);}catch(error){console.warn('Notification d’acceptation non envoyée:',error.message);}
+    try{
+     for(const pid of [me.id,f[R.from]]){
+      await achievements.unlock(pid,'first_friend');
+      const rels=await db.listRelationsForPlayer(pid);
+      if(rels.filter(r=>fields(r)[R.status]==='Acceptée').length>=10)await achievements.unlock(pid,'social_10');
+     }
+    }catch(error){console.warn('Succès amis:',error.message);}
    }
    return out(200,{success:true});
   }
@@ -107,6 +115,7 @@ exports.handler=async event=>{
    const target=String(b.targetId||'');if(!target)return out(400,{error:'Joueur invalide.'});
    const key=[me.id,target].sort().join('_'),existing=await db.findRelationByKey(key);
    if(existing&&fields(existing)[R.status]==='Bloquée')await db.deleteRelation(existing.id);
+   if(b.notify===true){try{await queuePlayerEventNotification(target,'Déblocage',myPseudo+' t’a débloqué. Vous pouvez de nouveau interagir.','/#profile','unblocked:'+me.id+':'+target+':'+now);}catch(error){console.warn('Notification de déblocage:',error.message);}}
    return out(200,{success:true});
   }
   return out(400,{error:'Action inconnue.'});

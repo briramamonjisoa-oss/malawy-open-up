@@ -49,7 +49,8 @@ const PLAYER_COLS = {
   'Matchs joués': 'matches_played',
   'Dernière activité': 'last_seen',
   'Dernière activité Cercle': 'circle_seen',
-  'Disposition publications': 'post_layout'
+  'Disposition publications': 'post_layout',
+  'Préférences notifications': 'notif_prefs_json'
 };
 const PUSH_COLS = {
   'Endpoint': 'endpoint',
@@ -791,8 +792,50 @@ const listBattleRoyaleResults = () => BR_T.list();
 const createBattleRoyaleResultsBatch = rows => BR_T.createBatch(rows);
 const deleteBattleRoyaleResults = ids => BR_T.removeMany(ids);
 
+// ========================================================================
+// COMMIT B — sourdine de conversations + succès (D1 uniquement)
+// ========================================================================
+async function listMutesForPlayer(playerId) {
+  if (backend() !== 'd1') return [];
+  const { results } = await d1().prepare('SELECT * FROM conversation_mutes WHERE player_airtable_id = ?').bind(String(playerId)).all();
+  return results || [];
+}
+async function listAllMutes() {
+  if (backend() !== 'd1') return [];
+  const { results } = await d1().prepare('SELECT * FROM conversation_mutes').all();
+  return results || [];
+}
+async function setMute(playerId, conversationKey, mutedUntil) {
+  if (backend() !== 'd1') return;
+  const existing = await d1().prepare('SELECT airtable_id FROM conversation_mutes WHERE player_airtable_id = ? AND conversation_key = ?').bind(String(playerId), String(conversationKey)).first();
+  const now = new Date().toISOString();
+  if (existing) await d1().prepare('UPDATE conversation_mutes SET muted_until = ?, created_at = ? WHERE airtable_id = ?').bind(String(mutedUntil), now, existing.airtable_id).run();
+  else await d1().prepare('INSERT INTO conversation_mutes (airtable_id, player_airtable_id, conversation_key, muted_until, created_at) VALUES (?,?,?,?,?)').bind(newId(), String(playerId), String(conversationKey), String(mutedUntil), now).run();
+}
+async function deleteMute(playerId, conversationKey) {
+  if (backend() !== 'd1') return;
+  await d1().prepare('DELETE FROM conversation_mutes WHERE player_airtable_id = ? AND conversation_key = ?').bind(String(playerId), String(conversationKey)).run();
+}
+async function listAchievements(playerId) {
+  if (backend() !== 'd1') return [];
+  const { results } = await d1().prepare('SELECT * FROM achievements_unlocked WHERE player_airtable_id = ?').bind(String(playerId)).all();
+  return results || [];
+}
+// Renvoie true si le succès vient d'être débloqué (false s'il existait déjà).
+async function addAchievement(playerId, key) {
+  if (backend() !== 'd1') return false;
+  const existing = await d1().prepare('SELECT airtable_id FROM achievements_unlocked WHERE player_airtable_id = ? AND achievement_key = ?').bind(String(playerId), String(key)).first();
+  if (existing) return false;
+  try {
+    await d1().prepare('INSERT INTO achievements_unlocked (airtable_id, player_airtable_id, achievement_key, unlocked_at) VALUES (?,?,?,?)').bind(newId(), String(playerId), String(key), new Date().toISOString()).run();
+    return true;
+  } catch (e) { return false; }
+}
+
 module.exports = {
   backend,
+  // commit B — sourdine + succès
+  listMutesForPlayer, listAllMutes, setMute, deleteMute, listAchievements, addAchievement,
   // joueurs
   listPlayers,
   getPlayerById,

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HASH — grille + lecteur plein écran</title>
+<style>
+  :root{--gold:#e2ca91;--gold2:#c9972e;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:#070708;color:#f3ead4;font-family:Arial,Helvetica,sans-serif;}
+  .phone{position:relative;max-width:400px;height:720px;margin:12px auto;background:#0b0b0d;border:1px solid rgba(226,202,145,.25);border-radius:22px;overflow:hidden;}
+  .hdr{padding:16px;display:flex;align-items:center;gap:12px;border-bottom:1px solid rgba(255,255,255,.06);}
+  .ava{width:46px;height:46px;border-radius:50%;border:2px solid var(--gold);display:grid;place-items:center;font-weight:900;color:var(--gold);background:#120f07;}
+  .hdr b{display:block;color:#fff;}
+  .hdr small{color:#928875;}
+  .sec{padding:12px 14px 6px;font-size:12px;letter-spacing:.14em;color:var(--gold);font-weight:800;}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:0 12px 16px;}
+  .tile{position:relative;aspect-ratio:1/1;border-radius:9px;overflow:hidden;cursor:pointer;border:1px solid rgba(255,255,255,.06);}
+  .tile span{position:absolute;left:6px;bottom:5px;font-size:11px;color:#fff;text-shadow:0 1px 3px #000;}
+
+  /* lecteur plein écran façon TikTok */
+  .viewer{position:absolute;inset:0;background:#000;z-index:10;transform:translateY(100%);transition:transform .35s cubic-bezier(.2,.9,.3,1);}
+  .viewer.open{transform:none;}
+  .feed{height:100%;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;}
+  .feed::-webkit-scrollbar{display:none;}
+  .slide{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center;}
+  .slide .txtonly{padding:30px;font-size:22px;line-height:1.4;text-align:center;color:#fff;font-weight:700;}
+  .close{position:absolute;top:14px;left:14px;z-index:12;width:34px;height:34px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:16px;cursor:pointer;}
+  .count{position:absolute;top:20px;right:16px;z-index:12;font-size:12px;color:rgba(255,255,255,.7);}
+  .side{position:absolute;right:10px;bottom:120px;display:flex;flex-direction:column;align-items:center;gap:18px;}
+  .side .av{width:44px;height:44px;border-radius:50%;border:2px solid var(--gold);display:grid;place-items:center;color:var(--gold);font-weight:900;background:#120f07;}
+  .act{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;color:#fff;cursor:pointer;user-select:none;}
+  .act i{font-style:normal;font-size:28px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6));transition:transform .15s;}
+  .act.liked i{color:#ff3b5c;transform:scale(1.15);}
+  .act.starred i{color:#e2ca91;transform:scale(1.15);}
+  .act svg{width:30px;height:30px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linejoin:round;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6));transition:transform .15s;}
+  .act.liked svg{fill:#ff3b5c;stroke:#ff3b5c;transform:scale(1.12);}
+  .act.starred svg{fill:#e2ca91;stroke:#e2ca91;transform:scale(1.12);}
+  .info{position:absolute;left:14px;right:80px;bottom:28px;}
+  .info b{color:#fff;font-size:15px;}
+  .info p{margin:6px 0 0;font-size:14px;line-height:1.4;color:#eee;}
+  .info small{color:var(--gold);}
+  .shade{position:absolute;inset:auto 0 0 0;height:45%;background:linear-gradient(transparent,rgba(0,0,0,.75));pointer-events:none;}
+  .hint{position:absolute;bottom:6px;left:0;right:0;text-align:center;font-size:11px;color:rgba(255,255,255,.45);}
+
+  /* panneau commentaires qui monte du bas */
+  .sheet-bg{position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .25s;}
+  .sheet-bg.open{opacity:1;pointer-events:auto;}
+  .sheet{position:absolute;left:0;right:0;bottom:0;z-index:21;height:64%;background:#121214;border-radius:18px 18px 0 0;
+    border-top:1px solid rgba(226,202,145,.25);display:flex;flex-direction:column;transform:translateY(100%);transition:transform .32s cubic-bezier(.2,.9,.3,1);}
+  .sheet.open{transform:none;}
+  .grab{width:40px;height:4px;border-radius:4px;background:rgba(255,255,255,.25);margin:9px auto 4px;}
+  .sh-head{position:relative;text-align:center;font-size:13px;font-weight:700;color:#fff;padding:4px 0 10px;border-bottom:1px solid rgba(255,255,255,.06);}
+  .sh-x{position:absolute;right:12px;top:0;background:none;border:0;color:#aaa;font-size:16px;cursor:pointer;}
+  .sh-list{flex:1;overflow-y:auto;padding:10px 14px;}
+  .cm{display:flex;gap:10px;margin-bottom:14px;}
+  .cm .a{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid var(--gold);display:grid;place-items:center;color:var(--gold);font-size:12px;font-weight:800;background:#1a160b;}
+  .cm b{font-size:12px;color:#c9bfa8;}
+  .cm p{margin:3px 0 0;font-size:14px;color:#f3ead4;line-height:1.35;}
+  .cm small{display:block;margin-top:4px;font-size:11px;color:#77705f;}
+  .sh-in{display:flex;gap:8px;padding:10px 12px;border-top:1px solid rgba(255,255,255,.06);background:#0e0e10;}
+  .sh-in input{flex:1;border-radius:20px;border:1px solid rgba(226,202,145,.3);background:#1a1a1d;color:#fff;padding:10px 14px;font-size:14px;outline:none;user-select:text;-webkit-user-select:text;}
+  .sh-in button{border:0;border-radius:20px;padding:0 16px;background:linear-gradient(145deg,#e2ca91,#c9972e);color:#1a1206;font-weight:800;cursor:pointer;}
+
+  .cm{position:relative;}
+  .cm .a,.cm b{cursor:pointer;}
+  .cm .body{flex:1;min-width:0;}
+  .cm .tools{display:flex;gap:14px;align-items:center;margin-top:5px;font-size:11px;color:#77705f;}
+  .cm .tools span{cursor:pointer;}
+  .cm .rx{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none;}
+  .cm .rx div{display:flex;flex-direction:column;align-items:center;font-size:10px;color:#8b8475;cursor:pointer;}
+  .cm .rx svg{width:17px;height:17px;fill:none;stroke:#8b8475;stroke-width:1.8;stroke-linejoin:round;}
+  .cm .rx .on.h svg{fill:#ff3b5c;stroke:#ff3b5c;}
+  .cm .rx .on.s svg{fill:#e2ca91;stroke:#e2ca91;}
+  .cm .more{background:none;border:0;color:#8b8475;font-size:16px;cursor:pointer;padding:0 2px;}
+  .cm .edited{color:#77705f;font-size:11px;}
+  .cm .menu2{position:absolute;right:24px;top:18px;background:#1c1b17;border:1px solid rgba(226,202,145,.3);border-radius:10px;overflow:hidden;z-index:3;display:none;}
+  .cm .menu2.open{display:block;}
+  .cm .menu2 button{display:block;width:100%;padding:9px 16px;background:none;border:0;color:#f3ead4;text-align:left;font-size:13px;cursor:pointer;}
+  .cm .menu2 button.del{color:#ff6b6b;}
+  .toast{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);background:#1c1b17;border:1px solid rgba(226,202,145,.4);color:#e2ca91;padding:8px 14px;border-radius:10px;font-size:12px;z-index:40;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;}
+  .toast.show{opacity:1;}
+  .note{max-width:400px;margin:0 auto 20px;text-align:center;color:#928875;font-size:12px;padding:0 14px;}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="hdr"><div class="ava">H</div><div><b>ᴄɪᴀ ɪsᴀɢɪ</b><small>Profil · HASH</small></div></div>
+  <div class="sec">MES PUBLICATIONS</div>
+  <div class="grid" id="grid"></div>
+
+  <div class="viewer" id="viewer">
+    <button class="close" id="close">✕</button>
+    <div class="count" id="count"></div>
+    <div class="feed" id="feed"></div>
+    <div class="toast" id="toast"></div>
+    <div class="sheet-bg" id="sheetBg"></div>
+    <div class="sheet" id="sheet">
+      <div class="grab"></div>
+      <div class="sh-head"><span id="shTitle">Commentaires</span><button class="sh-x" id="shX">✕</button></div>
+      <div class="sh-list" id="shList"></div>
+      <div class="sh-in"><input id="shInput" placeholder="Ajouter un commentaire…"><button id="shSend">Envoyer</button></div>
+    </div>
+  </div>
+</div>
+<p class="note">Touche une vignette → elle s'ouvre en plein écran. Glisse vers le haut / le bas pour passer d'une publication à l'autre. Cœur = J'aime, étoile = J'adore (double-tap = J'aime). 💬 ouvre les commentaires par-dessus.</p>
+
+<script>
+  const POSTS=[
+    {bg:'linear-gradient(160deg,#5a4418,#0a0a0a)',txt:'Victoire au Clash Squad ce soir 🔥 GG à toute l\'équipe',likes:42,stars:19,com:8},
+    {bg:'linear-gradient(160deg,#145a48,#0a0a0a)',txt:'Nouveau record : 18 kills en Battle Royale',likes:67,stars:33,com:15},
+    {bg:'',txt:'Qui est chaud pour le tournoi de samedi ? 🏆',likes:23,stars:11,com:11},
+    {bg:'linear-gradient(160deg,#5a1818,#0a0a0a)',txt:'Top 1 👑 enfin !',likes:120,stars:60,com:34},
+    {bg:'linear-gradient(160deg,#18365a,#0a0a0a)',txt:'Mon squad pour la saison',likes:31,stars:15,com:6},
+    {bg:'linear-gradient(160deg,#4a5a18,#0a0a0a)',txt:'Le highlight de la semaine',likes:55,stars:27,com:9},
+  ];
+  const grid=document.getElementById('grid'),feed=document.getElementById('feed'),
+        viewer=document.getElementById('viewer'),count=document.getElementById('count');
+
+  POSTS.forEach((p,i)=>{
+    const t=document.createElement('div');t.className='tile';
+    t.style.background=p.bg||'linear-gradient(160deg,#2a123a,#0a0a0a)';
+    t.innerHTML='<span>♥ '+p.likes+' · ★ '+p.stars+'</span>';
+    t.onclick=()=>openAt(i);grid.appendChild(t);
+
+    const s=document.createElement('div');s.className='slide';
+    s.style.background=p.bg||'radial-gradient(circle at 50% 40%,#2a123a,#000 70%)';
+    s.innerHTML=(p.bg?'':'<div class="txtonly">'+p.txt+'</div>')+
+      '<div class="shade"></div>'+
+      '<div class="side"><div class="av">H</div>'+
+      '<div class="act like"><svg viewBox="0 0 24 24"><path d="M20.8 8.7c0 5.1-8.8 10.2-8.8 10.2S3.2 13.8 3.2 8.7a4.5 4.5 0 0 1 8.8-1.2 4.5 4.5 0 0 1 8.8 1.2Z"/></svg><span>'+p.likes+'</span></div>'+
+      '<div class="act star"><svg viewBox="0 0 24 24"><path d="M12 2.8 14.7 9l6.5.6-4.9 4.3 1.5 6.3-5.8-3.4-5.8 3.4 1.5-6.3-4.9-4.3L9.3 9 12 2.8Z"/></svg><span>'+p.stars+'</span></div>'+
+      '<div class="act com"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.2A8.5 8.5 0 1 1 21 11.5Z"/></svg><span>'+p.com+'</span></div>'+
+      '<div class="act"><svg viewBox="0 0 24 24"><path d="m21 3-8.5 18-3.2-7.3L2 10.5 21 3Z"/><path d="m9.3 13.7 5-5"/></svg><span>Partager</span></div></div>'+
+      '<div class="info"><b>ᴄɪᴀ ɪsᴀɢɪ</b> <small>· il y a 2 h</small>'+(p.bg?'<p>'+p.txt+'</p>':'')+'</div>'+
+      (i===0?'<div class="hint">⌃ glisse vers le haut</div>':'');
+    const like=s.querySelector('.like');
+    const toggle=()=>{const on=like.classList.toggle('liked');like.querySelector('span').textContent=p.likes+(on?1:0);};
+    like.onclick=toggle;
+    const star=s.querySelector('.star');
+    star.onclick=()=>{const on=star.classList.toggle('starred');star.querySelector('span').textContent=p.stars+(on?1:0);};
+    let last=0;s.addEventListener('click',e=>{if(e.target.closest('.act'))return;const n=Date.now();if(n-last<300&&!like.classList.contains('liked'))toggle();last=n;});
+
+    s.querySelector('.com').onclick=()=>openComments(i);
+    feed.appendChild(s);
+  });
+
+
+  const NAMES=['ᴄɪᴀ ᴍᴀʙᴇʟ','ᴄɪᴀ ᴀɪɴᴀ','Volkov','Brãd','TWO'];
+  const COMS={};
+  POSTS.forEach((p,i)=>{COMS[i]=[['ᴄɪᴀ ᴍᴀʙᴇʟ','GG frère 🔥'],['Volkov','On se fait un 1v1 ?'],['ᴄɪᴀ ᴀɪɴᴀ','Trop fort 👑']].slice(0,1+(i%3));});
+  const sheet=document.getElementById('sheet'),sheetBg=document.getElementById('sheetBg'),shList=document.getElementById('shList'),
+        shTitle=document.getElementById('shTitle'),shInput=document.getElementById('shInput');
+  let cur=0;
+  const HE='<svg viewBox="0 0 24 24"><path d="M20.8 8.7c0 5.1-8.8 10.2-8.8 10.2S3.2 13.8 3.2 8.7a4.5 4.5 0 0 1 8.8-1.2 4.5 4.5 0 0 1 8.8 1.2Z"/></svg>';
+  const ST='<svg viewBox="0 0 24 24"><path d="M12 2.8 14.7 9l6.5.6-4.9 4.3 1.5 6.3-5.8-3.4-5.8 3.4 1.5-6.3-4.9-4.3L9.3 9 12 2.8Z"/></svg>';
+  const ME='ᴄɪᴀ ɪsᴀɢɪ';
+  const toastEl=document.getElementById('toast');
+  function toast(t){toastEl.textContent=t;toastEl.classList.add('show');setTimeout(()=>toastEl.classList.remove('show'),1400);}
+  function norm(c){if(!c.h){c.h=Math.floor(Math.random()*6);c.s=Math.floor(Math.random()*4);}return c;}
+  function renderComs(){
+    const list=COMS[cur].map(c=>Array.isArray(c)?norm({n:c[0],t:c[1]}):c);COMS[cur]=list;
+    shList.innerHTML=list.map((c,k)=>'<div class="cm" data-k="'+k+'"><div class="a" data-prof="'+c.n+'">'+c.n.slice(0,1)+'</div>'+
+      '<div class="body"><b data-prof="'+c.n+'">'+c.n+'</b><p>'+c.t+(c.ed?' <span class="edited">(modifié)</span>':'')+'</p>'+
+      '<div class="tools"><span>il y a 1 h</span><span>Répondre</span></div></div>'+
+      '<div class="rx"><div class="h'+(c.mh?' on':'')+'" data-r="h">'+HE+(c.h+(c.mh?1:0))+'</div><div class="s'+(c.ms?' on':'')+'" data-r="s">'+ST+(c.s+(c.ms?1:0))+'</div></div>'+
+      (c.n===ME?'<button class="more" data-more>⋮</button><div class="menu2"><button data-edit>Modifier</button><button class="del" data-del>Supprimer</button></div>':'')+
+      '</div>').join('');
+    shTitle.textContent=list.length+' commentaire'+(list.length>1?'s':'');
+  }
+  shList.addEventListener('click',e=>{
+    const row=e.target.closest('.cm');if(!row)return;const c=COMS[cur][+row.dataset.k];
+    const prof=e.target.closest('[data-prof]');if(prof){toast('→ Ouverture du profil de '+prof.dataset.prof);return;}
+    const r=e.target.closest('[data-r]');if(r){if(r.dataset.r==='h')c.mh=!c.mh;else c.ms=!c.ms;renderComs();return;}
+    if(e.target.closest('[data-more]')){row.querySelector('.menu2').classList.toggle('open');return;}
+    if(e.target.closest('[data-edit]')){const v=prompt('Modifier le commentaire',c.t);if(v&&v.trim()){c.t=v.trim();c.ed=true;}renderComs();return;}
+    if(e.target.closest('[data-del]')){if(confirm('Supprimer ce commentaire ?')){COMS[cur].splice(+row.dataset.k,1);
+      const sl=feed.children[cur].querySelector('.com span');sl.textContent=Math.max(0,parseInt(sl.textContent)-1);}renderComs();return;}
+  });
+  function openComments(i){cur=i;renderComs();sheet.classList.add('open');sheetBg.classList.add('open');}
+  function closeComments(){sheet.classList.remove('open');sheetBg.classList.remove('open');}
+  sheetBg.onclick=closeComments;document.getElementById('shX').onclick=closeComments;
+  document.getElementById('shSend').onclick=()=>{const v=shInput.value.trim();if(!v)return;COMS[cur].push({n:ME,t:v,h:0,s:0});shInput.value='';renderComs();
+    const sl=feed.children[cur].querySelector('.com span');sl.textContent=parseInt(sl.textContent)+1;shList.scrollTop=1e6;};
+  // glisser le panneau vers le bas pour le fermer
+  let y0=null;sheet.addEventListener('touchstart',e=>{if(e.target.closest('.sh-list')&&shList.scrollTop>0)return;y0=e.touches[0].clientY;});
+  sheet.addEventListener('touchmove',e=>{if(y0===null)return;const d=e.touches[0].clientY-y0;if(d>0)sheet.style.transform='translateY('+d+'px)';});
+  sheet.addEventListener('touchend',e=>{if(y0===null)return;const d=e.changedTouches[0].clientY-y0;sheet.style.transform='';y0=null;if(d>90)closeComments();});
+  function openAt(i){viewer.classList.add('open');feed.scrollTop=i*feed.clientHeight;update();}
+  function update(){count.textContent=(Math.round(feed.scrollTop/feed.clientHeight)+1)+' / '+POSTS.length;}
+  feed.addEventListener('scroll',update);
+  document.getElementById('close').onclick=()=>viewer.classList.remove('open');
+</script>
+</body>
+</html>

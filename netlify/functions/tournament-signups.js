@@ -1,5 +1,6 @@
 
 const { verify } = require('./auth');
+const achievements = require('./achievements');
 const db = require('../../src/db/index.js');
 
 const H = {
@@ -103,16 +104,19 @@ async function addAcceptedPlayers(signup) {
   // Ajouter ou actualiser chaque participant
   for (const player of players) {
     const existing = await db.findPlayersByUid(player.id);
-
+    let pid = '';
     if (existing.length) {
-      await db.updatePlayer(existing[0].id, { 'Statut inscription': 'Accepté' });
+      pid = existing[0].id;
+      await db.updatePlayer(pid, { 'Statut inscription': 'Accepté' });
     } else {
-      await db.createPlayer({
+      const created = await db.createPlayer({
         'Pseudo Free Fire': player.pseudo,
         'ID Free Fire': player.id,
         'Statut inscription': 'Accepté'
       });
+      pid = created && created.id;
     }
+    if (pid) { try { await achievements.unlock(pid, 'first_tournament'); } catch (e) {} }
   }
 
   return players.length;

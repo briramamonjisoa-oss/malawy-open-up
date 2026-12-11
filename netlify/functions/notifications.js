@@ -16,6 +16,30 @@ const headers = {
 const response = (status, data) => ({ statusCode: status, headers, body: JSON.stringify(data) });
 const clean = value => String(value || '').trim();
 
+// Type de notification (pour préférences) + conversation (pour sourdine), déduits
+// du préfixe de la "Notification Key".
+function notifMeta(key) {
+  key = String(key || '');
+  if (key.startsWith('message:')) { const p = key.split(':'); return { type: 'messages', conv: p[1] || '' }; }
+  if (key.startsWith('guild-message:')) { const p = key.split(':'); return { type: 'messages', conv: (p[1] && p[2]) ? p[1] + ':' + p[2] : '' }; }
+  if (key.startsWith('friend-request:') || key.startsWith('friend-accepted:')) return { type: 'requests', conv: '' };
+  if (key.startsWith('tournament:')) return { type: 'tournaments', conv: '' };
+  if (key.startsWith('achievement:')) return { type: 'achievements', conv: '' };
+  if (key.startsWith('unblocked:')) return { type: 'unblocks', conv: '' };
+  if (key.startsWith('guild-')) return { type: 'guild', conv: '' };
+  return { type: 'admin', conv: '' };
+}
+function prefsFor(player) { try { const j = JSON.parse(player?.fields?.['Préférences notifications'] || '{}'); return (j && typeof j === 'object') ? j : {}; } catch { return {}; } }
+function prefEnabled(prefs, type) { return type === 'admin' || prefs[type] !== false; }
+function buildMuteSet(mutes) {
+  const now = Date.now(), set = new Set();
+  for (const m of (mutes || [])) {
+    const until = m.muted_until;
+    if (until === 'always' || (Date.parse(until) || 0) > now) set.add(m.player_airtable_id + '|' + m.conversation_key);
+  }
+  return set;
+}
+
 async function queuePlayerApproval(player) {
   try {
     const queued = await db.listNotificationQueue();
@@ -108,10 +132,11 @@ async function tournamentRecipients(tournamentId, players) {
   return players.filter(p => uids.has(clean(p.fields?.['ID Free Fire'])) && clean(p.fields?.['Statut inscription']).toLowerCase().startsWith('accept'));
 }
 
-async function dispatchQueueRecord(record, env, subscriptions, players) {
+async function dispatchQueueRecord(record, env, subscriptions, players, muteSet) {
   const f = record.fields || {};
   const targetType = clean(f['Target type']);
   const targetId = clean(f['Target ID']);
+  const meta = notifMeta(f['Notification Key']);
   let recipients = [];
 
   if (targetType === 'player') {
@@ -137,9 +162,9 @@ async function dispatchQueueRecord(record, env, subscriptions, players) {
   let sent = 0, failed = 0;
   const failureDetails = [];
   for (const player of recipients) {
+    if (!prefEnabled(prefsFor(player), meta.type)) continue;
+    if (meta.conv && muteSet && muteSet.has(player.id + '|' + meta.conv)) continue;
     const playerSubscriptions = byPlayer.get(player.id) || [];
-    if (!playerSubscriptions.length) continue;
-    let delivered = false;
     for (const sub of playerSubscriptions) {
       const endpoint = clean(sub.fields?.Endpoint);
       const isFcm = endpoint.startsWith('https://fcm.googleapis.com/device/');
@@ -157,7 +182,6 @@ async function dispatchQueueRecord(record, env, subscriptions, players) {
           ? await sendFcm(subscription, payload, env)
           : await sendPush(subscription, payload, env);
         if (result.ok) {
-          delivered = true;
           sent++;
         } else if (result.invalid || result.status === 404 || result.status === 410) {
           await db.deletePushSubscription(sub.id);
@@ -172,16 +196,16 @@ async function dispatchQueueRecord(record, env, subscriptions, players) {
         console.error('Push delivery failed:', error.message);
       }
     }
-    if (delivered) {
-      historyRows.push({
-        'Player record ID': player.id,
-        Title: clean(f.Title) || 'HASH',
-        Message: clean(f.Message),
-        URL: clean(f.URL) || '/',
-        'Created At': new Date().toISOString(),
-        'Notification Key': clean(f['Notification Key']) || record.id
-      });
-    }
+    // Historique écrit pour tout destinataire autorisé (fenêtre SYSTÈME en app,
+    // même sans abonnement push actif).
+    historyRows.push({
+      'Player record ID': player.id,
+      Title: clean(f.Title) || 'HASH',
+      Message: clean(f.Message),
+      URL: clean(f.URL) || '/',
+      'Created At': new Date().toISOString(),
+      'Notification Key': clean(f['Notification Key']) || record.id
+    });
   }
 
   if (historyRows.length) await db.createNotificationsHistoryBatch(historyRows);
@@ -243,6 +267,7 @@ async function processScheduledNotifications(env) {
   if (newRows.length) await db.createNotificationQueueBatch(newRows);
   if ((!env.VAPID_PRIVATE_KEY || !env.VAPID_PUBLIC_KEY) && !env.FIREBASE_SERVICE_ACCOUNT_JSON) return;
   const currentQueue = newRows.length ? await db.listNotificationQueue() : queue;
+  const muteSet = buildMuteSet(await db.listAllMutes());
 
   const pending = currentQueue.filter(r =>
     r.id && clean(r.fields?.Status) === 'En attente' &&
@@ -250,7 +275,7 @@ async function processScheduledNotifications(env) {
   );
   for (const item of pending) {
     try {
-      await dispatchQueueRecord(item, env, subscriptions, players);
+      await dispatchQueueRecord(item, env, subscriptions, players, muteSet);
     } catch (error) {
       console.error('Notification programmée en échec:', error);
       if (item.id) await db.updateNotificationQueue(item.id, { Status: 'Échec', Error: error.message });
@@ -269,6 +294,13 @@ exports.handler = async event => {
     if (event.httpMethod === 'GET') {
       const session = verifyPlayer(event);
       if (!session) return response(401, { error: 'Session joueur requise.' });
+      if (event.queryStringParameters?.settings === '1') {
+        const [me, mutes] = await Promise.all([db.getPlayerById(session.id), db.listMutesForPlayer(session.id)]);
+        const now = Date.now();
+        const activeMutes = (mutes || []).filter(m => m.muted_until === 'always' || (Date.parse(m.muted_until) || 0) > now)
+          .map(m => ({ conversationKey: m.conversation_key, mutedUntil: m.muted_until }));
+        return response(200, { prefs: prefsFor(me), mutes: activeMutes });
+      }
       const records = await db.listNotificationsHistory();
       return response(200, {
         notifications: records
@@ -281,7 +313,8 @@ exports.handler = async event => {
             message: clean(r.fields?.Message),
             url: clean(r.fields?.URL) || '/',
             createdAt: r.fields?.['Created At'] || '',
-            readAt: r.fields?.['Read At'] || ''
+            readAt: r.fields?.['Read At'] || '',
+            key: clean(r.fields?.['Notification Key'])
           }))
       });
     }
@@ -309,6 +342,24 @@ exports.handler = async event => {
 
     if (event.httpMethod === 'POST') {
       const x = JSON.parse(event.body || '{}');
+      if (['mute', 'unmute', 'set-prefs'].includes(x.action)) {
+        const session = verifyPlayer(event);
+        if (!session) return response(401, { error: 'Session joueur requise.' });
+        if (x.action === 'set-prefs') {
+          const allowed = ['requests', 'messages', 'tournaments', 'guild', 'achievements', 'unblocks'];
+          const prefs = {};
+          for (const k of allowed) prefs[k] = !(x.prefs && x.prefs[k] === false);
+          await db.updatePlayer(session.id, { 'Préférences notifications': JSON.stringify(prefs) });
+          return response(200, { success: true, prefs });
+        }
+        const conv = clean(x.conversationKey);
+        if (!conv) return response(400, { error: 'Conversation manquante.' });
+        if (x.action === 'unmute') { await db.deleteMute(session.id, conv); return response(200, { success: true, muted: false }); }
+        const map = { '1h': 3600e3, '8h': 8 * 3600e3, '24h': 24 * 3600e3 };
+        const until = x.duration === 'always' ? 'always' : new Date(Date.now() + (map[x.duration] || 3600e3)).toISOString();
+        await db.setMute(session.id, conv, until);
+        return response(200, { success: true, muted: true, mutedUntil: until });
+      }
       if (['subscribe', 'unsubscribe', 'subscribe-fcm', 'unsubscribe-fcm'].includes(x.action)) {
         const session = verifyPlayer(event);
         if (!session) return response(401, { error: 'Connecte-toi pour activer les notifications.' });

@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const { queuePlayerEventNotification } = require('./notifications');
+const achievements = require('./achievements');
 const db = require('../../src/db/index.js');
 const TABLE = 'Inscriptions';
 const hashPin = (pin, salt) => crypto.scryptSync(pin, salt, 64).toString('hex');
@@ -42,6 +43,7 @@ exports.handler=async event=>{
   }
   const token=sign({role:'player',pinAuth:1,id:player.id,exp:Date.now()+10*365*24*60*60*1000});
   try{await queuePlayerEventNotification(player.id,'Profil vérifié !','Ton profil Free Fire a été vérifié avec succès. Bienvenue sur HASH ! Tu peux maintenant accéder à ton compte.','/#profile','player-verified:'+player.id);}catch(error){console.error('Notification de bienvenue non envoyée:',error.message);}
+  try{await achievements.unlock(player.id,'welcome');}catch(error){console.warn('Succès welcome:',error.message);}
   return response(200,{success:true,token,player:{id:player.id,pseudo,uid,photo},message:'Profil vérifié avec succès. Bienvenue sur HASH !'});
  }catch(error){console.error('Inscription joueur:',error);return response(500,{error:'Impossible de terminer ton inscription pour le moment. Réessaie dans quelques instants.'});}
 };

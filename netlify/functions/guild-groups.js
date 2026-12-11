@@ -1,5 +1,6 @@
 const {verifyPlayer}=require('./auth');
 const {queuePlayerEventNotification}=require('./notifications');
+const achievements=require('./achievements');
 const db=require('../../src/db/index.js');
 // Joueurs via la couche -> clés = NOMS de champ Airtable.
 const PF={pseudo:'Pseudo Free Fire',uid:'ID Free Fire',profile:'Profil Free Fire JSON',synced:'Profil Free Fire synchronisé le',status:'Statut inscription'};
@@ -69,6 +70,7 @@ exports.handler=async event=>{
  const method=event.httpMethod||'GET',b=body(event),action=String(b.action||event.queryStringParameters?.action||'mine');
  try{
   const resolved=await resolveMe(me,action==='refresh');
+  try{if(resolved&&resolved.guildId)await achievements.unlock(me.id,'guild_member');}catch(error){console.warn('Succès guilde:',error.message);}
   if(method==='GET'){
    let group=await getGroup(resolved.guildId),welcomeCreated=false;
    let guild={id:resolved.guildId,name:resolved.clan.clanName||resolved.clan.name||'',level:Number(resolved.clan.clanLevel)||0,leaderPseudo:resolved.captain.nickname||'',leaderUid:resolved.captainUid};

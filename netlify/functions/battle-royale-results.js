@@ -1,4 +1,5 @@
 const {verify}=require('./auth');
+const achievements=require('./achievements');
 const db=require('../../src/db/index.js');
 const H={'Content-Type':'application/json','Access-Control-Allow-Origin':'*','Cache-Control':'no-store'};
 const R=(status,data)=>({statusCode:status,headers:H,body:JSON.stringify(data)});
@@ -53,6 +54,10 @@ exports.handler=async event=>{
   const old=(await db.listBattleRoyaleResults()).filter(r=>String(r.fields?.['ID tournoi']||'')===tid);
   await db.deleteBattleRoyaleResults(old.map(r=>r.id));
   await db.createBattleRoyaleResultsBatch(prepared);
+  try{
+   const top1=[...new Set(prepared.filter(r=>Number(r.Classement)===1).map(r=>String(r.Pseudo||'').trim().toLocaleLowerCase('fr')).filter(Boolean))];
+   if(top1.length){const all=await db.listPlayers();for(const pl of all){const pf=pl.fields||{};const name=String(pf['Nom affiché MALAWY']||pf['Pseudo Free Fire']||'').trim().toLocaleLowerCase('fr');if(name&&top1.includes(name))await achievements.unlock(pl.id,'first_win_top1');}}
+  }catch(e){console.warn('Succès BR:',e.message);}
   const totals=new Map();prepared.forEach(f=>{const row=totals.get(f.Pseudo)||{pseudo:f.Pseudo,kills:0,placement:0,total:0};row.kills+=f.Kills;row.placement+=f['Points classement'];row.total+=f['Total points'];totals.set(f.Pseudo,row);});
   return R(200,{success:true,saved:prepared.length,players:[...totals.values()].sort((a,b)=>b.total-a.total)});
  }catch(e){return R(400,{error:e.message||'Erreur serveur'});}

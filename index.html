@@ -100,6 +100,7 @@
  <div class="settings-title">COULEUR DE L’INTERFACE</div><div class="mou-accent-options"><button type="button" data-accent="gold">Or</button><button type="button" data-accent="blue">Bleu</button><button type="button" data-accent="violet">Violet</button></div>
  <div id="pinResetWrap" class="pin-reset-wrap" hidden><form id="pinResetForm" class="form"><b>Réinitialiser le code PIN</b><label>Ancien PIN<input name="currentPin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" minlength="4" maxlength="8" required></label><label>Nouveau PIN<input name="newPin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" minlength="4" maxlength="8" required></label><button class="primary" type="submit">Enregistrer le nouveau PIN</button><p id="pinResetMsg" class="message" aria-live="polite"></p></form></div>
  <button type="button" id="mouBlockedBtn" class="settings-option">Comptes bloqués</button>
+ <button type="button" class="settings-option" data-notif-settings>Notifications</button>
  <button type="button" id="settingsLogout" class="settings-option danger-text">↪ Déconnexion</button>
 </div>
 
@@ -403,6 +404,8 @@
 <script defer src="/sensi-ui.js?v=sensi-3"></script>
 <script defer src="/player-profile-ui.js?v=pp-5"></script>
 <script defer src="/profile-plus.js?v=pp-1"></script>
+<script defer src="/system-notif.js?v=sys-1"></script>
+<script defer src="/mute-ui.js?v=mute-1"></script>
 <script defer src="/push-notifications.js?v=shared-fcm-signup-20261125-3"></script>
 <script defer src="/battle-royale-scoring.js?v=1"></script>
 <script defer src="/connection-refresh.js?v=4"></script>
