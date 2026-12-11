@@ -445,8 +445,16 @@
 <!-- Installation PWA -->
 <script>
 if ('serviceWorker' in navigator) {
+  // Force la prise en compte des mises à jour dans la WebView (qui pouvait garder
+  // un ancien sw.js en cache HTTP) : pas de cache pour le script, vérification au
+  // chargement, et rechargement unique quand le nouveau worker prend le contrôle.
+  let mouSwRefreshing = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (mouSwRefreshing) return; mouSwRefreshing = true; location.reload();
+  });
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js')
+    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
+      .then(reg => { try { reg.update(); } catch (e) {} })
       .catch(console.error);
   });
 }
