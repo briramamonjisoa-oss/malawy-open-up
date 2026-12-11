@@ -60,14 +60,14 @@ public class MainActivity extends Activity {
     private static final String OFFLINE_HTML =
         "<!doctype html><html lang='fr'><head><meta charset='utf-8'>" +
         "<meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>" +
-        "<meta name='theme-color' content='#050506'><title>MALAWY OPEN UP</title><style>" +
+        "<meta name='theme-color' content='#050506'><title>HASH</title><style>" +
         "*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#050506;color:#f3eee3;font-family:Arial,sans-serif}" +
         "body{min-height:100vh;display:grid;place-items:center}.splash{display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center;padding:28px}" +
         ".mark{width:82px;height:82px;border:1px solid #bda66f;border-radius:19px;background:#111;color:#d8c18a;display:grid;place-items:center;font-size:56px;font-weight:900}" +
         ".name{font-size:19px;letter-spacing:.16em;font-weight:800}.sub{font-size:10px;letter-spacing:.3em;color:#ad9d79}" +
         ".status{margin-top:14px;color:#b9b2a5;font-size:14px}.retry{margin-top:12px;padding:13px 24px;border:1px solid #bda66f;border-radius:12px;background:#171512;color:#e8d6aa;font-size:15px;font-weight:700}" +
         ".retry:disabled{opacity:.35}.hint{font-size:12px;color:#817b70;max-width:260px;line-height:1.6}" +
-        "</style></head><body><main class='splash'><div class='mark'>M</div><div class='name'>MALAWY OPEN UP</div>" +
+        "</style></head><body><main class='splash'><div class='mark'>H</div><div class='name'>HASH</div>" +
         "<div class='sub'>FREE FIRE COMMUNITY</div><div class='status' id='status'>Vérifiez votre connexion Internet.</div>" +
         "<button class='retry' id='retry' disabled onclick='window.MalawyAndroid.retryConnection()'>Réessayer</button>" +
         "<div class='hint'>Les fonctionnalités sont indisponibles sans connexion Internet.</div></main>" +
@@ -241,7 +241,7 @@ public class MainActivity extends Activity {
         content.setPadding(dp(24), dp(25), dp(24), dp(22));
         content.setBackground(roundedBackground(panel, 0x887F6A43, 20));
 
-        TextView mark = updateText("M", 38, gold, true);
+        TextView mark = updateText("H", 38, gold, true);
         mark.setBackground(roundedBackground(dark, gold, 14));
         LinearLayout.LayoutParams markParams = new LinearLayout.LayoutParams(dp(66), dp(66));
         markParams.gravity = Gravity.CENTER_HORIZONTAL;
@@ -253,7 +253,7 @@ public class MainActivity extends Activity {
         content.addView(title, new LinearLayout.LayoutParams(-1, -2));
 
         TextView message = updateText(
-            "MALAWY OPEN UP " + versionName + " est disponible. " +
+            "HASH " + versionName + " est disponible. " +
             (force
                 ? "Cette mise à jour est obligatoire. Télécharge le fichier puis installe la mise à jour directement sur ton application actuelle. Ne désinstalle pas l'application."
                 : "Installe la mise à jour pour profiter des nouveautés."),

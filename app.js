@@ -55,8 +55,9 @@ function tab(n,remember=true){
  $$('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===n));
  window.dispatchEvent(new CustomEvent('mou:page-change',{detail:{page:n}}));
  if(n==='admin'&&state.token){state.admin=true;$('#adminForm').hidden=true;$('#adminContent').hidden=false;renderAdmin();loadAll();loadRequestsInbox();}
- // Conserve la position de défilement par page (plus de retour-en-haut animé).
- try{const y=(window.__mouScroll||{})[n]||0;window.scrollTo(0,y);}catch(e){window.scrollTo(0,0);}
+ // Conserve la position de défilement par page, saut INSTANTANÉ (on neutralise
+ // scroll-behavior:smooth le temps du changement de page) -> plus d'animation.
+ try{const y=(window.__mouScroll||{})[n]||0;const de=document.documentElement,prev=de.style.scrollBehavior;de.style.scrollBehavior='auto';window.scrollTo(0,y);requestAnimationFrame(()=>{window.scrollTo(0,y);de.style.scrollBehavior=prev;});}catch(e){window.scrollTo(0,0);}
 }
 window.MOU_TAB=tab;
 function addPageBackButtons(){
