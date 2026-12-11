@@ -291,7 +291,8 @@ voiceButton.addEventListener('click',async()=>{
 function mediaEnvelope(content){try{if(content.startsWith('[[MOU_MEDIA]]'))return JSON.parse(content.slice(13));}catch{}return null;}
 function renderMedia(content){
  const item=mediaEnvelope(content);if(!item)return esc(content).replace(/\n/g,'<br>');
- const media=item.type==='image'?'<img class="mou-chat-media" src="'+esc(item.url)+'" alt="Photo envoyée" loading="lazy">':item.type==='video'?'<video class="mou-chat-media" src="'+esc(item.url)+'" controls playsinline preload="metadata"></video>':'<audio class="mou-chat-media mou-chat-audio" src="'+esc(item.url)+'" controls playsinline preload="none" controlslist="nodownload noplaybackrate"></audio>';
+ const vposter=u=>(u&&u.indexOf('/video/upload/')>-1)?u.replace('/video/upload/','/video/upload/so_0,q_auto/').replace(/\.(mp4|webm|mov|m4v)(\?|$)/i,'.jpg$2'):'';
+ const media=item.type==='image'?'<img class="mou-chat-media" src="'+esc(item.url)+'" alt="Photo envoyée" loading="lazy">':item.type==='video'?'<video class="mou-chat-media" src="'+esc(item.url)+'" poster="'+esc(vposter(item.url))+'" controls playsinline preload="metadata"></video>':'<audio class="mou-chat-media mou-chat-audio" src="'+esc(item.url)+'" controls playsinline preload="none" controlslist="nodownload noplaybackrate"></audio>';
  return media+(item.caption?'<span class="mou-media-caption">'+esc(item.caption)+'</span>':'');
 }
 async function uploadChatMedia(file,kind,destination){
