@@ -126,7 +126,7 @@
     const safeName = name || 'Joueur';
     const profileAttrs = publicProfile ? ' data-public-player="' + esc(safeName) + '" role="button" tabindex="0" aria-label="Voir le profil de ' + esc(safeName) + '"' : '';
     const presence = online === null ? '' : '<span class="mou-friend-presence' + (online ? ' is-online' : '') + '" title="' + (online ? 'En ligne sur Hache' : 'Hors ligne') + '" aria-label="' + (online ? 'En ligne sur Hache' : 'Hors ligne') + '"></span>';
-    const circleMark = online === null ? '' : '<span class="mou-circle-medallion' + (circleOnline ? ' is-active' : '') + (online ? ' is-online' : '') + '" title="' + (circleOnline ? 'Actif dans le Cercle' : 'Pas actif dans le Cercle') + '" aria-label="' + (circleOnline ? 'Actif dans le Cercle' : 'Pas actif dans le Cercle') + '">M</span>';
+    const circleMark = online === null ? '' : '<span class="mou-circle-medallion' + (circleOnline ? ' is-active' : '') + (online ? ' is-online' : '') + '" title="' + (circleOnline ? 'Actif dans le Cercle' : 'Pas actif dans le Cercle') + '" aria-label="' + (circleOnline ? 'Actif dans le Cercle' : 'Pas actif dans le Cercle') + '">H</span>';
     return '<article class="mou-friend-row"><div class="mou-friend-person"' + profileAttrs + ' >' + presence + circleMark + '<span class="mou-friend-avatar">' + esc(String(safeName).slice(0,1).toUpperCase()) + '</span><span class="mou-friend-copy"><b>' + esc(safeName) + '</b><small>' + esc(subtitle || '') + '</small></span></div><div class="mou-friend-actions">' + actions + '</div></article>';
   }
   async function load() {
