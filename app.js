@@ -6,7 +6,7 @@ const CLOUDINARY_UPLOAD_PRESET='malawy_photos';
 // L'API vit sur le Worker Cloudflare, pas nécessairement sur l'origine de la page.
 const API_ORIGIN='https://malawy-open-up.briramamonjisoa.workers.dev';
 
-/* MALAWY photo viewer — shared gold/glass lightbox */
+/* HACHE photo viewer — shared gold/glass lightbox */
 (function initMalawyPhotoViewer(){
  const selector='.feed-image,.feed-avatar img,.mou-home-avatar img,.mou-profile-avatar img,#profileAvatar img,.community-avatar img,.player-avatar img,.mou-friend-avatar img,#mouChatAvatar img,.mini-avatar img,.public-player-card img,.community-player-card img';
  const style=document.createElement('style');
@@ -26,7 +26,7 @@ const API_ORIGIN='https://malawy-open-up.briramamonjisoa.workers.dev';
  document.body.appendChild(layer);
  const image=layer.querySelector('.mou-photo-image'),caption=layer.querySelector('.mou-photo-caption');
  const close=()=>{layer.classList.remove('is-open');document.body.classList.remove('mou-photo-view-open');image.removeAttribute('src');};
- const open=source=>{if(!source||!(source.startsWith('https://')||source.startsWith('http://')))return;image.src=source;caption.textContent='MALAWY OPEN UP';layer.classList.add('is-open');document.body.classList.add('mou-photo-view-open');};
+ const open=source=>{if(!source||!(source.startsWith('https://')||source.startsWith('http://')))return;image.src=source;caption.textContent='HACHE';layer.classList.add('is-open');document.body.classList.add('mou-photo-view-open');};
  layer.addEventListener('click',e=>{if(e.target===layer||e.target.closest('.mou-photo-close'))close();});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&layer.classList.contains('is-open'))close();});
  document.addEventListener('click',e=>{
@@ -147,7 +147,7 @@ function showPublicPlayer(pseudo){
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal&&!modal.hidden)modal.hidden=true;});
  }
  $('#publicPlayerName').textContent=p.pseudo;
- $('#publicPlayerMode').textContent=p.mode||'Joueur MALAWY OPEN UP';
+ $('#publicPlayerMode').textContent=p.mode||'Joueur HACHE';
  $('#publicPlayerUid').textContent=p.playerId?'UID Free Fire : '+p.playerId:'';
  $('#publicPlayerStatus').textContent='Statut : '+(p.status||'Accepté');
  $('#publicPlayerPoints').textContent=Number(p.points)||rank?.points||0;
@@ -346,7 +346,7 @@ $('#playerSignupForm').addEventListener('submit',async e=>{
   const out=await r.json();if(!r.ok)throw Error(out.error||'Inscription impossible');if(!out.token)throw Error('Compte créé. Connecte-toi avec ton UID et ton PIN.');
   state.playerToken=out.token;localStorage.setItem('mou_player_token',out.token);
   if(push.fcmToken)localStorage.setItem('mou_fcm_saved_token',push.fcmToken);
-  msg.textContent='Profil vérifié ! Bienvenue sur MALAWY OPEN UP.';
+  msg.textContent='Profil vérifié ! Bienvenue sur HACHE.';
   e.target.reset();await loadPlayerProfile();window.dispatchEvent(new Event('mou:player-auth'));
   if(state.player){$('#accessGate').hidden=true;document.body.classList.remove('access-locked');$('#playerSignupForm').hidden=true;$('#playerProfile').hidden=false;tab('profile');}
  }catch(err){msg.textContent=err.message||'Une erreur est survenue.';}finally{button.disabled=false;}

@@ -248,7 +248,7 @@
   // Un seul mécanisme FCM partagé par le bouton d’activation et l’inscription.
   function getAndroidFcmToken(timeout = 15000) {
     if (!window.MalawyAndroid?.requestFcmToken) {
-      return Promise.reject(new Error('Ouvre MALAWY OPEN UP depuis son application Android.'));
+      return Promise.reject(new Error('Ouvre HACHE depuis son application Android.'));
     }
     return new Promise((resolve, reject) => {
       let settled = false;
@@ -264,7 +264,7 @@
         const token = String(event.detail || '').trim();
         if (token.length >= 40) finish(null, token);
       };
-      const timer = setTimeout(() => finish(new Error('Firebase ne répond pas. Ferme puis rouvre MALAWY OPEN UP et réessaie.')), timeout);
+      const timer = setTimeout(() => finish(new Error('Firebase ne répond pas. Ferme puis rouvre HACHE et réessaie.')), timeout);
       window.addEventListener('mou:fcm-token', onToken);
       try { window.MalawyAndroid.requestFcmToken(); }
       catch (error) { finish(new Error('Impossible de contacter Firebase sur cet appareil.')); }
@@ -395,7 +395,7 @@
       return;
     }
     if (!window.isSecureContext) {
-      status.textContent = 'Les notifications exigent une connexion sécurisée HTTPS. Ouvre l’adresse officielle de MALAWY OPEN UP.';
+      status.textContent = 'Les notifications exigent une connexion sécurisée HTTPS. Ouvre l’adresse officielle de HACHE.';
       return;
     }
     if (window.MalawyAndroid) {
@@ -404,7 +404,7 @@
         if (typeof window.MalawyAndroid.requestNotificationPermissionFromWeb === 'function') {
           window.MalawyAndroid.requestNotificationPermissionFromWeb();
         } else {
-          status.textContent = 'Autorise les notifications MALAWY OPEN UP dans les paramètres Android.';
+          status.textContent = 'Autorise les notifications HACHE dans les paramètres Android.';
         }
         return;
       }
@@ -413,11 +413,11 @@
       return;
     }
     if (!('serviceWorker' in navigator)) {
-      status.textContent = 'Ce navigateur ne prend pas en charge les applications installables. Ouvre MALAWY OPEN UP dans Google Chrome à jour.';
+      status.textContent = 'Ce navigateur ne prend pas en charge les applications installables. Ouvre HACHE dans Google Chrome à jour.';
       return;
     }
     if (!('PushManager' in window) || !('Notification' in window)) {
-      status.textContent = 'Ce navigateur intégré ne gère pas les notifications push. Ouvre le site directement dans Google Chrome, puis installe MALAWY OPEN UP depuis le menu ⋮ > Installer l’application.';
+      status.textContent = 'Ce navigateur intégré ne gère pas les notifications push. Ouvre le site directement dans Google Chrome, puis installe HACHE depuis le menu ⋮ > Installer l’application.';
       return;
     }
     if (VAPID_PUBLIC_KEY === 'CONFIGURER_CLE_PUBLIQUE_VAPID') {
@@ -439,7 +439,7 @@
       }
       await request('', { method: 'POST', body: JSON.stringify({ action: 'subscribe', subscription: subscription.toJSON() }) });
       localStorage.setItem('mou_push_saved_endpoint', subscription.endpoint);
-      status.textContent = 'Parfait ! Cet appareil est inscrit aux notifications MALAWY OPEN UP.';
+      status.textContent = 'Parfait ! Cet appareil est inscrit aux notifications HACHE.';
     } catch (error) {
       status.textContent = error.message || 'Impossible d’activer les notifications. Vérifie les autorisations du site dans Chrome.';
     } finally {
@@ -555,7 +555,7 @@
         if (status) status.textContent = 'Autorisation accordée. Activation des notifications Android…';
         if (playerToken()) registerAndroidPush();
       } else if (status) {
-        status.textContent = 'Notifications bloquées. Autorise-les dans les paramètres Android de MALAWY OPEN UP, puis réessaie.';
+        status.textContent = 'Notifications bloquées. Autorise-les dans les paramètres Android de HACHE, puis réessaie.';
       }
     });
     if (adminToken()) createAdminUI();

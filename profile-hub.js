@@ -39,7 +39,7 @@
       </div>
       <div class="mou-profile-modal" id="mouProfileModal" hidden>
         <div class="mou-profile-modal-card" role="dialog" aria-modal="true" aria-labelledby="mouProfileModalTitle">
-          <header><button type="button" id="mouProfileBack" aria-label="Retour au profil">‹</button><div><span class="mou-profile-kicker">MALAWY OPEN UP</span><h2 id="mouProfileModalTitle">Mon espace</h2></div><button type="button" id="mouProfileClose" aria-label="Fermer">×</button></header>
+          <header><button type="button" id="mouProfileBack" aria-label="Retour au profil">‹</button><div><span class="mou-profile-kicker">HACHE</span><h2 id="mouProfileModalTitle">Mon espace</h2></div><button type="button" id="mouProfileClose" aria-label="Fermer">×</button></header>
           <div class="mou-profile-modal-content" id="mouProfileModalContent"></div>
         </div>
       </div>`;

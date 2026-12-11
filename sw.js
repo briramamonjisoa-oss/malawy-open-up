@@ -1,4 +1,4 @@
-const CACHE = 'malawy-v180';
+const CACHE = 'malawy-v181';
 
 const ASSETS = [
   '/',
@@ -106,7 +106,7 @@ self.addEventListener('push', event => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; }
   catch { data = { body: event.data ? event.data.text() : '' }; }
-  event.waitUntil(self.registration.showNotification(data.title || 'MALAWY OPEN UP', {
+  event.waitUntil(self.registration.showNotification(data.title || 'HACHE', {
     body: data.body || 'Tu as une nouvelle notification.',
     icon: '/icon-192.png', badge: '/icon-192.png', tag: data.tag || 'malawy-notification',
     renotify: false, data: { url: data.url || '/' }

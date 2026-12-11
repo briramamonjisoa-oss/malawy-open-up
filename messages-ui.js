@@ -33,7 +33,7 @@ async function request(path,options={}){
 function mountGuildCard(){
  if($('mouGuildMessengerCard'))return $('mouGuildMessengerCard');
  const card=document.createElement('section');card.id='mouGuildMessengerCard';card.hidden=true;
- card.innerHTML='<div class="mou-guild-card-mark">✦</div><div class="mou-guild-card-copy"><span class="mou-guild-card-kicker">MALAWY · GUILDE OFFICIELLE</span><b class="mou-guild-card-title"></b><p class="mou-guild-card-desc"></p></div><button type="button" class="mou-guild-card-action" hidden></button>';
+ card.innerHTML='<div class="mou-guild-card-mark">✦</div><div class="mou-guild-card-copy"><span class="mou-guild-card-kicker">HACHE · GUILDE OFFICIELLE</span><b class="mou-guild-card-title"></b><p class="mou-guild-card-desc"></p></div><button type="button" class="mou-guild-card-action" hidden></button>';
  const style=document.createElement('style');style.id='mouGuildMessengerStyles';style.textContent=`
  #mouGuildMessengerCard{box-sizing:border-box;display:flex;align-items:center;gap:13px;margin:0 0 15px;padding:15px;border:1px solid rgba(216,193,138,.28);border-radius:18px;background:radial-gradient(ellipse at 0 0,rgba(216,193,138,.14),transparent 55%),linear-gradient(145deg,#1b1915,#090a0c);color:#f3eee4;box-shadow:0 12px 30px rgba(0,0,0,.2)}
  #mouGuildMessengerCard[hidden]{display:none}

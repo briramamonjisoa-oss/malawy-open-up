@@ -1,4 +1,4 @@
-/* MALAWY Flow-style profile, media sheet and message actions. No demo data. */
+/* HACHE Flow-style profile, media sheet and message actions. No demo data. */
 (function(){
 'use strict';
 const API='https://malawy-open-up.briramamonjisoa.workers.dev/.netlify/functions/';
@@ -46,7 +46,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 document.addEventListener('mou:player-auth',setup);
 })();
 
-/* Flow layout adapter: keep MALAWY's real message/API controls, rebuild only their presentation. */
+/* Flow layout adapter: keep HACHE's real message/API controls, rebuild only their presentation. */
 (function(){
 'use strict';
 function mountFlowLayout(){

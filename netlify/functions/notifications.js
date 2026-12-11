@@ -22,7 +22,7 @@ async function queuePlayerApproval(player) {
     if (queued.some(record => clean(record.fields?.['Notification Key']) === 'player-approved:' + player.id && clean(record.fields?.Status) !== 'Échec')) return;
     await db.createNotificationQueue({
       Title: 'Inscription acceptée !',
-      Message: 'Bonne nouvelle ' + clean(player.pseudo) + ' ! Ton inscription à MALAWY OPEN UP a été acceptée. Tu peux maintenant accéder à ton profil.',
+      Message: 'Bonne nouvelle ' + clean(player.pseudo) + ' ! Ton inscription à HACHE a été acceptée. Tu peux maintenant accéder à ton profil.',
       URL: '/#profile',
       'Target type': 'player',
       'Target ID': player.id,
@@ -148,7 +148,7 @@ async function dispatchQueueRecord(record, env, subscriptions, players) {
         : { endpoint, keys: { p256dh: sub.fields.P256dh, auth: sub.fields.Auth } };
       try {
         const payload = {
-          title: clean(f.Title) || 'MALAWY OPEN UP',
+          title: clean(f.Title) || 'HACHE',
           body: clean(f.Message),
           url: clean(f.URL) || '/',
           tag: clean(f['Notification Key']) || record.id
@@ -175,7 +175,7 @@ async function dispatchQueueRecord(record, env, subscriptions, players) {
     if (delivered) {
       historyRows.push({
         'Player record ID': player.id,
-        Title: clean(f.Title) || 'MALAWY OPEN UP',
+        Title: clean(f.Title) || 'HACHE',
         Message: clean(f.Message),
         URL: clean(f.URL) || '/',
         'Created At': new Date().toISOString(),

@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="MALAWY OPEN UP">
+<meta name="apple-mobile-web-app-title" content="HACHE">
 
 <link rel="manifest" href="/manifest.webmanifest">
 <style id="mouStartupSplashStyles">
@@ -16,7 +16,7 @@
 #mouStartupSplash.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
 #mouStartupSplash .mou-loader-mark{position:relative;width:86px;height:86px;display:grid;place-items:center;border:1px solid rgba(216,193,138,.55);border-radius:23px;background:linear-gradient(145deg,#171511,#050505);box-shadow:0 0 34px rgba(216,193,138,.13),inset 0 1px rgba(255,255,255,.08)}
 #mouStartupSplash .mou-loader-letter{font-size:55px;line-height:1;font-weight:900;letter-spacing:-.08em;color:#e2ca91;text-shadow:0 0 22px rgba(216,193,138,.24)}
-#mouStartupSplash .mou-loader-dot{position:absolute;width:8px;height:8px;border-radius:50%;background:#e2ca91;box-shadow:0 0 12px rgba(226,202,145,.8);animation:mouLoaderPulse 1s ease-in-out infinite}
+#mouStartupSplash .mou-loader-dot{position:absolute;width:10px;height:10px;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);background:#e2ca91;box-shadow:0 0 12px rgba(226,202,145,.8);animation:mouLoaderPulse 1s ease-in-out infinite}
 #mouStartupSplash .dot-top{top:-5px;left:calc(50% - 4px)}
 #mouStartupSplash .dot-right{right:-5px;top:calc(50% - 4px);animation-delay:.2s}
 #mouStartupSplash .dot-bottom{bottom:-5px;left:calc(50% - 4px);animation-delay:.4s}
@@ -29,25 +29,25 @@
 <link rel="preconnect" href="https://malawy-open-up.briramamonjisoa.workers.dev" crossorigin>
 <link rel="stylesheet" href="/style.css?v=mobile-scroll-hotfix-20261125-1">
 
-<title>MALAWY OPEN UP — Free Fire</title>
+<title>HACHE — Free Fire</title>
 <link rel="stylesheet" href="/messenger-reference.css?v=malawy-reference-20261125-1">
 <link rel="stylesheet" href="/flow-messenger.css?v=flow-audio-controls-20261125-1">
 </head>
 
 <body>
-<div id="mouStartupSplash" role="status" aria-live="polite" aria-label="Ouverture de MALAWY OPEN UP">
- <div class="mou-loader-mark"><span class="mou-loader-letter">M</span><i class="mou-loader-dot dot-top"></i><i class="mou-loader-dot dot-right"></i><i class="mou-loader-dot dot-bottom"></i><i class="mou-loader-dot dot-left"></i></div>
- <div class="mou-loader-name">MALAWY OPEN UP</div><div class="mou-loader-status">PRÉPARATION DE L’ARÈNE…</div>
+<div id="mouStartupSplash" role="status" aria-live="polite" aria-label="Ouverture de HACHE">
+ <div class="mou-loader-mark"><span class="mou-loader-letter">H</span><i class="mou-loader-dot dot-top"></i><i class="mou-loader-dot dot-right"></i><i class="mou-loader-dot dot-bottom"></i><i class="mou-loader-dot dot-left"></i></div>
+ <div class="mou-loader-name">HACHE</div><div class="mou-loader-status">PRÉPARATION DE L’ARÈNE…</div>
 </div>
-<script>(function(){var splash=document.getElementById('mouStartupSplash');function hide(){if(splash)splash.classList.add('is-hidden');}window.addEventListener('mou:app-ready',function(){requestAnimationFrame(function(){requestAnimationFrame(hide);});},{once:true});window.addEventListener('load',function(){setTimeout(hide,9000);},{once:true});})();</script>
+<script>(function(){var splash=document.getElementById('mouStartupSplash');function hide(){if(splash)splash.classList.add('is-hidden');}window.addEventListener('mou:app-ready',function(){requestAnimationFrame(function(){requestAnimationFrame(hide);});},{once:true});window.addEventListener('load',function(){setTimeout(hide,9000);},{once:true});document.addEventListener('contextmenu',function(e){var t=e.target;if(t&&t.closest&&t.closest('input,textarea,[contenteditable="true"],.selectable'))return;e.preventDefault();},{passive:false});})();</script>
 
 <div id="accessGate" class="access-gate mou-auth-gate">
  <div class="mou-auth-stage">
   <div class="mou-auth-orb" aria-hidden="true"></div>
   <section class="mou-auth-card" id="mouAuthCard">
    <div class="mou-auth-brandmark" aria-hidden="true">M</div>
-   <p class="mou-auth-kicker">MALAWY OPEN UP · ESPORT COMMUNITY</p>
-   <h1 id="mouAuthTitle">MALAWY <span>OPEN UP</span></h1>
+   <p class="mou-auth-kicker">HACHE · ESPORT COMMUNITY</p>
+   <h1 id="mouAuthTitle">HACHE <span>OPEN UP</span></h1>
    <p class="mou-auth-subtitle" id="mouAuthSubtitle">Content de te revoir. Rejoins l’arène.</p>
 
    <form id="playerLoginForm" class="form access-form mou-auth-form" autocomplete="on">
@@ -65,7 +65,7 @@
     <label class="mou-auth-field"><span>CRÉE TON CODE PIN</span><input name="pin" type="password" required minlength="4" maxlength="8" inputmode="numeric" pattern="[0-9]{4,8}" autocomplete="new-password" placeholder="4 à 8 chiffres"></label>
     <button type="button" id="mouSignupEnableNotifications" class="secondary" style="width:100%;margin:12px 0;">🔔 Activer les notifications</button>
     <p id="mouSignupNotificationStatus" class="access-note" aria-live="polite">Active les notifications avant d’envoyer ta demande.</p>
-    <p class="access-note">Les notifications sont obligatoires pour recevoir la confirmation de vérification et les alertes de MALAWY OPEN UP.</p>
+    <p class="access-note">Les notifications sont obligatoires pour recevoir la confirmation de vérification et les alertes de HACHE.</p>
     <button class="primary mou-auth-submit" type="submit">Vérifier et créer mon compte <span aria-hidden="true">↗</span></button>
     <p id="signupMsg" class="message mou-auth-message" aria-live="polite"></p>
     <p class="mou-auth-create">Déjà un compte ? <button type="button" id="showLogin">Retour à la connexion</button></p>
@@ -85,9 +85,9 @@
  </div>
 </div>
 <header class="top">
-<a class="brand" href="#home" aria-label="MALAWY OPEN UP accueil">
+<a class="brand" href="#home" aria-label="HACHE accueil">
 <span class="logo">M</span>
-<span class="brand-name">MALAWY <b>OPEN UP</b><small>FREE FIRE COMMUNITY</small></span>
+<span class="brand-name">HACHE <b>OPEN UP</b><small>FREE FIRE COMMUNITY</small></span>
 </a>
 <div class="header-actions"><span class="live">● ESPORT</span><button type="button" id="settingsToggle" class="settings-toggle" aria-label="Paramètres" aria-expanded="false"><span aria-hidden="true">≡</span></button></div>
 </header>
@@ -104,7 +104,7 @@
 
 <section class="hero" id="homeHero">
 <div class="eyebrow">● ESPORT COMMUNITY</div>
-<p class="hero-brand">MALAWY OPEN UP</p>
+<p class="hero-brand">HACHE</p>
 <h1>ENTRE DANS<br><em>L'ARÈNE.</em></h1>
 <p>Inscris-toi, affronte tes adversaires et grimpe au classement.</p>
 <button class="primary" data-go="register">S'inscrire maintenant ↗</button>
@@ -122,13 +122,13 @@
 </nav>
 
 <section id="home" class="page mou-home-feed" aria-label="Accueil">
- <header class="mou-home-heading"><span class="mou-community-kicker">MALAWY OPEN UP · POUR TOI</span><h2>Découvre la communauté</h2><p>Rencontre des joueurs et découvre leurs publications</p></header>
+ <header class="mou-home-heading"><span class="mou-community-kicker">HACHE · POUR TOI</span><h2>Découvre la communauté</h2><p>Rencontre des joueurs et découvre leurs publications</p></header>
  <section class="mou-home-suggestions"><div class="mou-home-section-title"><div><span class="mou-community-kicker">NOUVELLES RENCONTRES</span><h3>Joueurs suggérés</h3></div><button type="button" data-tab="players">Voir tous ↗</button></div><div id="homeSuggestedPlayers" class="mou-home-suggestion-rail"><p class="mou-friend-empty">Chargement des suggestions…</p></div></section>
  <section class="mou-home-public"><div class="mou-home-section-title"><div><span class="mou-community-kicker">FIL PUBLIC</span><h3>Publications de la communauté</h3></div></div><div id="homePublicPosts"><p class="muted">Chargement des publications…</p></div></section>
 </section>
 
 <section id="messages" class="page mou-messages-page">
- <header class="mou-messages-heading"><div><span class="mou-community-kicker">MALAWY SOCIAL · PRIVÉ</span><h2>Messages</h2><p>Discute avec tes amis de la communauté</p></div><span class="mou-messages-lock">🔒 PRIVÉ</span></header>
+ <header class="mou-messages-heading"><div><span class="mou-community-kicker">HACHE SOCIAL · PRIVÉ</span><h2>Messages</h2><p>Discute avec tes amis de la communauté</p></div><span class="mou-messages-lock">🔒 PRIVÉ</span></header>
  <div class="mou-messages-shell">
   <aside class="mou-messages-sidebar"><div class="mou-messages-search"><input id="mouMessageSearch" type="search" placeholder="Rechercher un ami…" autocomplete="off"></div><div id="mouMessageContacts" class="mou-message-contacts"><p class="mou-message-empty">Chargement des amis…</p></div></aside>
   <section class="mou-chat-panel"><div id="mouChatEmpty" class="mou-chat-empty"><span>✉</span><h3>Ta messagerie</h3><p>Sélectionne un ami pour commencer une conversation privée.</p></div>
@@ -140,7 +140,7 @@
 
 <section id="community" class="page mou-community-page">
  <header class="mou-community-top">
-  <div><span class="mou-community-kicker">MALAWY OPEN UP · ESPORT</span><h2>Social</h2><p>Les publications de tes amis et tes propres partages</p></div>
+  <div><span class="mou-community-kicker">HACHE · ESPORT</span><h2>Social</h2><p>Les publications de tes amis et tes propres partages</p></div>
   <div class="mou-community-top-actions"><button type="button" data-tab="messages" aria-label="Messages" title="Messages"><svg viewBox="0 0 24 24"><path d="m21 3-8.5 18-3.2-7.3L2 10.5 21 3Z"/><path d="m9.3 13.7 5-5"/></svg></button><button type="button" aria-label="Favoris" title="Favoris"><svg viewBox="0 0 24 24"><path d="M20.8 8.7c0 5.1-8.8 10.2-8.8 10.2S3.2 13.8 3.2 8.7a4.5 4.5 0 0 1 8.8-1.2 4.5 4.5 0 0 1 8.8 1.2Z"/></svg></button></div>
  </header>
  <section class="mou-stories" aria-label="Stories">
@@ -157,7 +157,7 @@
  <div class="mou-community-feed-wrap">
   <div class="mou-feed-section-title"><div><span class="mou-community-kicker">TON CERCLE</span><h3>Publications des amis</h3></div><button type="button" data-tab="players">Explorer les joueurs <span>↗</span></button></div>
   <div id="communityFeed" class="panel community-feed">
- <div class="feed-heading"><div><span class="eyebrow">MALAWY COMMUNITY</span><h3>LE FIL DE LA COMMUNAUTÉ</h3></div><span id="feedCount" class="muted">Amis</span></div>
+ <div class="feed-heading"><div><span class="eyebrow">HACHE COMMUNITY</span><h3>LE FIL DE LA COMMUNAUTÉ</h3></div><span id="feedCount" class="muted">Amis</span></div>
  <button type="button" id="feedOpenComposer" class="feed-compose-trigger"><span>＋</span> Partager avec mes amis…</button>
  <div id="feedPosts"><p class="muted">Chargement des publications…</p></div>
 </div>
@@ -210,7 +210,7 @@
 <section id="players" class="page">
 <div class="eyebrow">COMMUNAUTÉ MONDIALE · FREE FIRE</div>
 <h2>TOUS LES JOUEURS</h2>
-<p class="muted">Explore les joueurs validés de MALAWY OPEN UP, où qu’ils soient. Recherche un pseudo ou un UID et ouvre chaque profil.</p>
+<p class="muted">Explore les joueurs validés de HACHE, où qu’ils soient. Recherche un pseudo ou un UID et ouvre chaque profil.</p>
 <div class="community-toolbar"><b id="communityPlayersCount">Chargement des joueurs…</b><input id="communityPlayerSearch" type="search" placeholder="Rechercher un pseudo ou UID"></div>
 <button id="refreshCommunity" class="secondary">Actualiser l’annuaire mondial</button>
 <div id="communityPlayersList" class="stack"></div>
@@ -364,7 +364,7 @@
 </main>
 
 <footer>
-<b>MALAWY OPEN UP</b>
+<b>HACHE</b>
 <span>PLAY FAIR. FIGHT HARD.</span>
 </footer>
 
@@ -414,7 +414,7 @@
     style.textContent='#mouLegacyUpdate{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(0,0,0,.94);font-family:Arial,sans-serif;color:#f3eee3}#mouLegacyUpdate .mou-card{box-sizing:border-box;width:100%;max-width:410px;padding:28px 22px;border:1px solid #9e8551;border-radius:20px;background:linear-gradient(145deg,#171510,#080809);text-align:center;box-shadow:0 20px 70px #000}#mouLegacyUpdate .mou-mark{width:62px;height:62px;margin:0 auto 18px;border:1px solid #d8c18a;border-radius:15px;background:#050506;color:#d8c18a;display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:900}#mouLegacyUpdate h2{font-size:19px;letter-spacing:1px;margin:0 0 12px;color:#f3eee3}#mouLegacyUpdate p{font-size:15px;line-height:1.6;color:#bdb5a6;margin:0 0 20px}#mouLegacyUpdate a{display:block;box-sizing:border-box;padding:15px 12px;border-radius:12px;background:linear-gradient(110deg,#bda66f,#e5d3a6);color:#15120b;text-decoration:none;font-weight:800;font-size:14px}#mouLegacyUpdate small{display:block;margin-top:14px;color:#958a73;font-size:12px}';
     document.head.appendChild(style);
     var root=document.createElement('div');root.id='mouLegacyUpdate';
-    root.innerHTML='<div class="mou-card"><div class="mou-mark">M</div><h2>NOUVELLE VERSION DISPONIBLE</h2><p>MALAWY OPEN UP '+String(version).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];})+' est disponible. Cette mise à jour est obligatoire pour continuer.</p><a href="'+apk.replace(/"/g,'&quot;')+'">TÉLÉCHARGER LA MISE À JOUR</a><small>Design officiel MALAWY OPEN UP</small></div>';
+    root.innerHTML='<div class="mou-card"><div class="mou-mark">M</div><h2>NOUVELLE VERSION DISPONIBLE</h2><p>HACHE '+String(version).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];})+' est disponible. Cette mise à jour est obligatoire pour continuer.</p><a href="'+apk.replace(/"/g,'&quot;')+'">TÉLÉCHARGER LA MISE À JOUR</a><small>Design officiel HACHE</small></div>';
     document.body.appendChild(root);
     document.documentElement.style.overflow='hidden';
   }

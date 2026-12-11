@@ -1,5 +1,5 @@
 
-/* MALAWY OPEN UP - TOURNOIS */
+/* HACHE - TOURNOIS */
 (() => {
 'use strict';
 
@@ -22,7 +22,7 @@ function confirmStyled(message){
  return new Promise(resolve=>{
   const overlay=document.createElement('div');
   overlay.className='mou-confirm-overlay';
-  overlay.innerHTML='<div class="mou-confirm-card" role="dialog" aria-modal="true"><span class="mou-confirm-kicker">MALAWY COMMUNITY</span><div class="mou-confirm-symbol">!</div><h3 class="mou-confirm-heading">Confirmer cette action ?</h3><p class="mou-confirm-message"></p><div class="mou-confirm-actions"><button type="button" class="mou-confirm-cancel">Annuler</button><button type="button" class="mou-confirm-delete">Confirmer</button></div></div>';
+  overlay.innerHTML='<div class="mou-confirm-card" role="dialog" aria-modal="true"><span class="mou-confirm-kicker">HACHE COMMUNITY</span><div class="mou-confirm-symbol">!</div><h3 class="mou-confirm-heading">Confirmer cette action ?</h3><p class="mou-confirm-message"></p><div class="mou-confirm-actions"><button type="button" class="mou-confirm-cancel">Annuler</button><button type="button" class="mou-confirm-delete">Confirmer</button></div></div>';
   overlay.querySelector('.mou-confirm-message').textContent=message;
   const finish=value=>{overlay.remove();document.removeEventListener('keydown',onKey);resolve(value);};
   const onKey=e=>{if(e.key==='Escape')finish(false);};
@@ -210,7 +210,7 @@ function ensureUI() {
     section.className = 'page';
 
     section.innerHTML = `
-      <div class="eyebrow">MALAWY OPEN UP</div>
+      <div class="eyebrow">HACHE</div>
       <h2>TOURNOIS</h2>
       <p class="tour-muted">Choisis une compétition et inscris-toi.</p>
 

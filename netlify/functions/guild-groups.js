@@ -12,7 +12,7 @@ const out=(statusCode,data)=>({statusCode,headers:{'Content-Type':'application/j
 const body=e=>{try{return JSON.parse(e.body||'{}')}catch{return {}}};
 const fields=r=>r?.fields||{};
 async function playerProfile(record,force=false){
- const f=fields(record),uid=String(f[PF.uid]||'').trim();if(!approved(f[PF.status]))throw new Error('Ton compte MALAWY OPEN UP doit être accepté et actif.');if(!uid)throw new Error('UID Free Fire absent du compte.');
+ const f=fields(record),uid=String(f[PF.uid]||'').trim();if(!approved(f[PF.status]))throw new Error('Ton compte HACHE doit être accepté et actif.');if(!uid)throw new Error('UID Free Fire absent du compte.');
  let profile=null;try{profile=JSON.parse(f[PF.profile]||'null')}catch{}
  const age=f[PF.synced]?Date.now()-Date.parse(f[PF.synced]):Infinity;
  if(force||!profile||!Number.isFinite(age)||age>5*60*1000){
@@ -54,7 +54,7 @@ async function notifyGuildWelcome(player,guild){
  const existing=await db.findNotificationHistoryByKey(key);
  if(existing)return false;
  const title='Bienvenue, chef de guilde !';
- const message='Ton groupe '+guild.name+' est prêt dans MALAWY OPEN UP. Le nom et les informations de ta guilde sont déjà renseignés. Ouvre « Ma guilde » pour choisir sa photo et accueillir tes membres.';
+ const message='Ton groupe '+guild.name+' est prêt dans HACHE. Le nom et les informations de ta guilde sont déjà renseignés. Ouvre « Ma guilde » pour choisir sa photo et accueillir tes membres.';
  try{await queuePlayerEventNotification(player.id,title,message,'/#messages',key);}catch(error){console.warn('Push bienvenue guilde:',error.message);}
  const after=await db.findNotificationHistoryByKey(key);
  if(!after){
@@ -65,7 +65,7 @@ async function notifyGuildWelcome(player,guild){
 }
 function publicGroup(r){const f=fields(r);let officers=[];try{officers=JSON.parse(f[GF.officers]||'[]')}catch{}return {id:r.id,groupId:f[GF.groupId],guildId:f[GF.guildId],name:f[GF.name],level:Number(f[GF.level])||0,region:f[GF.region]||'',leaderPlayerId:f[GF.leaderRecord],leaderUid:f[GF.leaderUid],leaderPseudo:f[GF.leaderName],officers,status:f[GF.status]||'Actif',createdAt:f[GF.created],photo:f[GF.photo]||''};}
 exports.handler=async event=>{
- const me=verifyPlayer(event);if(!me)return out(401,{error:'Connecte-toi avec ton compte MALAWY OPEN UP.'});
+ const me=verifyPlayer(event);if(!me)return out(401,{error:'Connecte-toi avec ton compte HACHE.'});
  const method=event.httpMethod||'GET',b=body(event),action=String(b.action||event.queryStringParameters?.action||'mine');
  try{
   const resolved=await resolveMe(me,action==='refresh');
@@ -115,7 +115,7 @@ exports.handler=async event=>{
   }
   if(method!=='POST')return out(405,{error:'Méthode non autorisée.'});
   if(action==='create'){
-   if(!resolved.isLeader)return out(403,{error:'Seul le chef Free Fire connecté sur MALAWY OPEN UP peut créer le groupe officiel.'});
+   if(!resolved.isLeader)return out(403,{error:'Seul le chef Free Fire connecté sur HACHE peut créer le groupe officiel.'});
    const info=await guildInfo(resolved.guildId);if(!info.name)return out(502,{error:'Le nom officiel de la guilde est indisponible.'});
    await syncGuildCache(info,resolved.player);
    const existing=await getGroup(resolved.guildId),now=new Date().toISOString();

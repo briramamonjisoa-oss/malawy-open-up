@@ -63,7 +63,7 @@ async function sendFcm(subscription, payload, env) {
         message: {
           token: subscription.token,
           data: {
-            title: String(payload.title || 'MALAWY OPEN UP').slice(0, 100),
+            title: String(payload.title || 'HACHE').slice(0, 100),
             body: String(payload.body || '').slice(0, 1000),
             url: String(payload.url || '/#home').slice(0, 500),
             tag: String(payload.tag || 'malawy').slice(0, 100)

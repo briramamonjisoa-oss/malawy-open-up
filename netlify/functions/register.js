@@ -42,6 +42,6 @@ exports.handler=async event=>{
   }
   const token=sign({role:'player',pinAuth:1,id:player.id,exp:Date.now()+10*365*24*60*60*1000});
   try{await queuePlayerEventNotification(player.id,'Profil vérifié !','Ton profil Free Fire a été vérifié avec succès. Bienvenue sur MALAWY OPEN UP ! Tu peux maintenant accéder à ton compte.','/#profile','player-verified:'+player.id);}catch(error){console.error('Notification de bienvenue non envoyée:',error.message);}
-  return response(200,{success:true,token,player:{id:player.id,pseudo,uid,photo},message:'Profil vérifié avec succès. Bienvenue sur MALAWY OPEN UP !'});
+  return response(200,{success:true,token,player:{id:player.id,pseudo,uid,photo},message:'Profil vérifié avec succès. Bienvenue sur HACHE !'});
  }catch(error){console.error('Inscription joueur:',error);return response(500,{error:'Impossible de terminer ton inscription pour le moment. Réessaie dans quelques instants.'});}
 };
