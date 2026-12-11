@@ -385,7 +385,7 @@ function makeTable({ airtableId, d1Table, cols }) {
 const POSTS_T = makeTable({ airtableId: 'tbltBxmUUVIfPYLCs', d1Table: 'posts', cols: {
   'fldohdagvSTcjPbMD': 'title', 'flde1j39JdPXunYKk': 'author_airtable_id', 'fld7S8WadtrhtitNs': 'author_pseudo',
   'fld6DAinzN0BXHfxO': 'author_photo_url', 'fldfNdaDjLNPExWu4': 'content', 'fldGcsqV9Hgh6JMqA': 'image_urls',
-  'fld66Uh2GK2kdZpOL': 'created_at', 'fldt5TLMRPoj9kox5': 'status' } });
+  'fld66Uh2GK2kdZpOL': 'created_at', 'fldt5TLMRPoj9kox5': 'status', 'pinned_comment_id': 'pinned_comment_id' } });
 const listPosts = () => POSTS_T.list();
 const getPostById = id => POSTS_T.getById(id);
 const createPost = f => POSTS_T.create(f);
@@ -404,10 +404,11 @@ const updateReaction = (id, f) => PREACT_T.update(id, f);
 const COMMENTS_T = makeTable({ airtableId: 'tblMi1WWNVioVT2As', d1Table: 'comments', cols: {
   'fldDIQiZn8NBE1b8h': 'text', 'fldfe4dqKQTp2DIGl': 'post_airtable_id', 'fldlAGClV0n0Ut7GW': 'parent_comment_airtable_id',
   'fld13nH3PfYI4n5bF': 'author_airtable_id', 'fldC7kjuSfbQJId8P': 'author_pseudo', 'flddzRuP7lCM4g2fT': 'author_photo_url',
-  'fldcm8YXYQXoP9tVO': 'created_at' } });
+  'fldcm8YXYQXoP9tVO': 'created_at', 'edited_at': 'edited_at' } });
 const listComments = () => COMMENTS_T.list();
 const getCommentById = id => COMMENTS_T.getById(id);
 const createComment = f => COMMENTS_T.create(f);
+const updateComment = (id, f) => COMMENTS_T.update(id, f);
 const deleteComment = id => COMMENTS_T.remove(id);
 
 // ---- Stories ----
@@ -832,8 +833,22 @@ async function addAchievement(playerId, key) {
   } catch (e) { return false; }
 }
 
+// ========================================================================
+// 5ter — réactions + signalements de commentaires (D1)
+// ========================================================================
+async function listAllCommentReactions() { if (backend() !== 'd1') return []; const { results } = await d1().prepare('SELECT * FROM comment_reactions').all(); return results || []; }
+async function listCommentReactionsForComments(ids) { if (backend() !== 'd1' || !ids || !ids.length) return []; const ph = ids.map(() => '?').join(','); const { results } = await d1().prepare('SELECT * FROM comment_reactions WHERE comment_airtable_id IN (' + ph + ')').bind(...ids.map(String)).all(); return results || []; }
+async function findCommentReaction(commentId, playerId, type) { if (backend() !== 'd1') return null; return (await d1().prepare('SELECT * FROM comment_reactions WHERE comment_airtable_id=? AND player_airtable_id=? AND type=?').bind(String(commentId), String(playerId), String(type)).first()) || null; }
+async function createCommentReaction(commentId, playerId, type) { if (backend() !== 'd1') return; await d1().prepare('INSERT OR IGNORE INTO comment_reactions (airtable_id,comment_airtable_id,player_airtable_id,type,created_at) VALUES (?,?,?,?,?)').bind(newId(), String(commentId), String(playerId), String(type), new Date().toISOString()).run(); }
+async function deleteCommentReaction(commentId, playerId, type) { if (backend() !== 'd1') return; await d1().prepare('DELETE FROM comment_reactions WHERE comment_airtable_id=? AND player_airtable_id=? AND type=?').bind(String(commentId), String(playerId), String(type)).run(); }
+async function createCommentReport(row) { if (backend() !== 'd1') return; await d1().prepare('INSERT INTO comment_reports (airtable_id,comment_airtable_id,post_airtable_id,reporter_airtable_id,reporter_pseudo,comment_text,comment_author,status,created_at) VALUES (?,?,?,?,?,?,?,?,?)').bind(newId(), String(row.commentId || ''), String(row.postId || ''), String(row.reporterId || ''), String(row.reporterPseudo || ''), String(row.commentText || ''), String(row.commentAuthor || ''), 'Nouveau', new Date().toISOString()).run(); }
+async function listCommentReports() { if (backend() !== 'd1') return []; const { results } = await d1().prepare('SELECT * FROM comment_reports ORDER BY created_at DESC').all(); return results || []; }
+async function deleteCommentReport(id) { if (backend() !== 'd1') return; await d1().prepare('DELETE FROM comment_reports WHERE airtable_id=?').bind(String(id)).run(); }
+
 module.exports = {
   backend,
+  // 5ter — commentaires
+  updateComment, listAllCommentReactions, listCommentReactionsForComments, findCommentReaction, createCommentReaction, deleteCommentReaction, createCommentReport, listCommentReports, deleteCommentReport,
   // commit B — sourdine + succès
   listMutesForPlayer, listAllMutes, setMute, deleteMute, listAchievements, addAchievement,
   // joueurs

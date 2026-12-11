@@ -121,7 +121,7 @@ const pv=document.createElement('div');pv.className='mpp-pv';pv.setAttribute('ro
 const full=document.createElement('section');full.className='mpp-full';full.id='mouPlayerFull';full.hidden=true;full.setAttribute('role','dialog');full.setAttribute('aria-modal','true');document.body.appendChild(full);
 document.head.insertAdjacentHTML('beforeend','<style>.mpp-ptr{position:absolute;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:6;width:34px;height:34px;border-radius:50%;background:rgba(10,8,12,.92);border:1px solid rgba(216,193,138,.4);display:grid;place-items:center;opacity:0;pointer-events:none;transition:opacity .2s}.mpp-ptr.show{opacity:1}.mpp-ptr>span{width:16px;height:16px;border:2px solid rgba(216,193,138,.3);border-top-color:#e3c87d;border-radius:50%;display:block}.mpp-ptr.ready>span{border-top-color:#fff}.mpp-ptr.load>span{animation:mppspin .7s linear infinite}@keyframes mppspin{to{transform:rotate(360deg)}}</style>');
 (function(){let sy=0,dl=0,act=false,ind=null;const mk=()=>{if(ind&&ind.isConnected)return ind;ind=document.createElement('div');ind.className='mpp-ptr';ind.innerHTML='<span></span>';full.appendChild(ind);return ind;};
- full.addEventListener('touchstart',e=>{if(!e.touches||e.touches.length!==1||full.scrollTop>2)return;act=true;sy=e.touches[0].clientY;dl=0;},{passive:true});
+ full.addEventListener('touchstart',e=>{return;/* pull-to-refresh désactivé */},{passive:true});
  full.addEventListener('touchmove',e=>{if(!act||!e.touches||e.touches.length!==1)return;dl=e.touches[0].clientY-sy;if(dl>0&&full.scrollTop<=2){const i=mk();i.style.transform='translateX(-50%) translateY('+Math.min(66,dl*0.5)+'px)';i.classList.toggle('ready',dl>80);i.classList.add('show');}else if(ind){ind.classList.remove('show');}},{passive:true});
  full.addEventListener('touchend',()=>{if(!act)return;act=false;if(dl>80&&full.scrollTop<=2&&currentPlayer){if(ind)ind.classList.add('load');Promise.resolve(window.MOU_FEED_REFRESH&&window.MOU_FEED_REFRESH()).finally(()=>openFull(currentPlayer));}else if(ind){ind.classList.remove('show');}dl=0;},{passive:true});
  full.addEventListener('touchcancel',()=>{act=false;dl=0;if(ind)ind.classList.remove('show');},{passive:true});})();
@@ -237,7 +237,7 @@ async function loadViews(id){
 function openViews(){
  const sub=vSheet.querySelector('[data-mpp-vsub]');if(sub)sub.textContent=currentViews.count+' vue(s) au total';
  const listEl=vSheet.querySelector('[data-mpp-vlist]');
- if(listEl)listEl.innerHTML=currentViews.visitors.length?currentViews.visitors.map(v=>'<div class="mpp-vrow"><div class="va" style="background:'+grad(activeAccent)+'">'+(v.photo?'<img src="'+esc(v.photo)+'" alt="">':letter(v.pseudo))+'</div><div class="vm"><b>'+esc(v.pseudo)+'</b><small>a vu le profil · '+esc(timeAgo(v.date))+'</small></div></div>').join(''):'<div class="mpp-soon">Aucun visiteur pour le moment.</div>';
+ if(listEl)listEl.innerHTML=currentViews.visitors.length?currentViews.visitors.map(v=>'<div class="mpp-vrow" data-public-player="'+esc(v.pseudo)+'" role="button" tabindex="0" style="cursor:pointer">'+'<div class="va" style="background:'+grad(activeAccent)+'">'+(v.photo?'<img src="'+esc(v.photo)+'" alt="">':letter(v.pseudo))+'</div><div class="vm"><b>'+esc(v.pseudo)+'</b><small>a vu le profil · '+esc(timeAgo(v.date))+'</small></div></div>').join(''):'<div class="mpp-soon">Aucun visiteur pour le moment.</div>';
  vBd.classList.add('show');vSheet.hidden=false;requestAnimationFrame(()=>vSheet.classList.add('show'));
 }
 function closeViews(){vSheet.classList.remove('show');vBd.classList.remove('show');setTimeout(()=>{vSheet.hidden=true;},400);}
@@ -251,6 +251,8 @@ document.addEventListener('click',e=>{
  const player=(window.MOU_PLAYER_BY_NAME&&window.MOU_PLAYER_BY_NAME(name))||null;
  if(!player)return; // laisse le comportement par défaut si on n'a pas la donnée
  e.stopImmediatePropagation();e.preventDefault();
+ document.querySelector('.mpp-vsheet')?.setAttribute('hidden','');
+ if(isSelfPlayer(player)){document.body.classList.remove('mou-chat-fullscreen');document.querySelector('#messages .mou-messages-shell')?.classList.remove('chat-open');const t=document.querySelector('[data-tab="profile"]');if(t)t.click();return;}
  openPreview(player);
 },true);
 

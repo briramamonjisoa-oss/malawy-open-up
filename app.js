@@ -8,7 +8,7 @@ const API_ORIGIN='https://malawy-open-up.briramamonjisoa.workers.dev';
 
 /* HASH photo viewer — shared gold/glass lightbox */
 (function initMalawyPhotoViewer(){
- const selector='.feed-image,.feed-avatar img,.mou-home-avatar img,.mou-profile-avatar img,#profileAvatar img,.community-avatar img,.player-avatar img,.mou-friend-avatar img,#mouChatAvatar img,.mini-avatar img,.public-player-card img,.community-player-card img';
+ const selector='.feed-image,img.mou-chat-media,.feed-avatar img,.mou-home-avatar img,.mou-profile-avatar img,#profileAvatar img,.community-avatar img,.player-avatar img,.mou-friend-avatar img,#mouChatAvatar img,.mini-avatar img,.public-player-card img,.community-player-card img';
  const style=document.createElement('style');
  style.textContent=`
  #mouPhotoLightbox{position:fixed;inset:0;z-index:100500;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(0,0,0,.91);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);opacity:0;visibility:hidden;transition:opacity .2s ease,visibility .2s ease}

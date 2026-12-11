@@ -176,10 +176,21 @@
   window.MOU_SYS_SYNC = sync;
   document.addEventListener('click', e => { if (e.target.closest('[data-notif-settings]')) { e.preventDefault(); openSettings(); } });
 
-  // Au démarrage + à chaque retour au premier plan + sondage léger.
-  function start() { sync(); setInterval(() => { if (!document.hidden) sync(); }, 25000); }
+  // Rafale de synchro : capte une notif fraîchement créée (ex. message de
+  // bienvenue juste après la création d'un compte) sans attendre le sondage.
+  function burst() { sync(); setTimeout(sync, 2000); setTimeout(sync, 5000); }
+  function start() {
+    burst();
+    setInterval(() => { if (!document.hidden) sync(); }, 7000);
+  }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
-  window.addEventListener('mou:app-ready', sync, { once: true });
+  window.addEventListener('focus', () => sync());
+  window.addEventListener('pageshow', () => sync());
+  window.addEventListener('mou:app-ready', () => sync());
+  window.addEventListener('mou:player-auth', burst);
+  window.addEventListener('mou:account-created', burst);
+  window.addEventListener('mou:refresh-request', () => sync());
+  window.MOU_SYS_BURST = burst;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
   else start();
 })();

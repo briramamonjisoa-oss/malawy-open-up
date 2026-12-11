@@ -54,6 +54,10 @@
     add('mpp-preview', ppPrev, () => { document.querySelector('.mpp-pv')?.classList.remove('show'); document.querySelector('.mpp-pv-backdrop')?.classList.remove('show'); });
     const ppFull = document.querySelector('.mpp-full.show');
     add('mpp-full', ppFull, () => ppFull?.querySelector('[data-mpp-close]')?.click());
+    // Visionneuse photo plein écran (lightbox) — ouverte au-dessus de tout, à
+    // fermer en premier avec le bouton retour Android (ex. photos des messages).
+    const photoOpen = document.body.classList.contains('mou-photo-view-open');
+    add('mou-photo', photoOpen ? document.body : null, () => document.querySelector('.mou-photo-close')?.click());
 
     document.querySelectorAll('[role="dialog"][aria-modal="true"]').forEach(dialog => {
       if (dialog.closest('.mou-post-menu-bd,.mou-comments-backdrop,.mpp-vsheet,.mpp-pv,.mpp-full,.mpp-storyview')) return;
