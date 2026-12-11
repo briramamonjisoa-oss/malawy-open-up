@@ -39,7 +39,7 @@
       </div>
       <div class="mou-profile-modal" id="mouProfileModal" hidden>
         <div class="mou-profile-modal-card" role="dialog" aria-modal="true" aria-labelledby="mouProfileModalTitle">
-          <header><button type="button" id="mouProfileBack" aria-label="Retour au profil">‹</button><div><span class="mou-profile-kicker">HACHE</span><h2 id="mouProfileModalTitle">Mon espace</h2></div><button type="button" id="mouProfileClose" aria-label="Fermer">×</button></header>
+          <header><button type="button" id="mouProfileBack" aria-label="Retour au profil">‹</button><div><span class="mou-profile-kicker">HASH</span><h2 id="mouProfileModalTitle">Mon espace</h2></div><button type="button" id="mouProfileClose" aria-label="Fermer">×</button></header>
           <div class="mou-profile-modal-content" id="mouProfileModalContent"></div>
         </div>
       </div>`;
@@ -168,7 +168,7 @@
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden)close();});
     $('#mouProfileHubAvatar',shell).innerHTML=$('#profileAvatar',profile)?.innerHTML||'M';
     $('#mouProfileHubName',shell).textContent=$('#profilePseudo',profile).textContent;
-    $('#mouProfileHubUid',shell).textContent=$('#profileUid',profile).textContent;
+    const hubUid=$('#mouProfileHubUid',shell);hubUid.textContent=$('#profileUid',profile).textContent;hubUid.classList.add('selectable');
     $('#mouProfileHubStatus',shell).textContent=$('#profileStatus',profile).textContent;
     $('#mouProfileFriendCount',shell).textContent=$('#mouFriendsCount',friends)?.textContent||'0';
     const scoreCards=[...scoreHost.children];

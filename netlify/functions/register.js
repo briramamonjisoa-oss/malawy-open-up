@@ -41,7 +41,7 @@ exports.handler=async event=>{
    throw new Error('Impossible d’enregistrer tes notifications. Réessaie.');
   }
   const token=sign({role:'player',pinAuth:1,id:player.id,exp:Date.now()+10*365*24*60*60*1000});
-  try{await queuePlayerEventNotification(player.id,'Profil vérifié !','Ton profil Free Fire a été vérifié avec succès. Bienvenue sur HACHE ! Tu peux maintenant accéder à ton compte.','/#profile','player-verified:'+player.id);}catch(error){console.error('Notification de bienvenue non envoyée:',error.message);}
-  return response(200,{success:true,token,player:{id:player.id,pseudo,uid,photo},message:'Profil vérifié avec succès. Bienvenue sur HACHE !'});
+  try{await queuePlayerEventNotification(player.id,'Profil vérifié !','Ton profil Free Fire a été vérifié avec succès. Bienvenue sur HASH ! Tu peux maintenant accéder à ton compte.','/#profile','player-verified:'+player.id);}catch(error){console.error('Notification de bienvenue non envoyée:',error.message);}
+  return response(200,{success:true,token,player:{id:player.id,pseudo,uid,photo},message:'Profil vérifié avec succès. Bienvenue sur HASH !'});
  }catch(error){console.error('Inscription joueur:',error);return response(500,{error:'Impossible de terminer ton inscription pour le moment. Réessaie dans quelques instants.'});}
 };

@@ -1,4 +1,4 @@
-/* HACHE mobile messenger reference skin */
+/* HASH mobile messenger reference skin */
 @media(max-width:760px){
 body.mou-chat-fullscreen .mou-chat-header{min-height:88px!important;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px!important;display:flex!important;align-items:center!important;gap:9px!important;background:#090a0a!important;border-bottom:1px solid #d8c18a33!important}
 body.mou-chat-fullscreen .mou-chat-back{width:46px!important;height:46px!important;flex:0 0 46px!important;border-radius:16px!important;color:#e5d3a6!important}

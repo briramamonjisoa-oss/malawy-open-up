@@ -32,7 +32,7 @@ function install(){
  body{padding-bottom:calc(100px + env(safe-area-inset-bottom))!important}
  .mou-nav-v2~.bottom,.mou-nav-v2~.tabs{display:none!important}
  `;document.head.appendChild(style);
- const nav=document.createElement('nav');nav.id='mouNavV2';nav.className='mou-nav-v2';nav.setAttribute('aria-label','Navigation HACHE');
+ const nav=document.createElement('nav');nav.id='mouNavV2';nav.className='mou-nav-v2';nav.setAttribute('aria-label','Navigation HASH');
  nav.innerHTML='<svg class="mou-meniscus-shape" aria-hidden="true"><defs><linearGradient id="mouMeniscusFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1919"/><stop offset="1" stop-color="#080809"/></linearGradient></defs><path fill="url(#mouMeniscusFill)"></path></svg><div class="mou-nav-glow"></div><div class="mou-meniscus-glow"></div><div class="mou-meniscus-tabs" role="tablist"></div><div class="mou-meniscus-bead" aria-hidden="true"><svg viewBox="0 0 24 24"><path></path></svg></div>';
  const tabs=nav.querySelector('.mou-meniscus-tabs');ITEMS.forEach(item=>{const b=document.createElement('button');b.type='button';b.className='mou-nav-item';b.dataset.tab=item.id;b.setAttribute('role','tab');b.innerHTML='<span class="mou-nav-icon"><svg viewBox="0 0 24 24">'+item.icon+'</svg></span><span>'+item.label+'</span>';tabs.appendChild(b);});
  document.body.appendChild(nav);

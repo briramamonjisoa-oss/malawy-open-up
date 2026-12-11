@@ -181,7 +181,7 @@ async function openFull(player){
   +'<div class="mpp-top"><button class="back" data-mpp-close>‹</button><span class="tt">PROFIL JOUEUR</span>'
   +'<button class="mpp-views" data-mpp-views><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg><b data-mpp-vcount>—</b><span>vues</span></button><button class="mpp-pmenu" data-mpp-pmenu aria-label="Options"><svg viewBox="0 0 24 24" style="width:20px;height:20px;fill:currentColor;vertical-align:-4px"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>'
   +'<div class="mpp-identity"><div class="av" style="background:'+grad(activeAccent)+'">'+(player.photo?'<img src="'+esc(player.photo)+'" alt="">':letter(player.pseudo))+'</div>'
-  +'<div class="copy"><span class="kicker">JOUEUR HACHE</span><h2>'+esc(player.pseudo)+'</h2><div class="uid">UID Free Fire : '+esc(player.playerId||'—')+'</div><span class="mpp-status" data-mpp-fstatus>…</span></div></div>'
+  +'<div class="copy"><span class="kicker">JOUEUR HASH</span><h2>'+esc(player.pseudo)+'</h2><div class="uid">UID Free Fire : <span class="selectable">'+esc(player.playerId||'—')+'</span>'+(player.playerId?' <button type="button" class="mou-copy-btn" data-copy="'+esc(player.playerId)+'">Copier</button>':'')+'</div><span class="mpp-status" data-mpp-fstatus>…</span></div></div>'
   +'<div class="mpp-friend" data-mpp-friendrow></div>'
   +'<div class="mpp-score"><article><strong>'+(player.points||0)+'</strong><span>Points</span></article><article><strong>'+(player.wins||0)+'</strong><span>Victoires</span></article><article><strong>'+(player.losses||0)+'</strong><span>Défaites</span></article></div><div class="mpp-section" data-mpp-mutual-sec style="display:none"><div class="mpp-section-t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="8" r="3"/><path d="M2 20c.5-3.5 3-5 7-5"/><path d="M16 7a3 3 0 0 1 0 6"/></svg>Amis en commun</div><div data-mpp-mutual></div></div>'
   +(ff.hasFF?('<div class="mpp-acc" data-mpp-acc><button class="mpp-acc-h" data-mpp-acctoggle><span class="ic"><svg viewBox="0 0 24 24"><path d="m12 2 2.4 6.9H21l-5.3 4 2 6.9L12 15.6 6.3 19.8l2-6.9L3 8.9h6.6z"/></svg></span><span class="tx"><b>Rangs Free Fire</b><small>Battle Royale · Clash Squad · niveau</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><div class="mpp-acc-body"><div class="mpp-acc-inner"><div class="mpp-ff"><div class="box"><small>BATTLE ROYALE</small>'+brCard+'</div><div class="box"><small>CLASH SQUAD</small>'+csCard+'</div></div><div class="mpp-info"><article><small>NIVEAU</small><b>⭐ '+(ff.level||'—')+'</b></article><article><small>LIKES</small><b>'+ff.likes.toLocaleString('fr-FR')+'</b></article></div></div></div></div>'
@@ -197,7 +197,7 @@ async function openFull(player){
  loadViews(player.id);
  loadStories(player);
  loadMutual(player);
- full.querySelectorAll('[data-mpp-chief]').forEach(el=>el.onclick=()=>{const name=el.dataset.mppChief;if(!name||name==='—')return;const p=window.MOU_PLAYER_BY_NAME&&window.MOU_PLAYER_BY_NAME(name);if(p){openPreview(p);}else{ppToastMsg(name+' : pas encore inscrit sur Hache.');}});
+ full.querySelectorAll('[data-mpp-chief]').forEach(el=>el.onclick=()=>{const name=el.dataset.mppChief;if(!name||name==='—')return;const p=window.MOU_PLAYER_BY_NAME&&window.MOU_PLAYER_BY_NAME(name);if(p){openPreview(p);}else{ppToastMsg(name+' : pas encore inscrit sur Hash.');}});
  friendState(player.id).then(fs=>{
   const st=full.querySelector('[data-mpp-fstatus]');if(st)st.textContent=(player.freeFireProfile?'● ':'')+(statusLabel(fs.status)||'Joueur');
   const row=full.querySelector('[data-mpp-friendrow]');if(row){row.innerHTML=actionButton(player,fs);wireFriendButtons(row,player);}
@@ -208,7 +208,7 @@ function closeFull(){full.classList.remove('show');setTimeout(()=>{full.hidden=t
 
 async function loadPosts(player,isFriend){
  const host=full.querySelector('[data-mpp-posts]');if(!host)return;
- if(window.MOU_RENDER_AUTHOR_POSTS){host.innerHTML='<div class="community-feed"><div id="mppPostsHost"><div class="mpp-soon">Chargement des publications…</div></div></div>';try{window.MOU_RENDER_AUTHOR_POSTS(player.id);}catch(e){}return;}
+ if(window.MOU_RENDER_AUTHOR_POSTS){window.__mppPostsLayout=['grid1','grid2','grid3'].includes(player.postLayout)?player.postLayout:'grid1';host.innerHTML='<div class="community-feed"><div id="mppPostsHost"><div class="mpp-soon">Chargement des publications…</div></div></div>';try{window.MOU_RENDER_AUTHOR_POSTS(player.id);}catch(e){}return;}
  try{
   const d=await api('community-feed?scope='+(isFriend?'friends':'public'));
   const posts=(d.posts||[]).filter(p=>p.authorId===player.id);

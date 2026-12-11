@@ -63,7 +63,7 @@
   `;
   document.head.append(style);
   const modal=document.createElement('div');modal.id='mouGuildModal';modal.hidden=true;
-  modal.innerHTML='<section class="mou-guild-card" role="dialog" aria-modal="true" aria-labelledby="mouGuildTitle"><header><button type="button" data-guild-close aria-label="Retour">‹</button><div><small>HACHE · ESPACE OFFICIEL</small><h2 id="mouGuildTitle">Gestion de ma guilde</h2></div><button type="button" data-guild-close aria-label="Fermer">×</button></header><div id="mouGuildContent"></div></section>';
+  modal.innerHTML='<section class="mou-guild-card" role="dialog" aria-modal="true" aria-labelledby="mouGuildTitle"><header><button type="button" data-guild-close aria-label="Retour">‹</button><div><small>HASH · ESPACE OFFICIEL</small><h2 id="mouGuildTitle">Gestion de ma guilde</h2></div><button type="button" data-guild-close aria-label="Fermer">×</button></header><div id="mouGuildContent"></div></section>';
   document.body.append(modal);
   grid.addEventListener('click',e=>{if(e.target.closest('[data-guild-management-open]'))open();});
   modal.addEventListener('click',e=>{if(e.target===modal||e.target.closest('[data-guild-close]'))close();const action=e.target.closest('[data-guild-action]');if(action)manage(action.dataset.guildAction,action.dataset.playerId);});
@@ -81,16 +81,16 @@
   if(!data.group){
    const guild=data.guild||{};
    root.innerHTML='<div class="guild-hero"><span class="guild-kicker">GUILDE FREE FIRE DÉTECTÉE</span><h3>'+esc(guild.name||'Ma guilde')+'</h3><p class="guild-muted">UID de guilde : '+esc(guild.id||'—')+' · Niveau '+esc(guild.level||'—')+'</p><span class="guild-role">'+(data.role==='leader'?'Chef de guilde':'Membre de la guilde')+'</span></div>'+
-    (data.canCreate?'<p class="guild-muted">Tu es reconnu comme chef officiel par Free Fire. Active l’espace HACHE pour gérer les membres et désigner tes officiers.</p><button class="guild-action" data-guild-action="create">Créer l’espace officiel de ma guilde</button>':'<p class="guild-feedback">L’espace HACHE de cette guilde n’a pas encore été activé. Seul le chef Free Fire peut le créer.</p><p class="guild-muted">Chef Free Fire : '+esc(guild.leaderPseudo||'Non renseigné')+' · UID '+esc(guild.leaderUid||'—')+'</p>');
+    (data.canCreate?'<p class="guild-muted">Tu es reconnu comme chef officiel par Free Fire. Active l’espace HASH pour gérer les membres et désigner tes officiers.</p><button class="guild-action" data-guild-action="create">Créer l’espace officiel de ma guilde</button>':'<p class="guild-feedback">L’espace HASH de cette guilde n’a pas encore été activé. Seul le chef Free Fire peut le créer.</p><p class="guild-muted">Chef Free Fire : '+esc(guild.leaderPseudo||'Non renseigné')+' · UID '+esc(guild.leaderUid||'—')+'</p>');
    return;
   }
   const g=data.group,members=Array.isArray(data.members)?data.members:[],officers=(g.officers||[]).length;
   const photoBlock='<div class="guild-photo-row"><div class="guild-photo">'+(g.photo?'<img src="'+esc(g.photo)+'" alt="Photo de '+esc(g.name)+'">':'✦')+'</div><div class="guild-photo-tools"><b>Photo officielle du groupe</b><small>'+(data.role==='leader'?'Personnalise l’image de ta communauté':'Photo choisie par le chef de guilde')+'</small>'+(data.role==='leader'?'<label>Changer la photo<input id="mouGuildPhotoFile" type="file" accept="image/*"></label>':'')+'</div></div>';
-  const welcomeBlock=data.welcomeCreated?'<div class="guild-welcome"><b>Bienvenue, chef ! 👑</b><p>Ton groupe '+esc(g.name)+' est déjà créé dans HACHE. Le nom et les informations de ta guilde sont préremplis. Tu peux maintenant choisir sa photo et accueillir tes membres.</p></div>':'';
-  root.innerHTML=welcomeBlock+photoBlock+'<div class="guild-hero"><span class="guild-kicker">GUILDE OFFICIELLE HACHE</span><h3>'+esc(g.name||data.guild?.name||'Ma guilde')+'</h3><p class="guild-muted">UID '+esc(g.guildId)+' · Niveau '+esc(g.level||data.guild?.level||'—')+' · Région '+esc(g.region||'—')+'</p><span class="guild-role">'+roleName(data.role)+'</span><p class="guild-muted">Chef : '+esc(g.leaderPseudo||data.guild?.leaderPseudo||'—')+' · '+members.length+' membre(s) HACHE · '+officers+'/4 officiers</p></div>'+
+  const welcomeBlock=data.welcomeCreated?'<div class="guild-welcome"><b>Bienvenue, chef ! 👑</b><p>Ton groupe '+esc(g.name)+' est déjà créé dans HASH. Le nom et les informations de ta guilde sont préremplis. Tu peux maintenant choisir sa photo et accueillir tes membres.</p></div>':'';
+  root.innerHTML=welcomeBlock+photoBlock+'<div class="guild-hero"><span class="guild-kicker">GUILDE OFFICIELLE HASH</span><h3>'+esc(g.name||data.guild?.name||'Ma guilde')+'</h3><p class="guild-muted">UID '+esc(g.guildId)+' · Niveau '+esc(g.level||data.guild?.level||'—')+' · Région '+esc(g.region||'—')+'</p><span class="guild-role">'+roleName(data.role)+'</span><p class="guild-muted">Chef : '+esc(g.leaderPseudo||data.guild?.leaderPseudo||'—')+' · '+members.length+' membre(s) HASH · '+officers+'/4 officiers</p></div>'+
    '<div class="guild-toolbar"><span class="guild-muted">Membres de la guilde</span><button type="button" data-guild-action="refresh">Actualiser</button></div>'+
    '<div class="guild-section"><h3>ÉQUIPE DE GUILDE</h3>'+ (members.length?members.map(m=>'<div class="guild-member"><span class="guild-avatar">'+esc((m.pseudo||'?').slice(0,1).toUpperCase())+'</span><div class="guild-member-main"><b>'+esc(m.pseudo)+'</b><small>UID '+esc(m.uid)+'</small><span class="guild-member-role">'+roleName(m.role)+'</span></div>'+
-   (data.role==='leader'&&m.role!=='leader'?(m.role==='officer'?'<button class="remove" data-guild-action="removeOfficer" data-player-id="'+esc(m.playerRecordId)+'">Retirer</button>':officers<4?'<button data-guild-action="appointOfficer" data-player-id="'+esc(m.playerRecordId)+'">Nommer officier</button>':''):'')+'</div>').join(''):'<p class="guild-feedback">Aucun membre HACHE de cette guilde n’a encore été trouvé. Les profils Free Fire doivent être synchronisés.</p>')+'</div>'+
+   (data.role==='leader'&&m.role!=='leader'?(m.role==='officer'?'<button class="remove" data-guild-action="removeOfficer" data-player-id="'+esc(m.playerRecordId)+'">Retirer</button>':officers<4?'<button data-guild-action="appointOfficer" data-player-id="'+esc(m.playerRecordId)+'">Nommer officier</button>':''):'')+'</div>').join(''):'<p class="guild-feedback">Aucun membre HASH de cette guilde n’a encore été trouvé. Les profils Free Fire doivent être synchronisés.</p>')+'</div>'+
    (data.role==='leader'?'<p class="guild-muted">Tu es le chef vérifié par Free Fire. Tu peux désigner quatre officiers au maximum.</p>':'<p class="guild-muted">Seul le chef officiel Free Fire peut modifier les rôles de cette guilde.</p>');
  }
  async function load(refresh=false){
@@ -112,7 +112,7 @@
  async function manage(action,playerRecordId){
   if(busy)return;
   if(action==='refresh'){load(true);return;}
-  if(action==='create'&&!confirm('Créer l’espace officiel HACHE pour cette guilde Free Fire ?'))return;
+  if(action==='create'&&!confirm('Créer l’espace officiel HASH pour cette guilde Free Fire ?'))return;
   if(action==='removeOfficer'&&!confirm('Retirer le rôle d’officier à ce joueur ?'))return;
   busy=true;const root=$('#mouGuildContent');const buttons=root?.querySelectorAll('button');buttons?.forEach(b=>b.disabled=true);
   try{

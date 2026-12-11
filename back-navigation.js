@@ -39,7 +39,7 @@
     const feed = document.getElementById('feedComposer');
     add('feed-composer', feed, () => feed?.querySelector('[data-close]')?.click());
 
-    // Overlays personnalises Hache : profil joueur, menus ..., commentaires.
+    // Overlays personnalises Hash : profil joueur, menus ..., commentaires.
     // On les ferme avec la bonne action (le handler generique cliquerait le
     // premier bouton, ex. "Modifier", au lieu de fermer).
     const ctxMenu = document.querySelector('.mou-post-menu-bd');

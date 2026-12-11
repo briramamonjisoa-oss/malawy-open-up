@@ -34,7 +34,7 @@
     try {
       if (window.MalawyAndroid?.areNotificationsEnabled &&
           !window.MalawyAndroid.areNotificationsEnabled()) {
-        throw new Error('Les notifications sont désactivées pour HACHE. Autorise-les dans les paramètres Android, puis réessaie.');
+        throw new Error('Les notifications sont désactivées pour HASH. Autorise-les dans les paramètres Android, puis réessaie.');
       }
       signupNotification = await prepareSignupNotifications();
       if (notificationStatus) notificationStatus.textContent = '✓ Notifications autorisées et Firebase prêt. Tu peux envoyer ta demande.';
@@ -55,7 +55,7 @@
     // « Activer les notifications » dans le panneau Notifications.
     const getToken = window.MalawyNotifications?.getAndroidFcmToken;
     if (typeof getToken !== 'function') {
-      return Promise.reject(new Error('Le service Firebase n’est pas prêt. Ferme puis rouvre HACHE et réessaie.'));
+      return Promise.reject(new Error('Le service Firebase n’est pas prêt. Ferme puis rouvre HASH et réessaie.'));
     }
     return getToken();
   }
@@ -70,11 +70,11 @@
   async function prepareBrowserNotifications() {
     if (!window.isSecureContext || !('Notification' in window) ||
         !('serviceWorker' in navigator) || !('PushManager' in window)) {
-      throw new Error('Les notifications ne sont pas prises en charge ici. Ouvre HACHE dans Chrome ou dans son application Android.');
+      throw new Error('Les notifications ne sont pas prises en charge ici. Ouvre HASH dans Chrome ou dans son application Android.');
     }
     const permission = await Notification.requestPermission();
     if (permission !== 'granted') {
-      throw new Error('Autorisation refusée. Dans les paramètres du téléphone, autorise les notifications pour HACHE, puis réessaie.');
+      throw new Error('Autorisation refusée. Dans les paramètres du téléphone, autorise les notifications pour HASH, puis réessaie.');
     }
     const registration = await navigator.serviceWorker.ready;
     let subscription = await registration.pushManager.getSubscription();
@@ -143,7 +143,7 @@
         if (!response.ok) throw new Error(result.error || 'Impossible de créer ton compte. Réessaie.');
         if (!result.token) throw new Error('Le serveur n’a pas renvoyé de session. Réessaie.');
         localStorage.setItem('mou_player_token', result.token);
-        message.textContent = result.message || 'Profil vérifié ! Bienvenue sur HACHE.';
+        message.textContent = result.message || 'Profil vérifié ! Bienvenue sur HASH.';
         window.dispatchEvent(new Event('mou:player-auth'));
         window.dispatchEvent(new Event('mou:signup-success'));
         form.reset();

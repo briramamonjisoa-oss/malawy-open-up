@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HASH — notifications SYSTÈME</title>
+<style>
+  *{box-sizing:border-box;}
+  body{margin:0;min-height:100vh;font-family:Arial,Helvetica,sans-serif;color:#f3ead4;background:linear-gradient(180deg,#111,#050505);}
+  .app{max-width:420px;margin:0 auto;padding:16px;transition:filter .3s;}
+  .app.dim{filter:blur(3px) brightness(.45);}
+  .bar{height:44px;border-radius:12px;background:#141416;margin-bottom:14px;}
+  .post{background:#141416;border-radius:14px;height:120px;margin-bottom:12px;border:1px solid rgba(255,255,255,.05);}
+  .demo{display:block;margin:10px auto 20px;padding:10px 16px;border-radius:12px;border:1px solid #e2ca91;background:#1a160b;color:#e2ca91;font-weight:700;cursor:pointer;}
+
+  .sys-wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px 20px;overflow-y:auto;
+    background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .25s;}
+  .sys-wrap.show{opacity:1;pointer-events:auto;}
+
+  .stack{display:flex;flex-direction:column;align-items:center;width:min(310px,82vw);margin:auto 0;}
+  .sys{position:relative;width:100%;opacity:0;
+    transform:translate(var(--x),18px) rotate(var(--r)) scale(.94);
+    transition:opacity .3s,transform .4s cubic-bezier(.2,1.3,.4,1),filter .3s;}
+  .sys.in{opacity:1;transform:translate(var(--x),0) rotate(var(--r));}
+  .sys + .sys{margin-top:-14px;}
+  .sys.back{filter:brightness(.9);}
+  .sys.out{opacity:0;transform:translate(calc(var(--x) + 60px),0) rotate(8deg) scale(.9);}
+  .sys-title{display:flex;justify-content:center;margin-bottom:6px;position:relative;z-index:1;}
+  .sys-title span{padding:5px 18px;border:1px solid rgba(226,202,145,.75);border-radius:999px;background:rgba(8,8,8,.72);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#e2ca91;font-weight:900;letter-spacing:.35em;font-size:11px;
+    box-shadow:0 0 16px rgba(226,202,145,.25),inset 0 0 10px rgba(226,202,145,.12);}
+  .sys-box{position:relative;border:1px solid rgba(226,202,145,.6);border-radius:20px;background:rgba(6,6,6,.93);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:24px 20px 18px;text-align:center;
+    box-shadow:0 0 26px rgba(226,202,145,.16),inset 0 0 20px rgba(226,202,145,.08);}
+  .sys-box::before{content:"";position:absolute;inset:6px;border-radius:15px;border:1px solid rgba(226,202,145,.15);pointer-events:none;}
+  .sys-x{position:absolute;top:9px;left:11px;width:24px;height:24px;border-radius:50%;border:1px solid rgba(226,202,145,.45);background:transparent;color:#e2ca91;font-size:13px;cursor:pointer;line-height:1;z-index:2;}
+  .sys-kind{font-size:10px;letter-spacing:.2em;color:#928875;margin-bottom:8px;}
+  .sys-msg{font-size:15px;line-height:1.5;color:#fff;min-height:1.5em;}
+  .sys-msg b{color:#e2ca91;}
+  .cur{display:inline-block;width:2px;height:1.05em;background:#e2ca91;margin-left:2px;vertical-align:-2px;animation:blink .7s steps(1) infinite;}
+  @keyframes blink{50%{opacity:0;}}
+  .sys-line{height:1px;margin:12px auto 0;width:60%;background:linear-gradient(90deg,transparent,rgba(226,202,145,.6),transparent);}
+  .sys-actions{display:flex;gap:10px;justify-content:center;margin-top:14px;}
+  .sys-actions button{padding:8px 15px;border-radius:12px;font-weight:700;font-size:12px;cursor:pointer;}
+  .ok{border:0;background:linear-gradient(145deg,#e2ca91,#c9972e);color:#1a1206;}
+  .no{border:1px solid rgba(226,202,145,.4);background:transparent;color:#e2ca91;}
+  .wait{opacity:0;transform:translateY(5px);}
+  .sys-kind,.sys-line,.sys-actions{transition:opacity .35s,transform .35s;}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="bar"></div><div class="post"></div><div class="post"></div><div class="post"></div>
+  <button class="demo" onclick="demo()">▶ Simuler 3 notifications</button>
+</div>
+<div class="sys-wrap" id="wrap"><div class="stack" id="stack"></div></div>
+
+<script>
+  const wrap=document.getElementById('wrap'),app=document.getElementById('app'),stack=document.getElementById('stack');
+  const POS=[[0,0,-1.5],[-16,0,1.5],[14,0,-1.5],[-10,0,1.2],[12,0,-1.2]];let count=0;
+  // exemples : parts = [texte, doré?] ; \n = retour à la ligne
+  const NOTIFS=[
+    {kind:'NOUVELLE DEMANDE',parts:[['ᴄɪᴀ ᴍᴀʙᴇʟ',true],[" vous a envoyé\nune demande d'ami.",false]],btns:[['Accepter','ok'],['Plus tard','no']]},
+    {kind:'TOURNOI',parts:[['1 v 1 Open Challenge',true],[' commence\ndans 30 minutes.',false]],btns:[['Voir','ok']]},
+    {kind:"MESSAGE DE L'ADMIN",parts:[['Maintenance ce soir à 23 h.\nMerci de votre patience.',false]],btns:[['OK','ok']]},
+  ];
+  let queue=[],typing=false;
+
+  function build(n){
+    const el=document.createElement('div');el.className='sys';
+    el.innerHTML='<div class="sys-title"><span>SYSTÈME</span></div><div class="sys-box">'+
+      '<button class="sys-x" aria-label="Fermer">✕</button>'+
+      '<div class="sys-kind wait">'+n.kind+'</div><div class="sys-msg"></div>'+
+      '<div class="sys-line wait"></div><div class="sys-actions wait">'+
+      n.btns.map(b=>'<button class="'+b[1]+'">'+b[0]+'</button>').join('')+'</div></div>';
+    el.querySelector('.sys-x').onclick=()=>close(el);
+    el.querySelectorAll('.sys-actions button').forEach(b=>b.onclick=()=>close(el));
+    return el;
+  }
+  function close(el){
+    el._stop=true;el.classList.add('out');
+    setTimeout(()=>{el.remove();const left=stack.querySelectorAll('.sys');if(left.length)left[left.length-1].classList.remove('back');else{count=0;wrap.classList.remove('show');app.classList.remove('dim');}},300);
+  }
+  function typeInto(el,parts,done){
+    const msg=el.querySelector('.sys-msg');const cur=document.createElement('span');cur.className='cur';msg.appendChild(cur);
+    const kind=el.querySelector('.sys-kind'),line=el.querySelector('.sys-line'),acts=el.querySelector('.sys-actions');
+    setTimeout(()=>kind.classList.remove('wait'),120);
+    let p=0,i=0,node=null;
+    function step(){
+      if(el._stop){done();return;}
+      if(p>=parts.length){cur.remove();line.classList.remove('wait');setTimeout(()=>acts.classList.remove('wait'),180);done();return;}
+      const chars=Array.from(parts[p][0]);
+      if(i===0){node=document.createElement(parts[p][1]?'b':'span');msg.insertBefore(node,cur);}
+      const ch=chars[i];
+      if(ch==='\n')node.appendChild(document.createElement('br'));else node.appendChild(document.createTextNode(ch));
+      i++;if(i>=chars.length){p++;i=0;}
+      setTimeout(step,ch===' '?22:38+Math.random()*30);
+    }
+    setTimeout(step,350);
+  }
+  function next(){
+    if(typing||!queue.length)return;
+    typing=true;const n=queue.shift();const el=build(n);
+    const pos=POS[count%POS.length];count++;
+    el.style.setProperty('--x',pos[0]+'px');el.style.setProperty('--y',pos[1]+'px');el.style.setProperty('--r',pos[2]+'deg');
+    stack.querySelectorAll('.sys').forEach(o=>o.classList.add('back'));
+    el.style.zIndex=count;stack.appendChild(el);
+    wrap.classList.add('show');app.classList.add('dim');
+    requestAnimationFrame(()=>el.classList.add('in'));
+    typeInto(el,n.parts,()=>{typing=false;setTimeout(next,250);});
+  }
+  function push(n){queue.push(n);next();}
+  function demo(){NOTIFS.forEach(push);}
+  setTimeout(demo,600);
+</script>
+</body>
+</html>

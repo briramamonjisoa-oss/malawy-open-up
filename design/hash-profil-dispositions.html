@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HASH — dispositions du profil</title>
+<style>
+  :root{--gold:#e2ca91;--gold2:#c9972e;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:#070708;color:#f3ead4;font-family:Arial,Helvetica,sans-serif;}
+  .phone{max-width:420px;margin:16px auto;background:#0b0b0d;border:1px solid rgba(226,202,145,.25);border-radius:22px;overflow:hidden;}
+  .hdr{padding:18px 16px 10px;display:flex;align-items:center;gap:12px;border-bottom:1px solid rgba(255,255,255,.06);}
+  .ava{width:52px;height:52px;border-radius:50%;background:linear-gradient(145deg,#2a2112,#000);border:2px solid var(--gold);display:grid;place-items:center;font-weight:900;color:var(--gold);font-size:22px;}
+  .who b{display:block;font-size:16px;color:#fff;}
+  .who small{color:#928875;}
+
+  .sectionbar{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 6px;position:relative;}
+  .sectionbar h3{margin:0;font-size:13px;letter-spacing:.14em;color:var(--gold);font-weight:800;}
+  .dots{width:34px;height:34px;border-radius:10px;border:1px solid rgba(226,202,145,.3);background:#141208;color:var(--gold);font-size:18px;cursor:pointer;display:grid;place-items:center;}
+  /* menu qui s'ouvre au clic sur ⋮ */
+  .menu{position:absolute;right:16px;top:48px;background:#15130c;border:1px solid rgba(226,202,145,.35);border-radius:14px;padding:6px;box-shadow:0 12px 30px rgba(0,0,0,.6);z-index:5;display:none;min-width:150px;}
+  .menu.open{display:block;}
+  .menu .mt{font-size:10px;letter-spacing:.12em;color:#928875;padding:6px 10px;}
+  .menu button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:0;background:transparent;color:#f3ead4;border-radius:9px;cursor:pointer;font-size:13px;text-align:left;}
+  .menu button:hover{background:rgba(226,202,145,.1);}
+  .menu button.sel{background:linear-gradient(145deg,var(--gold),var(--gold2));color:#1a1206;font-weight:800;}
+  .menu .ic{display:flex;gap:2px;}
+  .menu .ic i{display:block;background:currentColor;border-radius:1px;}
+  .saved{position:absolute;right:16px;top:48px;background:#15130c;border:1px solid rgba(226,202,145,.35);color:var(--gold);border-radius:10px;padding:8px 12px;font-size:12px;z-index:6;display:none;}
+  .saved.show{display:block;}
+
+  .posts{padding:6px 14px 20px;}
+  .grid{display:grid;gap:6px;}
+  .m1 .grid{grid-template-columns:1fr;}
+  .m2 .grid{grid-template-columns:repeat(2,1fr);}
+  .m3 .grid{grid-template-columns:repeat(3,1fr);}
+  .tile{position:relative;aspect-ratio:1/1;border-radius:10px;background-size:cover;background-position:center;overflow:hidden;border:1px solid rgba(255,255,255,.06);}
+  .m1 .tile{aspect-ratio:16/10;}
+  .tile .ov{position:absolute;left:0;right:0;bottom:0;padding:7px 9px;font-size:12px;background:linear-gradient(transparent,rgba(0,0,0,.78));color:#fff;}
+  .tile .pl{position:absolute;inset:0;display:grid;place-items:center;color:var(--gold);font-size:22px;opacity:.85;}
+  .tile .st{position:absolute;top:6px;right:8px;font-size:11px;color:#fff;text-shadow:0 1px 3px #000;}
+  .note{max-width:420px;margin:0 auto 24px;color:#928875;font-size:12px;text-align:center;padding:0 16px;line-height:1.5;}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="hdr">
+    <div class="ava">H</div>
+    <div class="who"><b>ᴄɪᴀ ɪsᴀɢɪ</b><small>Profil · HASH</small></div>
+  </div>
+
+  <div class="sectionbar">
+    <h3>MES PUBLICATIONS</h3>
+    <button class="dots" id="dotsBtn" title="Disposition">⋮</button>
+    <div class="menu" id="menu">
+      <div class="mt">DISPOSITION</div>
+      <button data-m="1"><span class="ic"><i style="width:16px;height:4px"></i></span> Grille 1</button>
+      <button data-m="2" class="sel"><span class="ic"><i style="width:7px;height:7px"></i><i style="width:7px;height:7px"></i></span> Grille 2</button>
+      <button data-m="3"><span class="ic"><i style="width:5px;height:5px"></i><i style="width:5px;height:5px"></i><i style="width:5px;height:5px"></i></span> Grille 3</button>
+    </div>
+    <div class="saved" id="saved">✓ Enregistré</div>
+  </div>
+
+  <div class="posts m2" id="posts">
+    <div class="grid">
+      <div class="tile" style="background:linear-gradient(135deg,#3a2e12,#0a0a0a)"><div class="st">❤ 42</div><div class="ov">🔥 Victoire Clash Squad</div></div>
+      <div class="tile" style="background:linear-gradient(135deg,#123a30,#0a0a0a)"><div class="st">❤ 67</div><div class="ov">18 kills en BR</div></div>
+      <div class="tile" style="background:linear-gradient(135deg,#2a123a,#0a0a0a)"><div class="pl">✎</div><div class="ov">Tournoi samedi ?</div></div>
+      <div class="tile" style="background:linear-gradient(135deg,#3a1212,#0a0a0a)"><div class="st">👑</div><div class="ov">Top 1</div></div>
+      <div class="tile" style="background:linear-gradient(135deg,#12243a,#0a0a0a)"><div class="ov">Mon squad</div></div>
+      <div class="tile" style="background:linear-gradient(135deg,#333a12,#0a0a0a)"><div class="ov">Highlight</div></div>
+    </div>
+  </div>
+</div>
+<p class="note">Appuie sur <b>⋮</b> → choisis Grille 1, 2 ou 3 → ça s'enregistre.<br>Ce bouton n'apparaît que pour le propriétaire. Un visiteur voit seulement la grille choisie.</p>
+
+<script>
+  const dotsBtn=document.getElementById('dotsBtn'), menu=document.getElementById('menu'),
+        posts=document.getElementById('posts'), saved=document.getElementById('saved');
+  dotsBtn.addEventListener('click',()=>menu.classList.toggle('open'));
+  document.addEventListener('click',e=>{if(!menu.contains(e.target)&&e.target!==dotsBtn)menu.classList.remove('open');});
+  menu.querySelectorAll('button').forEach(b=>{
+    b.addEventListener('click',()=>{
+      menu.querySelectorAll('button').forEach(x=>x.classList.remove('sel'));
+      b.classList.add('sel');
+      posts.className='posts m'+b.dataset.m;
+      menu.classList.remove('open');
+      saved.classList.add('show');setTimeout(()=>saved.classList.remove('show'),1200);
+    });
+  });
+</script>
+</body>
+</html>

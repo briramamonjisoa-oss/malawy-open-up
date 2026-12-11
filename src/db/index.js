@@ -48,7 +48,8 @@ const PLAYER_COLS = {
   'Défaites': 'losses',
   'Matchs joués': 'matches_played',
   'Dernière activité': 'last_seen',
-  'Dernière activité Cercle': 'circle_seen'
+  'Dernière activité Cercle': 'circle_seen',
+  'Disposition publications': 'post_layout'
 };
 const PUSH_COLS = {
   'Endpoint': 'endpoint',

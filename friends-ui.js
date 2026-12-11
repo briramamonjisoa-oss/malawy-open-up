@@ -19,7 +19,7 @@
     section.className = 'mou-friends';
     section.innerHTML = `
       <header class="mou-friends-head">
-        <div><span class="mou-friends-kicker">HACHE COMMUNITY</span><h3>Mon réseau</h3><p>Retrouve les joueurs et gère tes amitiés.</p></div>
+        <div><span class="mou-friends-kicker">HASH COMMUNITY</span><h3>Mon réseau</h3><p>Retrouve les joueurs et gère tes amitiés.</p></div>
         <span class="mou-friends-mark" aria-hidden="true">✦</span>
       </header>
       <div class="mou-friends-stats">
@@ -125,7 +125,7 @@
   function row(name, subtitle, actions, publicProfile = false, online = null, circleOnline = false) {
     const safeName = name || 'Joueur';
     const profileAttrs = publicProfile ? ' data-public-player="' + esc(safeName) + '" role="button" tabindex="0" aria-label="Voir le profil de ' + esc(safeName) + '"' : '';
-    const presence = online === null ? '' : '<span class="mou-friend-presence' + (online ? ' is-online' : '') + '" title="' + (online ? 'En ligne sur Hache' : 'Hors ligne') + '" aria-label="' + (online ? 'En ligne sur Hache' : 'Hors ligne') + '"></span>';
+    const presence = online === null ? '' : '<span class="mou-friend-presence' + (online ? ' is-online' : '') + '" title="' + (online ? 'En ligne sur Hash' : 'Hors ligne') + '" aria-label="' + (online ? 'En ligne sur Hash' : 'Hors ligne') + '"></span>';
     const circleMark = online === null ? '' : '<span class="mou-circle-medallion' + (circleOnline ? ' is-active' : '') + (online ? ' is-online' : '') + '" title="' + (circleOnline ? 'Actif dans le Cercle' : 'Pas actif dans le Cercle') + '" aria-label="' + (circleOnline ? 'Actif dans le Cercle' : 'Pas actif dans le Cercle') + '">H</span>';
     return '<article class="mou-friend-row"><div class="mou-friend-person"' + profileAttrs + ' >' + presence + circleMark + '<span class="mou-friend-avatar">' + esc(String(safeName).slice(0,1).toUpperCase()) + '</span><span class="mou-friend-copy"><b>' + esc(safeName) + '</b><small>' + esc(subtitle || '') + '</small></span></div><div class="mou-friend-actions">' + actions + '</div></article>';
   }
@@ -143,7 +143,7 @@
       document.getElementById('mouRequestsCount').textContent = String(incoming.length);
       document.getElementById('mouRequestsBadge').textContent = String(incoming.length);
       document.getElementById('mouFriendIncoming').innerHTML = incoming.map(x => row(x.pseudo, 'Demande reçue', '<button data-friend-accept="' + esc(x.id) + '">Accepter</button><button data-friend-refuse="' + esc(x.id) + '">Refuser</button>')).join('') || empty('Aucune nouvelle demande pour le moment.');
-      document.getElementById('mouFriendAccepted').innerHTML = accepted.map(x => row(x.pseudo, (x.online ? 'En ligne sur Hache' : 'Hors ligne') + (x.circleOnline ? ' · Actif dans le Cercle' : ''), '<button data-friend-remove="' + esc(x.id) + '">Retirer</button>', false, !!x.online, !!x.circleOnline)).join('') || empty('Ta liste est vide. Passe dans « Découvrir » pour rechercher des joueurs.');
+      document.getElementById('mouFriendAccepted').innerHTML = accepted.map(x => row(x.pseudo, (x.online ? 'En ligne sur Hash' : 'Hors ligne') + (x.circleOnline ? ' · Actif dans le Cercle' : ''), '<button data-friend-remove="' + esc(x.id) + '">Retirer</button>', false, !!x.online, !!x.circleOnline)).join('') || empty('Ta liste est vide. Passe dans « Découvrir » pour rechercher des joueurs.');
     } catch (error) { if (message) message.textContent = error.message; }
   }
   async function loadSuggestions() {
@@ -156,7 +156,7 @@
       target.innerHTML = (data.players || []).filter(p => !blk.has(p.id)).map(p => {
         const action = '<button data-friend-add="' + esc(p.id) + '">Ajouter</button>';
         return row(p.pseudo, p.reason || 'Joueur à découvrir', action, true);
-      }).join('') || empty('Pas encore de suggestion. Invite des joueurs à rejoindre HACHE !');
+      }).join('') || empty('Pas encore de suggestion. Invite des joueurs à rejoindre HASH !');
     } catch (error) { target.innerHTML = empty(error.message); }
   }
   async function search(q) {

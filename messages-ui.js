@@ -33,7 +33,7 @@ async function request(path,options={}){
 function mountGuildCard(){
  if($('mouGuildMessengerCard'))return $('mouGuildMessengerCard');
  const card=document.createElement('section');card.id='mouGuildMessengerCard';card.hidden=true;
- card.innerHTML='<div class="mou-guild-card-mark">✦</div><div class="mou-guild-card-copy"><span class="mou-guild-card-kicker">HACHE · GUILDE OFFICIELLE</span><b class="mou-guild-card-title"></b><p class="mou-guild-card-desc"></p></div><button type="button" class="mou-guild-card-action" hidden></button>';
+ card.innerHTML='<div class="mou-guild-card-mark">✦</div><div class="mou-guild-card-copy"><span class="mou-guild-card-kicker">HASH · GUILDE OFFICIELLE</span><b class="mou-guild-card-title"></b><p class="mou-guild-card-desc"></p></div><button type="button" class="mou-guild-card-action" hidden></button>';
  const style=document.createElement('style');style.id='mouGuildMessengerStyles';style.textContent=`
  #mouGuildMessengerCard{box-sizing:border-box;display:flex;align-items:center;gap:13px;margin:0 0 15px;padding:15px;border:1px solid rgba(216,193,138,.28);border-radius:18px;background:radial-gradient(ellipse at 0 0,rgba(216,193,138,.14),transparent 55%),linear-gradient(145deg,#1b1915,#090a0c);color:#f3eee4;box-shadow:0 12px 30px rgba(0,0,0,.2)}
  #mouGuildMessengerCard[hidden]{display:none}
@@ -155,7 +155,7 @@ async function openSenderProfile(id){
   if(!modal){modal=document.createElement('div');modal.id='mouSenderProfileModal';modal.className='mou-sender-profile-modal';modal.innerHTML='<section><button type="button" class="close" aria-label="Fermer">×</button><div class="avatar"></div><h3 class="name"></h3><p class="uid"></p><div class="stats"></div></section>';document.body.append(modal);modal.addEventListener('click',e=>{if(e.target===modal||e.target.closest('.close'))modal.hidden=true;});}
   modal.querySelector('.avatar').innerHTML=player.photo?'<img src="'+esc(player.photo)+'" alt="">':esc(String(player.pseudo||'?').slice(0,1).toUpperCase());
   modal.querySelector('.name').textContent=player.pseudo||'Joueur';
-  modal.querySelector('.uid').textContent='UID Free Fire : '+(player.playerId||'Non renseigné');
+  modal.querySelector('.uid').innerHTML='UID Free Fire : <span class="selectable">'+String(player.playerId||'Non renseigné').replace(/[<>&"]/g,'')+'</span>'+(player.playerId?' <button type="button" class="mou-copy-btn" data-copy="'+String(player.playerId).replace(/[^0-9A-Za-z]/g,'')+'">Copier</button>':'');
   modal.querySelector('.stats').innerHTML='<span><b>'+Number(player.points||0)+'</b> Points</span><span><b>'+Number(player.wins||0)+'</b> Victoires</span><span><b>'+Number(player.losses||0)+'</b> Défaites</span>';
   modal.hidden=false;
  }catch(e){status(e.message);}
