@@ -108,12 +108,26 @@ export default {
       TURN_USERNAME: env.TURN_USERNAME,
       TURN_CREDENTIAL: env.TURN_CREDENTIAL
     };
-    ctx.waitUntil(Promise.allSettled([
+    // Le quota Free Fire se réinitialise à 00:00 Asia/Dhaka (18:00 UTC).
+    // Le cron général reste toutes les 15 minutes pour les autres tâches,
+    // mais la synchronisation des profils ne tourne qu'une fois par jour.
+    const scheduledAt = new Date(controller.scheduledTime || Date.now());
+    const runDailyFreeFireSync = scheduledAt.getUTCHours() === 18 && scheduledAt.getUTCMinutes() === 0;
+    const tasks = [
       handlers.tournaments({httpMethod:"GET",headers:{},body:""}),
-      handlers.players({httpMethod:"GET",headers:{},body:"",queryStringParameters:{syncOnly:"1"}}),
       notifications.processScheduledNotifications(env),
       db.deleteExpiredCalls()
-    ]));
+    ];
+    if (runDailyFreeFireSync) {
+      tasks.push(handlers.players({
+        httpMethod:"GET",
+        headers:{},
+        body:"",
+        queryStringParameters:{syncOnly:"1"},
+        isScheduled:true
+      }));
+    }
+    ctx.waitUntil(Promise.allSettled(tasks));
   },
   async fetch(request, env) {
     const url = new URL(request.url);
