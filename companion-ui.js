@@ -180,9 +180,19 @@
     if (window.MOU_SHOW) window.MOU_SHOW(p); else { const t = document.querySelector('[data-tab="' + p + '"]'); if (t) t.click(); }
     await wait(reduced ? 90 : 430);
   }
+  function isVisible(el) {
+    if (!el) return false; const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false;
+    const cs = getComputedStyle(el); return cs.visibility !== 'hidden' && cs.display !== 'none' && cs.opacity !== '0';
+  }
+  // Attend le premier élément VISIBLE correspondant (évite de pointer un doublon caché).
   async function waitFor(sel, timeout) {
     const t0 = Date.now(); timeout = timeout || 1600;
-    for (;;) { const el = document.querySelector(sel); if (el) return el; if (Date.now() - t0 > timeout) return null; await wait(70); }
+    for (;;) {
+      const els = document.querySelectorAll(sel);
+      for (const el of els) { if (isVisible(el)) return el; }
+      if (Date.now() - t0 > timeout) { for (const el of els) return el; return null; }
+      await wait(70);
+    }
   }
   function highlight(el) { if (lastHl) lastHl.classList.remove('mou-cmp-hl'); el.classList.add('mou-cmp-hl'); lastHl = el; }
   function unhighlight() { if (lastHl) { lastHl.classList.remove('mou-cmp-hl'); lastHl = null; } }
@@ -197,11 +207,13 @@
         if (step.open) { const o = document.querySelector(step.open); if (o) { try { o.click(); } catch (e) {} await wait(reduced ? 80 : 280); } }
         const el = await waitFor(step.sel, 1700);
         if (!el) { await guideSay('Hmm, je ne trouve pas ça ici 🤔 ça a peut-être changé de place.', { x: home().x - 150, y: home().y + 60 }); await wait(1300); continue; }
-        try { el.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' }); } catch (e) {}
-        await wait(reduced ? 80 : 280);
+        // Défilement INSTANTANÉ (sinon la position bouge et le compagnon vise à côté), puis on mesure.
+        try { el.scrollIntoView({ block: 'center', behavior: 'auto' }); } catch (e) {}
+        await wait(320);
         const r = el.getBoundingClientRect();
         const tx = clamp(r.left + r.width / 2 - 27, 6, vw() - 60);
         let ty = r.top - 62, below = false; if (ty < safeTop() + 6) { ty = r.bottom + 10; below = true; }
+        ty = clamp(ty, safeTop(), window.innerHeight - 64);
         await moveTo(tx, ty); highlight(el);
         await guideSay(step.say, { x: clamp(tx - 150, 8, vw() - 238), y: below ? ty + 58 : Math.max(safeTop() + 2, ty - 4) });
         await wait(1800); unhighlight();
@@ -314,20 +326,25 @@
   }
 
   function applyVisibility() {
-    const show = !!S() && !state.hidden;
+    // Visibilité basée sur le TOKEN (stable) et non sur MOU_SELF() qui peut être null le temps
+    // du chargement du profil -> le compagnon apparaît tout de suite et ne clignote pas.
+    const show = !!token() && !state.hidden;
     if (pet) pet.style.display = show ? '' : 'none';
     if (!show) hideBubble();
   }
 
   // ---------- synchro données ----------
   function syncState() {
-    const s = S(); if (!s) return;
-    if (typeof s.companion === 'string') state.companion = s.companion;
-    state.muted = !!s.companionMuted; state.hidden = !!s.companionHidden;
-    state.tourDone = !!s.tourDone; state.premiumUntil = s.premiumUntil || '';
-    state.unlocks = s.companionUnlocks || { premium: false, fossa: false };
-    setPetSvg(state.companion); applyVisibility(); injectProfileButton();
-    if (!synced) {
+    const s = S();
+    if (s) {
+      if (typeof s.companion === 'string') state.companion = s.companion;
+      state.muted = !!s.companionMuted; state.hidden = !!s.companionHidden;
+      state.tourDone = !!s.tourDone; state.premiumUntil = s.premiumUntil || '';
+      state.unlocks = s.companionUnlocks || { premium: false, fossa: false };
+      setPetSvg(state.companion);
+    }
+    applyVisibility(); injectProfileButton();
+    if (s && !synced) {
       synced = true;
       if (!state.tourDone && !state.hidden) setTimeout(() => { if (!state.tourDone) runTour(); }, 2600);
     }
@@ -344,6 +361,8 @@
   function start() {
     if (started) return; started = true; styles(); build(); applyVisibility();
     syncState();
+    // Apparition rapide : on vérifie souvent au démarrage jusqu'à ce que le profil soit chargé.
+    let ticks = 0; const fast = setInterval(() => { syncState(); if (++ticks > 40 || (S() && synced)) clearInterval(fast); }, 700);
     setInterval(syncState, 20000);
     setInterval(() => speakTick(false), 60000);
     setTimeout(() => { if (!state.tourDone) return; speakTick(true); }, 5000);
