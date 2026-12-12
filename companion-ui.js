@@ -41,7 +41,9 @@
 #mouCmpBubble{position:fixed;z-index:90001;max-width:230px;background:linear-gradient(180deg,#fff7e6,#fdeecb);color:#4a3b1f;border:1px solid rgba(201,137,63,.45);border-radius:16px;padding:9px 12px;font:600 13.5px/1.35 Inter,Arial,sans-serif;box-shadow:0 8px 22px rgba(120,80,20,.22);opacity:0;transform:translateY(4px);transition:opacity .22s,transform .22s;pointer-events:none}
 #mouCmpBubble.show{opacity:1;transform:none}
 #mouCmpBubble b{color:#b5712a}
-#mouCmpBubble:before{content:"";position:absolute;left:-7px;top:14px;width:12px;height:12px;background:#fff7e6;border-left:1px solid rgba(201,137,63,.45);border-bottom:1px solid rgba(201,137,63,.45);transform:rotate(45deg)}
+#mouCmpBubble:before{content:"";position:absolute;left:var(--ptr,22px);width:12px;height:12px;background:#fff7e6;transform:rotate(45deg)}
+#mouCmpBubble.up:before{top:-7px;border-left:1px solid rgba(201,137,63,.45);border-top:1px solid rgba(201,137,63,.45)}
+#mouCmpBubble.down:before{bottom:-7px;border-right:1px solid rgba(201,137,63,.45);border-bottom:1px solid rgba(201,137,63,.45)}
 .mou-cmp-cur{display:inline-block;width:2px;height:1em;background:#b5712a;vertical-align:-2px;margin-left:1px;animation:mouCmpBl .7s steps(1) infinite}
 @keyframes mouCmpBl{50%{opacity:0}}
 .mou-cmp-hl{outline:3px solid #e6b24e !important;outline-offset:4px;border-radius:12px;box-shadow:0 0 0 6px rgba(230,178,78,.22) !important;transition:outline-color .2s}
@@ -117,6 +119,20 @@
 
   // ---------- bulle ----------
   function placeBubble(x, y) { bubble.style.left = clamp(x, 8, vw() - 238) + 'px'; bubble.style.top = Math.max(safeTop() + 2, y) + 'px'; }
+  // Place la bulle SOUS le compagnon (ou au-dessus si pas de place en bas), centrée sur lui,
+  // largeur fixe proportionnée, pointe orientée vers l'animal -> ne cache jamais le compagnon.
+  function placeNearPet(html) {
+    const w = Math.min(230, vw() - 24); bubble.style.width = w + 'px';
+    bubble.innerHTML = html; bubble.classList.add('show'); // mesure la hauteur finale
+    const bh = bubble.offsetHeight || 44, petH = minimized ? 38 : 54, petCx = px + (minimized ? 19 : 27);
+    let top, cls;
+    if (py + petH + 10 + bh <= window.innerHeight - 6) { top = py + petH + 8; cls = 'up'; }
+    else { top = Math.max(safeTop() + 2, py - 8 - bh); cls = 'down'; }
+    const left = clamp(petCx - w / 2, 8, Math.max(8, vw() - 8 - w));
+    bubble.classList.remove('up', 'down'); bubble.classList.add(cls);
+    bubble.style.left = left + 'px'; bubble.style.top = top + 'px';
+    bubble.style.setProperty('--ptr', clamp(petCx - left - 6, 14, w - 20) + 'px');
+  }
   function hideBubble() { bubble.classList.remove('show'); }
   function typeInto(html) {
     return new Promise(res => {
@@ -130,7 +146,7 @@
   }
   async function say(html, holdMs) {
     if (state.muted || state.hidden) return;
-    placeBubble(px + 58, py + 4); blip(); await typeInto(html);
+    placeNearPet(html); blip(); await typeInto(html);
     clearTimeout(bubble._h); bubble._h = setTimeout(hideBubble, holdMs || 4200);
   }
 
@@ -196,7 +212,7 @@
   }
   function highlight(el) { if (lastHl) lastHl.classList.remove('mou-cmp-hl'); el.classList.add('mou-cmp-hl'); lastHl = el; }
   function unhighlight() { if (lastHl) { lastHl.classList.remove('mou-cmp-hl'); lastHl = null; } }
-  async function guideSay(html, pos) { placeBubble(pos.x, pos.y); blip(); await typeInto(html); }
+  async function guideSay(html) { placeNearPet(html); blip(); await typeInto(html); }
 
   async function runGuide(entry) {
     if (guiding || !entry) return; guiding = true; hideBubble();
@@ -373,5 +389,5 @@
   window.addEventListener('mou:app-ready', () => setTimeout(syncState, 400));
   window.MOU_COMPANION_OPEN = openControls; // pour un éventuel accès depuis les réglages
   window.MOU_GUIDE_RUN = runGuide;          // lance un guide par programme (tests / futur)
-  window.__mouCmp = { state, moveTo, highlight, placeBubble, typeInto, pet: () => pet, bubble: () => bubble };
+  window.__mouCmp = { state, moveTo, highlight, placeBubble, placeNearPet, typeInto, pet: () => pet, bubble: () => bubble };
 })();
