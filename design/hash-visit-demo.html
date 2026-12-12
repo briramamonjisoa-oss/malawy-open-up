@@ -1,0 +1,18 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HASH — profil visité (démo)</title>
+<style>body{margin:0;background:#0b0b0d;height:760px;color:#eee;font-family:Inter,Arial}
+.prof{padding:70px 0 16px}.card{margin:14px;padding:18px;border-radius:16px;background:linear-gradient(160deg,#1c1913,#0b0b0d);border:1px solid rgba(255,255,255,.06)}
+#mppPostsHost{margin:14px;min-height:120px;border-radius:14px;background:linear-gradient(160deg,#241c10,#0b0b0d);border:1px solid rgba(226,202,145,.2);display:grid;place-items:center;color:#8a8478}
+.mpp-btn{display:block;margin:14px;padding:13px 16px;border-radius:12px;border:1px solid #e3c87d;background:#1a160b;color:#e3c87d;font-weight:800;width:calc(100% - 28px);box-sizing:border-box}</style>
+<script src="../companion-pets.js"></script><script src="../src/companion/guide-map.js"></script></head>
+<body>
+<div class="prof"><div class="card"><b>VOLKOV</b><br><small style="color:#8a8478">UID 123456789 · Héroïque</small></div>
+<div id="mppPostsHost">Publications de Volkov</div>
+<button class="mpp-btn" data-mpp-add>Ajouter en ami</button></div>
+<script src="../companion-ui.js"></script>
+<script>
+window.MOU_SELF=()=>({id:'me',pseudo:'Moi',companion:'maki',tourDone:true,companionUnlocks:{premium:false,fossa:false}});
+localStorage.setItem('mou_player_token','demo');
+localStorage.removeItem('mou_cmp_welcomed_volkov1');
+setTimeout(()=>{ window.dispatchEvent(new CustomEvent('mou:profile-open',{detail:{player:{id:'volkov1',pseudo:'Volkov',companion:'zebu',companionWelcome:'Bienvenue chez le champion ! 🏆',companionWelcomeOn:true}}})); }, 350);
+</script></body></html>
