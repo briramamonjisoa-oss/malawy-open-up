@@ -416,8 +416,11 @@
     mic.addEventListener('pointerdown', e => { e.preventDefault(); startMic(mic); });
     const micUp = () => stopMic(mic);
     mic.addEventListener('pointerup', micUp); mic.addEventListener('pointerleave', micUp); mic.addEventListener('pointercancel', micUp);
+    const openedAt = Date.now();
     ov.addEventListener('click', e => {
-      if (e.target === ov || e.target.closest('.mou-cmp-x')) { ov.remove(); return; }
+      // Ignore le clic « fantôme » qui suit le toucher d'ouverture (sinon le panneau se referme aussitôt).
+      if (e.target === ov) { if (Date.now() - openedAt < 400) return; ov.remove(); return; }
+      if (e.target.closest('.mou-cmp-x')) { ov.remove(); return; }
       if (e.target.closest('.mou-cmp-send')) { ask(input.value); return; }
       const chip = e.target.closest('[data-chip]'); if (chip) { ask(chip.dataset.chip); return; }
       const b = e.target.closest('[data-guide]'); if (b) { const e2 = MAP().find(x => x.id === b.dataset.guide); ov.remove(); if (e2) runGuide(e2); }

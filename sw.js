@@ -1,4 +1,4 @@
-const CACHE = 'malawy-v196';
+const CACHE = 'malawy-v197';
 
 const ASSETS = [
   '/',
@@ -34,7 +34,7 @@ const ASSETS = [
   '/profile-plus.js?v=pp-1',
   '/companion-pets.js?v=cmp-1',
   '/companion/guide-map.js?v=cmp-1',
-  '/companion-ui.js?v=cmp-4',
+  '/companion-ui.js?v=cmp-5',
   '/manifest.webmanifest',
   '/icon.svg',
   '/assets/freefire-ranks-hd.webp'
