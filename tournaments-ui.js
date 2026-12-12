@@ -296,11 +296,15 @@ function updateAdmin() {
 }
 
 function show() {
+  // Mémorise la position de la page qu'on quitte (même logique que navigation-fix.js).
+  try { const act = document.querySelector('main .page.active'); if (act && act.id && act.id !== 'tournaments') (window.__mouScroll = window.__mouScroll || {})[act.id] = window.scrollY || 0; } catch (e) {}
   $$('.page').forEach(p => p.classList.toggle('active', p.id === 'tournaments'));
   $$('[data-tab]').forEach(b =>
     b.classList.toggle('active', b.dataset.tab === 'tournaments')
   );
-  window.scrollTo(0, 0);
+  const hero = document.getElementById('homeHero'); if (hero) hero.style.display = 'none';
+  // Restauration instantanée (pas d'animation smooth qui fait "monter puis redescendre").
+  try { const de = document.documentElement, prev = de.style.scrollBehavior, y = (window.__mouScroll || {}).tournaments || 0; de.style.scrollBehavior = 'auto'; window.scrollTo(0, y); requestAnimationFrame(() => { window.scrollTo(0, y); de.style.scrollBehavior = prev; }); } catch (e) { window.scrollTo(0, 0); }
   updateAdmin();
   refresh();
 }

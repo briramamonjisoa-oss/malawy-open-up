@@ -50,6 +50,7 @@ function tab(n,remember=true){
  if(remember&&n!==currentPage){pageHistory.push(currentPage);history.pushState({mouPage:n},'','#'+n);}
  try{(window.__mouScroll=window.__mouScroll||{})[currentPage]=window.scrollY||document.documentElement.scrollTop||0;}catch(e){}
  currentPage=n;
+ try{const hero=document.getElementById('homeHero');if(hero)hero.style.display=(n==='home')?'':'none';}catch(e){}
  try{localStorage.setItem('mou_last_page',n);}catch(e){}
  $$('.page').forEach(x=>x.classList.toggle('active',x.id===n));
  $$('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===n));
