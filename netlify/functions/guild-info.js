@@ -39,7 +39,7 @@ exports.handler=async event=>{
   }
   if(event.queryStringParameters?.syncOnly==='1'&&event.isScheduled===true){
    const rows=await db.listGuildCache();
-   const stale=rows.filter(r=>{const at=Date.parse(r.fields?.[F.synced]||'');return !Number.isFinite(at)||Date.now()-at>=12*60*60*1000;}).slice(0,6);
+   const stale=rows.filter(r=>{const at=Date.parse(r.fields?.[F.synced]||'');return !Number.isFinite(at)||Date.now()-at>=12*60*60*1000;}).slice(0,20);
    let checked=0;
    for(const row of stale){const id=String(row.fields?.[F.id]||'').trim();if(!id)continue;try{await sync(env,id);checked++;}catch(error){console.warn('Guild scheduled sync:',id,error.message);}}
    return{statusCode:200,headers,body:JSON.stringify({success:true,checked,remaining:Math.max(0,stale.length-checked)})};
