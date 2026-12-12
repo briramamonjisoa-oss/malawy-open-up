@@ -66,7 +66,7 @@
     <label class="mou-auth-field"><span>UID FREE FIRE</span><input name="playerId" required maxlength="40" inputmode="numeric" pattern="[0-9]{5,40}" autocomplete="username" placeholder="Entre ton UID Free Fire"></label>
     <label class="mou-auth-field"><span>PHOTO DE PROFIL · OBLIGATOIRE</span><input name="photo" type="file" accept="image/*" required></label>
     <label class="mou-auth-field"><span>CRÉE TON CODE PIN</span><input name="pin" type="password" required minlength="4" maxlength="8" inputmode="numeric" pattern="[0-9]{4,8}" autocomplete="new-password" placeholder="4 à 8 chiffres"></label>
-    <button type="button" id="mouSignupEnableNotifications" class="secondary" style="width:100%;margin:12px 0;">🔔 Activer les notifications</button>
+    <button type="button" id="mouSignupEnableNotifications" class="secondary" style="width:100%;margin:12px 0;"><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-2px;margin-right:6px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>Activer les notifications</button>
     <p id="mouSignupNotificationStatus" class="access-note" aria-live="polite">Active les notifications avant d’envoyer ta demande.</p>
     <p class="access-note">Les notifications sont obligatoires pour recevoir la confirmation de vérification et les alertes de HASH.</p>
     <button class="primary mou-auth-submit" type="submit">Vérifier et créer mon compte <span aria-hidden="true">↗</span></button>
@@ -132,10 +132,10 @@
 </section>
 
 <section id="messages" class="page mou-messages-page">
- <header class="mou-messages-heading"><div><span class="mou-community-kicker">HASH SOCIAL · PRIVÉ</span><h2>Messages</h2><p>Discute avec tes amis de la communauté</p></div><span class="mou-messages-lock">🔒 PRIVÉ</span></header>
+ <header class="mou-messages-heading"><div><span class="mou-community-kicker">HASH SOCIAL · PRIVÉ</span><h2>Messages</h2><p>Discute avec tes amis de la communauté</p></div><span class="mou-messages-lock"><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-2px;margin-right:4px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>PRIVÉ</span></header>
  <div class="mou-messages-shell">
   <aside class="mou-messages-sidebar"><div class="mou-messages-search"><input id="mouMessageSearch" type="search" placeholder="Rechercher un ami…" autocomplete="off"></div><div id="mouMessageContacts" class="mou-message-contacts"><p class="mou-message-empty">Chargement des amis…</p></div></aside>
-  <section class="mou-chat-panel"><div id="mouChatEmpty" class="mou-chat-empty"><span>✉</span><h3>Ta messagerie</h3><p>Sélectionne un ami pour commencer une conversation privée.</p></div>
+  <section class="mou-chat-panel"><div id="mouChatEmpty" class="mou-chat-empty"><span><svg viewBox="0 0 24 24" style="width:40px;height:40px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span><h3>Ta messagerie</h3><p>Sélectionne un ami pour commencer une conversation privée.</p></div>
    <div id="mouChatActive" class="mou-chat-active" hidden><header class="mou-chat-header"><button type="button" id="mouChatBack" class="mou-chat-back" aria-label="Retour aux contacts">‹</button><div id="mouChatAvatar" class="mou-chat-avatar">?</div><div><b id="mouChatName">Ami</b><small>Conversation privée</small></div></header><div id="mouChatMessages" class="mou-chat-messages"><p class="mou-message-empty">Chargement…</p></div><form id="mouChatForm" class="mou-chat-form"><input id="mouChatInput" name="content" maxlength="1000" placeholder="Écris ton message…" autocomplete="off" required><button type="submit" aria-label="Envoyer">➤</button></form><p id="mouChatStatus" class="mou-chat-status" aria-live="polite"></p></div>
   </section>
  </div><p class="mou-messages-note">La messagerie est réservée aux joueurs connectés qui sont amis (demande acceptée).</p>
@@ -377,7 +377,7 @@
 <button data-tab="register">＋<small>Inscription</small></button>
 <button data-tab="players">◉<small>Joueurs</small></button>
 <button data-tab="profile">◌<small>Profil</small></button>
-<button data-tab="messages">✉<small>Messages</small></button>
+<button data-tab="messages"><svg viewBox="0 0 24 24" style="width:1.4em;height:1.4em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><small>Messages</small></button>
 <button data-tab="ranking">≡<small>Classement</small></button>
 <button data-tab="admin">⌘<small>Admin</small></button>
 </nav>
