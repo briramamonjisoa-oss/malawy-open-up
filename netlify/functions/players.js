@@ -38,13 +38,13 @@ exports.handler = async (event) => {
         const f=r.fields||{};
         const synced=f['Profil Free Fire synchronisé le']?new Date(f['Profil Free Fire synchronisé le']).getTime():0;
         const age=synced?Date.now()-synced:Infinity;
-        return !f['Profil Free Fire JSON']||!Number.isFinite(age)||age>=24*60*60*1000;
+        return !f['Profil Free Fire JSON']||!Number.isFinite(age)||age>=12*60*60*1000;
       }).sort((a,b)=>{
         const ta=Date.parse(a.fields?.['Profil Free Fire synchronisé le']||'')||0;
         const tb=Date.parse(b.fields?.['Profil Free Fire synchronisé le']||'')||0;
         return ta-tb;
       });
-      const batch=stale.slice(0,6);
+      const batch=stale.slice(0,50);
       for(let i=0;i<batch.length;i+=2){
         await Promise.allSettled(batch.slice(i,i+2).map(syncRank));
       }
