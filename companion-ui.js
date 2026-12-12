@@ -62,7 +62,8 @@
 @keyframes mouCmpBl{50%{opacity:0}}
 .mou-cmp-hl{outline:3px solid #e6b24e !important;outline-offset:4px;border-radius:12px;box-shadow:0 0 0 6px rgba(230,178,78,.22) !important;transition:outline-color .2s}
 .mou-cmp-skip{position:fixed;right:14px;top:calc(env(safe-area-inset-top,0) + 12px);z-index:90002;padding:8px 14px;border:0;border-radius:999px;background:#fff2d6;color:#7a5418;font:800 12px Inter,Arial,sans-serif;box-shadow:0 6px 16px rgba(120,80,20,.28);cursor:pointer}
-.mou-cmp-ov{position:fixed;inset:0;z-index:90010;display:grid;place-items:end center;background:rgba(40,28,10,.45);padding:0 0 max(14px,env(safe-area-inset-bottom))}
+.mou-cmp-ov{position:fixed;inset:0;z-index:140050;display:grid;place-items:end center;background:rgba(40,28,10,.45);padding:0 0 max(14px,env(safe-area-inset-bottom))}
+.mou-cmp-ov.dark{background:rgba(2,2,4,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .mou-cmp-launch,.mou-cmp-ctrl,.mou-cmp-prem{width:min(100%,460px);max-height:82vh;overflow:auto;background:linear-gradient(180deg,#fffaf0,#fbeccf);color:#4a3b1f;border:1px solid rgba(201,137,63,.4);border-top-left-radius:22px;border-top-right-radius:22px;box-shadow:0 -10px 40px rgba(80,50,10,.3);padding:16px}
 .mou-cmp-lh{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
 .mou-cmp-lh b{font-size:17px;color:#6b4a18}
@@ -96,7 +97,7 @@
 .mou-cmp-price b{display:block;font-size:19px;color:#6b4a18}
 .mou-cmp-soon{display:block;text-align:center;margin-top:8px;padding:10px;border-radius:12px;background:#f3e3c0;color:#8a6410;font-weight:800}
 .mou-cmp-openbtn{display:inline-flex;align-items:center;gap:8px;margin:4px 0 14px;padding:11px 16px;border:1px solid rgba(201,137,63,.4);border-radius:14px;background:linear-gradient(180deg,#fff7e6,#fbeccf);color:#7a5418;font:800 13px Inter,Arial;cursor:pointer}
-.mou-cmp-toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:90020;max-width:84%;padding:11px 16px;border-radius:13px;background:#fff7e6;color:#5a4620;border:1px solid rgba(201,137,63,.45);font:700 13px Inter,Arial;box-shadow:0 10px 30px rgba(120,80,20,.3);opacity:0;transition:opacity .2s;pointer-events:none;text-align:center}
+.mou-cmp-toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:140060;max-width:84%;padding:11px 16px;border-radius:13px;background:#fff7e6;color:#5a4620;border:1px solid rgba(201,137,63,.45);font:700 13px Inter,Arial;box-shadow:0 10px 30px rgba(120,80,20,.3);opacity:0;transition:opacity .2s;pointer-events:none;text-align:center}
 #mouCmpPet.dragging{transition:none}
 #mouCmpBubble.interactive{pointer-events:auto;max-height:55vh;overflow:auto}
 .mou-cmp-ba{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
@@ -124,6 +125,21 @@
 .mou-cmp-reply-load{color:#9a7c45;font:700 12px Inter,Arial}
 .mou-cmp-plan{flex:1;text-align:center;padding:14px;border:1px solid rgba(201,137,63,.4);border-radius:14px;background:#fffdf8;cursor:pointer}
 .mou-cmp-plan b{display:block;font-size:19px;color:#6b4a18}
+/* Page Premium : design de l'app (noir transparent doré), différent des panneaux crème du compagnon */
+.mou-cmp-prem{background:linear-gradient(160deg,rgba(22,20,15,.97),rgba(7,8,10,.99));backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(226,202,145,.4);color:#f3ead4;box-shadow:0 -12px 50px rgba(0,0,0,.6)}
+.mou-cmp-prem .mou-cmp-lh b{color:#e2ca91}
+.mou-cmp-prem .mou-cmp-x{background:rgba(226,202,145,.12);color:#e2ca91}
+.mou-cmp-prem ul{color:#e8dfce}
+.mou-cmp-prem p{color:#cbbf9f}
+.mou-cmp-prem .mou-cmp-sub{color:#bcae8c}
+.mou-cmp-prem .mou-cmp-plan{background:linear-gradient(160deg,rgba(226,202,145,.08),rgba(255,255,255,.02));border-color:rgba(226,202,145,.4);color:#f3ead4}
+.mou-cmp-prem .mou-cmp-plan b{color:#e2ca91}
+.mou-cmp-prem .mou-cmp-soon{background:rgba(226,202,145,.1);color:#e3c87d;border:1px solid rgba(226,202,145,.28)}
+.mou-cmp-prem .mou-cmp-ask{background:rgba(8,8,10,.6);border-color:rgba(226,202,145,.3);color:#f3ead4}
+.mou-cmp-prem .mou-cmp-ask::placeholder{color:#8a8372}
+.mou-cmp-prem .mou-cmp-replay{background:linear-gradient(135deg,#e2ca91,#b9975b);border:0;color:#1a1206}
+.mou-cmp-prem .mou-cmp-prembtn{background:linear-gradient(135deg,#e2ca91,#b9975b);color:#1a1206}
+.mou-cmp-prem .mou-cmp-reply-chip{background:rgba(255,255,255,.05);border-color:rgba(226,202,145,.3);color:#e8dfce}
 .mou-cmp-prem-body select.mou-cmp-ask{margin-bottom:4px}
 .mou-cmp-conv{display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow:auto;margin-bottom:10px;padding:2px}
 .mou-cmp-cv{max-width:82%;padding:9px 12px;border-radius:14px;font:600 13.5px/1.4 Inter,Arial}
@@ -552,7 +568,7 @@
   }
   function openPremium() {
     const ex = document.querySelector('.mou-cmp-ov'); if (ex) ex.remove();
-    const ov = document.createElement('div'); ov.className = 'mou-cmp-ov';
+    const ov = document.createElement('div'); ov.className = 'mou-cmp-ov dark';
     ov.innerHTML = '<div class="mou-cmp-prem"><div class="mou-cmp-lh"><b>HASH Premium ✨</b><button class="mou-cmp-x">×</button></div><div class="mou-cmp-prem-body">Chargement…</div></div>';
     document.body.appendChild(ov);
     const openedAt = Date.now();
