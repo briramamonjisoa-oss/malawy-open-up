@@ -100,6 +100,9 @@
     const acts = actionsFor(n);
     el.querySelector('.sysn-x').onclick = () => close(el);
     el.querySelectorAll('.sysn-actions button').forEach(b => b.onclick = () => { const a = acts[Number(b.dataset.i)]; if (a && a.run) { try { a.run(); } catch (e) {} } close(el); });
+    // On peut cliquer la notification elle-même (pas seulement le bouton) pour aller vers l'élément concerné (profil, message, publication).
+    const box = el.querySelector('.sysn-box');
+    if (box) { box.style.cursor = 'pointer'; box.addEventListener('click', ev => { if (ev.target.closest('.sysn-x, .sysn-actions')) return; const a = acts.find(x => x && x.run); if (a) { try { a.run(); } catch (e) {} close(el); } }); }
     return el;
   }
   function close(el) {

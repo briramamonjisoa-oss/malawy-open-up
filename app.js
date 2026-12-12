@@ -219,35 +219,40 @@ const FREE_FIRE_RANK_POS={
  M1:[4,3],M2:[5,3],M3:[6,3],M4:[0,4],
  BRGM1:[1,4],BRGM2:[2,4],BRGM3:[3,4],BRGM4:[4,4],BRGM5:[5,4],BRGM6:[6,4]
 };
-const FREE_FIRE_BR_RANK_CODES={
- 312:{name:'Platine',division:'II',asset:'P2'},
- 316:{name:'Diamant',division:'',asset:'D1'},317:{name:'Diamant',division:'',asset:'D1'},
- 320:{name:'Héroïque',division:'',asset:'D4'},
- 321:{name:'Héroïque',division:'',asset:'H1'},322:{name:'Héroïque',division:'',asset:'H2'},
- 323:{name:'Héroïque',division:'',asset:'H3'},324:{name:'Héroïque',division:'',asset:'H3'},325:{name:'Héroïque',division:'',asset:'H3'},
- 326:{name:'Héroïque élite',division:'',asset:'H5'},327:{name:'Héroïque élite',division:'',asset:'M1'},
- 330:{name:'Grand maître',division:'',asset:'BRGM6'}
-};
-const FREE_FIRE_CS_RANK_CODES={
- 307:{name:'Or',division:'III',asset:'G1'},
- 309:{name:'Or',division:'III',asset:'G3'},
- 311:{name:'Platine',division:'I',asset:'P1'},
- 312:{name:'Platine',division:'II',asset:'P2'},
- 315:{name:'Diamant',division:'I',asset:'D1'},
- 317:{name:'Diamant',division:'III',asset:'D3'},
- 321:{name:'Maître',division:'',asset:'M1'},
- 322:{name:'Maître élite',division:'',asset:'M2'},
- 323:{name:'Grand maître',division:'I',asset:'BRGM1'},
- 324:{name:'Grand maître',division:'II',asset:'BRGM2'}
-};
-const FREE_FIRE_CS_STAR_OFFSETS={321:87,323:87};
+// Décodage complet des grades Free Fire. Base vérifiée : code 301 = Bronze I,
+// puis +1 par division jusqu'à Diamant IV (318), identique en BR et CS. Au-delà
+// (Héroïque / Maître / Grand maître) = spécifique au mode. Tout code >= 301 est
+// décodé par tranche → plus jamais de « grade non détecté ».
+const ffRoman=n=>['','I','II','III','IV','V'][n]||'';
+function freeFireDecode(code,mode){
+ // Bronze → Diamant (identique aux deux modes)
+ if(code>=301&&code<=303)return{name:'Bronze',division:ffRoman(code-300),asset:'B'+(code-300)};
+ if(code>=304&&code<=306)return{name:'Argent',division:ffRoman(code-303),asset:'S'+(code-303)};
+ if(code>=307&&code<=310)return{name:'Or',division:ffRoman(code-306),asset:'G'+(code-306)};
+ if(code>=311&&code<=314)return{name:'Platine',division:ffRoman(code-310),asset:'P'+(code-310)};
+ if(code>=315&&code<=318)return{name:'Diamant',division:ffRoman(code-314),asset:'D'+(code-314)};
+ // Sommet du classement
+ if(mode==='cs'){
+  if(code>=319&&code<=320)return{name:'Héroïque',division:'',asset:'H'+Math.min(5,code-318)};
+  if(code===321)return{name:'Maître',division:'',asset:'M1'};
+  if(code===322)return{name:'Maître élite',division:'',asset:'M2'};
+  if(code>=323)return{name:'Grand maître',division:ffRoman(Math.min(5,code-322)),asset:'BRGM'+Math.min(6,code-322)};
+ }else{
+  if(code>=319&&code<=325)return{name:'Héroïque',division:'',asset:'H'+Math.min(5,code-318)};
+  if(code>=326&&code<=327)return{name:'Héroïque élite',division:'',asset:'H5'};
+  if(code>=328&&code<=329)return{name:'Maître',division:'',asset:'M'+Math.min(4,code-327)};
+  if(code>=330)return{name:'Grand maître',division:'',asset:'BRGM6'};
+ }
+ return null;
+}
 function freeFireRankInfo(rankCode,points,mode='br'){
- const code=Number(rankCode),table=mode==='cs'?FREE_FIRE_CS_RANK_CODES:FREE_FIRE_BR_RANK_CODES;
- const known=table[code],raw=Math.max(0,Number(points)||0);
- if(!known)return {name:'Grade non décodé',division:'',tier:'',asset:'',code:Number.isFinite(code)?code:null,points:raw,mode,known:false};
- const stars=mode==='cs'&&Number.isFinite(FREE_FIRE_CS_STAR_OFFSETS[code])
-  ?Math.max(0,raw-FREE_FIRE_CS_STAR_OFFSETS[code]):raw;
- return {...known,tier:known.asset,asset:known.asset,code,points:raw,displayValue:stars,mode,known:true};
+ const code=Number(rankCode),raw=Math.max(0,Number(points)||0);
+ const decoded=Number.isFinite(code)&&code>=301?freeFireDecode(code,mode):null;
+ if(!decoded){
+  // Pas de grade classé renvoyé par Free Fire (ou saison non commencée)
+  return {name:raw>0?'Classé':'Non classé',division:'',tier:'',asset:'',code:Number.isFinite(code)&&code>0?code:null,points:raw,displayValue:raw,mode,known:false};
+ }
+ return {...decoded,tier:decoded.asset,code,points:raw,displayValue:raw,mode,known:true};
 }
 function freeFireRankCard(rankCode,points,mode='br'){
  const info=freeFireRankInfo(rankCode,points,mode),pos=FREE_FIRE_RANK_POS[info.asset],value=info.displayValue??info.points;
@@ -487,3 +492,14 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshCon
   window.dispatchEvent(new Event('mou:app-ready'));
  }
 })();
+
+// Robustesse des images (photos de profil, publications, stories) : si une image ne se charge
+// pas, on tente d'abord de passer en https:// (les URLs http:// sont bloquées), et si ça échoue
+// encore on masque proprement l'image cassée (plus d'icône « image brisée »).
+document.addEventListener('error',function(e){
+ const img=e.target;
+ if(!img||img.tagName!=='IMG'||img.dataset.mouImgFix)return;
+ const src=img.getAttribute('src')||'';
+ if(/^http:\/\//i.test(src)){img.dataset.mouImgFix='1';img.src=src.replace(/^http:\/\//i,'https://');return;}
+ img.dataset.mouImgFix='1';img.style.display='none';
+},true);

@@ -142,8 +142,8 @@
       document.getElementById('mouFriendsCount').textContent = String(accepted.length);
       document.getElementById('mouRequestsCount').textContent = String(incoming.length);
       document.getElementById('mouRequestsBadge').textContent = String(incoming.length);
-      document.getElementById('mouFriendIncoming').innerHTML = incoming.map(x => row(x.pseudo, 'Demande reçue', '<button data-friend-accept="' + esc(x.id) + '">Accepter</button><button data-friend-refuse="' + esc(x.id) + '">Refuser</button>')).join('') || empty('Aucune nouvelle demande pour le moment.');
-      document.getElementById('mouFriendAccepted').innerHTML = accepted.map(x => row(x.pseudo, (x.online ? 'En ligne sur Hash' : 'Hors ligne') + (x.circleOnline ? ' · Actif dans le Cercle' : ''), '<button data-friend-remove="' + esc(x.id) + '">Retirer</button>', false, !!x.online, !!x.circleOnline)).join('') || empty('Ta liste est vide. Passe dans « Découvrir » pour rechercher des joueurs.');
+      document.getElementById('mouFriendIncoming').innerHTML = incoming.map(x => row(x.pseudo, 'Demande reçue', '<button data-friend-accept="' + esc(x.id) + '">Accepter</button><button data-friend-refuse="' + esc(x.id) + '">Refuser</button>', true)).join('') || empty('Aucune nouvelle demande pour le moment.');
+      document.getElementById('mouFriendAccepted').innerHTML = accepted.map(x => row(x.pseudo, (x.online ? 'En ligne sur Hash' : 'Hors ligne') + (x.circleOnline ? ' · Actif dans le Cercle' : ''), '<button data-friend-remove="' + esc(x.id) + '">Retirer</button>', true, !!x.online, !!x.circleOnline)).join('') || empty('Ta liste est vide. Passe dans « Découvrir » pour rechercher des joueurs.');
     } catch (error) { if (message) message.textContent = error.message; }
   }
   async function loadSuggestions() {
@@ -166,7 +166,7 @@
       target.innerHTML = (data.players || []).map(p => {
         const relation = p.relation || 'Aucune';
         let action = relation === 'Acceptée' ? '<span class="mou-friend-copy"><small>Déjà ami</small></span>' : relation === 'En attente' ? '<span class="mou-friend-copy"><small>Demande en attente</small></span>' : relation === 'Bloquée' ? '<span class="mou-friend-copy"><small>Indisponible</small></span>' : '<button data-friend-add="' + esc(p.id) + '">Ajouter</button>';
-        return row(p.pseudo, 'UID '+(p.uid||'non renseigné'), action);
+        return row(p.pseudo, 'UID '+(p.uid||'non renseigné'), action, true);
       }).join('') || empty('Aucun joueur trouvé.');
     } catch (error) { target.innerHTML = empty(error.message); }
   }
