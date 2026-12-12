@@ -353,4 +353,6 @@
   window.addEventListener('mou:player-auth', () => { greeted = false; lastSpoke = 0; saidKeys = []; setTimeout(syncState, 400); });
   window.addEventListener('mou:app-ready', () => setTimeout(syncState, 400));
   window.MOU_COMPANION_OPEN = openControls; // pour un éventuel accès depuis les réglages
+  window.MOU_GUIDE_RUN = runGuide;          // lance un guide par programme (tests / futur)
+  window.__mouCmp = { state, moveTo, highlight, placeBubble, typeInto, pet: () => pet, bubble: () => bubble };
 })();

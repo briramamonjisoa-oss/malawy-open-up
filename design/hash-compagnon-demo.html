@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HASH — démo compagnon guide</title>
+<style>
+  body{margin:0;background:#0b0b0d;color:#f3ead4;font-family:Inter,Arial,sans-serif;height:740px;overflow:hidden}
+  main{padding:0}
+  .page{display:none}.page.active{display:block}
+  .hdr{display:flex;align-items:center;gap:10px;padding:14px}
+  .hdr .logo{width:34px;height:34px;border-radius:9px;border:1px solid #e2ca91;display:grid;place-items:center;color:#e2ca91;font-weight:900}
+  #playerProfile{padding:16px}
+  .card{margin:14px;padding:18px;border-radius:16px;background:linear-gradient(160deg,#1c1913,#0b0b0d);border:1px solid rgba(255,255,255,.06)}
+  .tgt{display:inline-flex;align-items:center;gap:8px;margin:18px;padding:13px 18px;border:1px solid rgba(226,202,145,.4);border-radius:14px;background:linear-gradient(180deg,#201a0f,#15120a);color:#e2ca91;font-weight:800}
+</style>
+<!-- vrais assets du compagnon -->
+<script src="../companion-pets.js"></script>
+<script src="../src/companion/guide-map.js"></script>
+</head>
+<body>
+<main>
+  <section id="profile" class="page active">
+    <div class="hdr"><div class="logo">H</div><b>HASH</b></div>
+    <div id="playerProfile">
+      <div class="card">MON PROFIL JOUEUR — démo</div>
+    </div>
+    <button type="button" data-copy-from="#profileUid" class="mou-copy-btn tgt" id="target">📋 Copier mon UID</button>
+  </section>
+</main>
+<script src="../companion-ui.js"></script>
+<script>
+  // Stub d'un joueur connecté pour que le vrai compagnon s'affiche.
+  window.MOU_SELF = () => ({ companion:'maki', photo:'x', tourDone:true, companionMuted:false, companionHidden:false, companionUnlocks:{premium:false,fossa:false} });
+  localStorage.setItem('mou_player_token','demo');
+  window.dispatchEvent(new Event('mou:player-auth'));
+  // Pose déterministe « en train de guider » vers le bouton (vrais styles/SVG/halo/bulle).
+  setTimeout(() => {
+    try {
+      const api = window.__mouCmp; const btn = document.getElementById('target');
+      const r = btn.getBoundingClientRect();
+      api.pet().classList.remove('idle');
+      api.moveTo(Math.max(6, r.left + r.width/2 - 27), Math.max(8, r.top - 62));
+      api.highlight(btn);
+      api.placeBubble(Math.max(8, r.left - 150), r.top - 66);
+      api.typeInto('Touche <b>Copier</b> pour copier ton UID 📋');
+      api.bubble().classList.add('show');
+    } catch (e) { document.title = 'ERR ' + e.message; }
+  }, 500);
+</script>
+</body></html>
