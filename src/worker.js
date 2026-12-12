@@ -108,18 +108,24 @@ export default {
       TURN_USERNAME: env.TURN_USERNAME,
       TURN_CREDENTIAL: env.TURN_CREDENTIAL
     };
-    // Le quota Free Fire se réinitialise à 00:00 Asia/Dhaka (18:00 UTC).
-    // Le cron général reste toutes les 15 minutes pour les autres tâches,
-    // mais la synchronisation des profils ne tourne qu'une fois par jour.
+    // Vérifications Free Fire deux fois par jour, espacées de 12 heures.
+    // Le cron général reste toutes les 15 minutes pour les autres tâches.
     const scheduledAt = new Date(controller.scheduledTime || Date.now());
-    const runDailyFreeFireSync = scheduledAt.getUTCHours() === 18 && scheduledAt.getUTCMinutes() === 0;
+    const runTwiceDailyFreeFireSync = [6, 18].includes(scheduledAt.getUTCHours()) && scheduledAt.getUTCMinutes() === 0;
     const tasks = [
       handlers.tournaments({httpMethod:"GET",headers:{},body:""}),
       notifications.processScheduledNotifications(env),
       db.deleteExpiredCalls()
     ];
-    if (runDailyFreeFireSync) {
+    if (runTwiceDailyFreeFireSync) {
       tasks.push(handlers.players({
+        httpMethod:"GET",
+        headers:{},
+        body:"",
+        queryStringParameters:{syncOnly:"1"},
+        isScheduled:true
+      }));
+      tasks.push(handlers.guildInfo({
         httpMethod:"GET",
         headers:{},
         body:"",

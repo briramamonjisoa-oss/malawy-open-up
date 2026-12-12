@@ -16,7 +16,7 @@ async function playerProfile(record,force=false){
  const f=fields(record),uid=String(f[PF.uid]||'').trim();if(!approved(f[PF.status]))throw new Error('Ton compte HASH doit être accepté et actif.');if(!uid)throw new Error('UID Free Fire absent du compte.');
  let profile=null;try{profile=JSON.parse(f[PF.profile]||'null')}catch{}
  const age=f[PF.synced]?Date.now()-Date.parse(f[PF.synced]):Infinity;
- if(force||!profile||!Number.isFinite(age)||age>5*60*1000){
+ if(!profile||!Number.isFinite(age)||age>=12*60*60*1000){
   const env=globalThis.__MOU_ENV||process.env,key=env.FREE_FIRE_API_KEY;if(!key)throw new Error('Détecteur Free Fire indisponible : clé API manquante.');
   const u=new URL('https://siambhau69.eu.cc/freefireinfo/bhau');u.searchParams.set('uid',uid);u.searchParams.set('region','ME');u.searchParams.set('key',key);
   const res=await fetch(u,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(8000)}),data=await res.json().catch(()=>({}));
@@ -25,14 +25,22 @@ async function playerProfile(record,force=false){
  }
  return {uid,profile,pseudo:String(f[PF.pseudo]||profile.basicInfo?.nickname||'Joueur')};
 }
-async function guildInfo(guildId){
+async function guildInfo(guildId,leader){
+ const cached=await db.findGuildCacheByGuildId(guildId),cf=fields(cached);
+ const cachedAt=Date.parse(cf[CF.synced]||''),cacheAge=Number.isFinite(cachedAt)?Date.now()-cachedAt:Infinity;
+ if(cached){
+  let raw={};try{raw=JSON.parse(cf[CF.raw]||'{}')}catch{}
+  return {id:guildId,name:String(cf[CF.name]||''),level:Number(cf[CF.level])||0,region:String(cf[CF.region]||'ME'),members:Number(cf[CF.members])||0,capacity:Number(cf[CF.capacity])||55,online:Number(cf[CF.online])||0,raw,cached:true};
+ }
  const env=globalThis.__MOU_ENV||process.env,key=env.FREE_FIRE_API_KEY;if(!key)throw new Error('Détecteur Free Fire indisponible.');
  const u=new URL('http://siambhau69.eu.cc/guild/info');u.searchParams.set('clan_id',guildId);u.searchParams.set('key',key);
  const res=await fetch(u,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(10000)}),data=await res.json().catch(()=>({}));
  const returned=String(data.id||data.guild_details?.clan_id||'');
  if(!res.ok||data.error||returned!==guildId)throw new Error('Les informations de cette guilde ne sont pas vérifiables actuellement.');
  const detail=data.guild_details||{};
- return {id:guildId,name:String(data.clan_name||data.guild_name||'').trim(),level:Number(data.level??data.clanLevel??0)||0,region:String(data.region||'ME'),members:Number(detail.total_members??data.total_members??data.memberNum??0)||0,capacity:Number(data.capacity??detail.capacity??55)||55,online:Number(detail.members_online??data.members_online??data.online_members??0)||0,raw:data};
+ const info={id:guildId,name:String(data.clan_name||data.guild_name||'').trim(),level:Number(data.level??data.clanLevel??0)||0,region:String(data.region||'ME'),members:Number(detail.total_members??data.total_members??data.memberNum??0)||0,capacity:Number(data.capacity??detail.capacity??55)||55,online:Number(detail.members_online??data.members_online??data.online_members??0)||0,raw:data};
+ if(leader)await syncGuildCache(info,leader);
+ return info;
 }
 async function syncGuildCache(info,leader){
  const old=await db.findGuildCacheByGuildId(info.id);
@@ -42,12 +50,14 @@ async function syncGuildCache(info,leader){
 }
 async function resolveMe(me,force=false){
  const record=await db.getPlayerById(me.id);
- const player=await playerProfile(record,force),basic=player.profile.basicInfo||{},clan=player.profile.clanBasicInfo||{},captain=player.profile.captainBasicInfo||{};
+ const player=await playerProfile(record),basic=player.profile.basicInfo||{},clan=player.profile.clanBasicInfo||{},captain=player.profile.captainBasicInfo||{};
  const guildId=String(clan.clanId||'').trim(),captainUid=String(clan.captainId||captain.accountId||'').trim();
  if(!guildId)throw new Error('Aucune guilde détectée sur le profil Free Fire.');
  if(!captainUid)throw new Error('Le détecteur ne fournit pas l’UID du chef de guilde.');
  const isLeader=player.uid===captainUid&&String(captain.accountId||captainUid)===player.uid;
- return {record,player,basic,clan,captain,guildId,captainUid,isLeader};
+ const guildLeader={uid:captainUid,pseudo:String(captain.nickname||''),profile:player.profile};
+ let guildData;try{guildData=await guildInfo(guildId,guildLeader);}catch(error){console.warn('Cache guilde HASH:',error.message);guildData={id:guildId,name:String(clan.clanName||clan.name||''),level:Number(clan.clanLevel)||0,region:'ME',members:Number(clan.memberNum)||0,capacity:Number(clan.capacity)||55};try{await syncGuildCache({...guildData,online:0,raw:{}},guildLeader);}catch(saveError){console.warn('Fallback cache guilde:',saveError.message);}}
+ return {record,player,basic,clan,captain,guildId,captainUid,isLeader,guildData};
 }
 async function getGroup(guildId){return (await db.listGuildGroups()).find(r=>String(fields(r)[GF.guildId]||'')===guildId)||null;}
 async function notifyGuildWelcome(player,guild){
@@ -75,7 +85,7 @@ exports.handler=async event=>{
    let group=await getGroup(resolved.guildId),welcomeCreated=false;
    let guild={id:resolved.guildId,name:resolved.clan.clanName||resolved.clan.name||'',level:Number(resolved.clan.clanLevel)||0,leaderPseudo:resolved.captain.nickname||'',leaderUid:resolved.captainUid};
    if(!group&&resolved.isLeader){
-    const info=await guildInfo(resolved.guildId);
+    const info=resolved.guildData;
     if(!info.name)return out(502,{error:'Le nom officiel de la guilde est indisponible.'});
     await syncGuildCache(info,resolved.player);
     guild={...guild,name:info.name,level:info.level};
@@ -118,7 +128,7 @@ exports.handler=async event=>{
   if(method!=='POST')return out(405,{error:'Méthode non autorisée.'});
   if(action==='create'){
    if(!resolved.isLeader)return out(403,{error:'Seul le chef Free Fire connecté sur HASH peut créer le groupe officiel.'});
-   const info=await guildInfo(resolved.guildId);if(!info.name)return out(502,{error:'Le nom officiel de la guilde est indisponible.'});
+   const info=resolved.guildData;if(!info.name)return out(502,{error:'Le nom officiel de la guilde est indisponible.'});
    await syncGuildCache(info,resolved.player);
    const existing=await getGroup(resolved.guildId),now=new Date().toISOString();
    if(existing){
@@ -149,7 +159,7 @@ exports.handler=async event=>{
    const targetId=String(b.playerRecordId||'').trim();if(!targetId||targetId===me.id)return out(400,{error:'Joueur cible invalide.'});
    let targetProfile=null;
    if(action==='appointOfficer'){
-    const target=await db.getPlayerById(targetId);targetProfile=await playerProfile(target,true);
+    const target=await db.getPlayerById(targetId);targetProfile=await playerProfile(target);
     const targetClan=targetProfile.profile.clanBasicInfo||{};
     if(String(targetClan.clanId||'')!==resolved.guildId)return out(403,{error:'Un officier doit appartenir à la même guilde.'});
    }
