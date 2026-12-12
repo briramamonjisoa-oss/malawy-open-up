@@ -68,7 +68,12 @@ exports.handler=async(event)=>{
    try{ff=f['Profil Free Fire JSON']?JSON.parse(f['Profil Free Fire JSON']):null;}catch{}
    if(event.queryStringParameters?.fast!=='1'){freeFire=await syncFreeFireProfile(r);ff=freeFire.data||ff;}
    const pseudo=String(ff?.basicInfo?.nickname||f['Pseudo Free Fire']||'Joueur');
-   return{statusCode:200,headers,body:JSON.stringify({id:r.id,pseudo,freeFirePseudo:f['Pseudo Free Fire']||'Joueur',playerId:f['ID Free Fire']||'',mode:f['Mode de combat']||'',photo:f.Photo||'',couleur:f['Couleur profil']||'',postLayout:['grid1','grid2','grid3'].includes(f['Disposition publications'])?f['Disposition publications']:'grid1',points:Number(f.Points)||0,wins:Number(f.Victoires)||0,losses:Number(f.Défaites)||0,matchesPlayed:(Number(f.Victoires)||0)+(Number(f.Défaites)||0),status:f['Statut inscription']||'',matches:history,tournamentSignups,freeFireProfile:ff,freeFireSyncedAt:freeFire.syncedAt,freeFireSyncCached:freeFire.cached,freeFireSyncError:freeFire.error||null})};
+   // Compagnon HASH : état + déverrouillages (Premium actif si premium_until futur, Fossa si succès obtenu).
+   const premiumUntil=f['Premium jusquau']||'';
+   const premiumActive=!!(premiumUntil&&Date.parse(premiumUntil)>Date.now());
+   let fossaUnlocked=false;try{const ach=await db.listAchievements(r.id);fossaUnlocked=(ach||[]).some(a=>String(a.achievement_key||'')==='first_win_top1');}catch{}
+   const companion={companion:['maki','cameleon','tortue','zebu','ayeaye','fossa'].includes(f['Compagnon'])?f['Compagnon']:'maki',companionMuted:!!Number(f['Compagnon muet']||0),companionHidden:!!Number(f['Compagnon caché']||0),tourDone:!!Number(f['Visite guidée faite']||0),premiumUntil,companionUnlocks:{premium:premiumActive,fossa:fossaUnlocked}};
+   return{statusCode:200,headers,body:JSON.stringify({id:r.id,pseudo,freeFirePseudo:f['Pseudo Free Fire']||'Joueur',playerId:f['ID Free Fire']||'',mode:f['Mode de combat']||'',photo:f.Photo||'',couleur:f['Couleur profil']||'',postLayout:['grid1','grid2','grid3'].includes(f['Disposition publications'])?f['Disposition publications']:'grid1',points:Number(f.Points)||0,wins:Number(f.Victoires)||0,losses:Number(f.Défaites)||0,matchesPlayed:(Number(f.Victoires)||0)+(Number(f.Défaites)||0),status:f['Statut inscription']||'',matches:history,tournamentSignups,...companion,freeFireProfile:ff,freeFireSyncedAt:freeFire.syncedAt,freeFireSyncCached:freeFire.cached,freeFireSyncError:freeFire.error||null})};
   }
   if(event.httpMethod==='PATCH'){
    const session=verifyPlayer(event);if(!session)return{statusCode:401,headers,body:JSON.stringify({error:'Session joueur expirée. Reconnecte-toi.'})};
@@ -94,6 +99,18 @@ exports.handler=async(event)=>{
     await db.updatePlayer(session.id,{'Disposition publications':x.postLayout});
     return{statusCode:200,headers,body:JSON.stringify({success:true,postLayout:x.postLayout})};
    }
+   if(typeof x.companion==='string'){
+    const c=x.companion.trim(),free=['maki','cameleon','tortue'],premium=['zebu','ayeaye'];
+    if(![...free,...premium,'fossa'].includes(c))return{statusCode:400,headers,body:JSON.stringify({error:'Compagnon inconnu.'})};
+    const rec=await db.getPlayerById(session.id),ff=(rec&&rec.fields)||{};
+    if(premium.includes(c)){const pu=ff['Premium jusquau']||'';if(!(pu&&Date.parse(pu)>Date.now()))return{statusCode:403,headers,body:JSON.stringify({error:'Ce compagnon est réservé aux membres Premium.'})};}
+    if(c==='fossa'){let ok=false;try{const ach=await db.listAchievements(session.id);ok=(ach||[]).some(a=>String(a.achievement_key||'')==='first_win_top1');}catch{}if(!ok)return{statusCode:403,headers,body:JSON.stringify({error:'Débloque le Fossa doré en gagnant ton 1er tournoi.'})};}
+    await db.updatePlayer(session.id,{'Compagnon':c});
+    return{statusCode:200,headers,body:JSON.stringify({success:true,companion:c})};
+   }
+   if(x.companionMuted!==undefined){await db.updatePlayer(session.id,{'Compagnon muet':x.companionMuted?1:0});return{statusCode:200,headers,body:JSON.stringify({success:true})};}
+   if(x.companionHidden!==undefined){await db.updatePlayer(session.id,{'Compagnon caché':x.companionHidden?1:0});return{statusCode:200,headers,body:JSON.stringify({success:true})};}
+   if(x.tourDone!==undefined){await db.updatePlayer(session.id,{'Visite guidée faite':x.tourDone?1:0});return{statusCode:200,headers,body:JSON.stringify({success:true})};}
    if(typeof x.photo!=='string'||!/^https:\/\//i.test(x.photo))return{statusCode:400,headers,body:JSON.stringify({error:'Photo invalide.'})};
    const out=await db.updatePlayer(session.id,{Photo:x.photo});
    return{statusCode:200,headers,body:JSON.stringify({success:true,photo:(out&&out.fields&&out.fields.Photo)||x.photo})};

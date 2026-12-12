@@ -128,6 +128,8 @@
     if (typing || !queue.length) return;
     if (stack.querySelectorAll('.sysn').length >= 5) return; // max 5 affichées, reste en file
     typing = true; const n = queue.shift(); const el = build(n);
+    // Prévient le COMPAGNON qu'une bulle SYSTÈME s'ouvre : il se tait et ne répètera pas cet événement.
+    try { window.dispatchEvent(new CustomEvent('mou:sysnotif-open', { detail: { keys: [n.key || n.kind || ''] } })); } catch (e) {}
     const pos = POS[count % POS.length]; count++;
     el.style.setProperty('--x', pos[0] + 'px'); el.style.setProperty('--r', pos[1] + 'deg'); el.style.zIndex = count;
     stack.querySelectorAll('.sysn').forEach(o => o.classList.add('back'));

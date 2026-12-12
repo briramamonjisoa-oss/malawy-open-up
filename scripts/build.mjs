@@ -20,4 +20,12 @@ try {
   if (error.code !== "ENOENT") throw error;
 }
 
+// Le catalogue du compagnon vit dans src/companion/ (partagé client + futur serveur IA)
+// mais doit être servi au navigateur -> on le copie dans public/companion/.
+try {
+  await cp(path.join(root, "src", "companion"), path.join(output, "companion"), { recursive: true });
+} catch (error) {
+  if (error.code !== "ENOENT") throw error;
+}
+
 console.log("Static site assets copied to ./public");

@@ -50,7 +50,12 @@ const PLAYER_COLS = {
   'Dernière activité': 'last_seen',
   'Dernière activité Cercle': 'circle_seen',
   'Disposition publications': 'post_layout',
-  'Préférences notifications': 'notif_prefs_json'
+  'Préférences notifications': 'notif_prefs_json',
+  'Compagnon': 'companion',
+  'Compagnon muet': 'companion_muted',
+  'Compagnon caché': 'companion_hidden',
+  'Visite guidée faite': 'tour_done',
+  'Premium jusquau': 'premium_until'
 };
 const PUSH_COLS = {
   'Endpoint': 'endpoint',
