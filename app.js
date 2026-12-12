@@ -260,7 +260,7 @@ function freeFireRankCard(rankCode,points,mode='br'){
  const icon=pos?'<span class="freefire-rank-emblem" role="img" aria-label="Emblème '+(mode==='cs'?'Clash Squad':'Battle Royale')+' '+esc(info.name)+'" style="background-position:'+((pos[0]/6)*100)+'% '+((pos[1]/4)*100)+'%"></span>': '<span class="freefire-rank-emblem is-unknown" role="img" aria-label="Grade Free Fire non reconnu">?</span>';
  const grade=info.name+(info.division?' '+info.division:'');
  const label=mode==='cs'
-  ?'<span class="freefire-rank-copy"><b>'+esc(grade)+'</b><small>🌟 '+value.toLocaleString('fr-FR')+' · code '+(info.code??'—')+'</small></span>'
+  ?'<span class="freefire-rank-copy"><b>'+esc(grade)+'</b><small><svg viewBox="0 0 24 24" style="width:11px;height:11px;vertical-align:-1px;fill:#e6b24e" aria-hidden="true"><path d="M12 2.8 14.7 9l6.5.6-4.9 4.3 1.5 6.3L12 17l-5.8 3.4 1.5-6.3L2.8 9.6 9.3 9Z"/></svg> '+value.toLocaleString('fr-FR')+' · code '+(info.code??'—')+'</small></span>'
   :'<span class="freefire-rank-copy"><b>'+esc(grade)+'</b><small>'+value.toLocaleString('fr-FR')+' points · code '+(info.code??'—')+'</small></span>';
  return '<div class="freefire-rank-tile '+(mode==='cs'?'is-cs':'is-br')+'">'+icon+label+'</div>';
 }

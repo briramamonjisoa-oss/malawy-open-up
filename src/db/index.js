@@ -839,6 +839,30 @@ async function addAchievement(playerId, key) {
 }
 
 // ========================================================================
+// COMPAGNON étape 2 — compteurs d'usage IA (par joueur/jour + total global/jour)
+// ========================================================================
+async function getCompanionUsage(playerId, day) {
+  if (backend() !== 'd1') return { text_count: 0, voice_count: 0, neurons: 0 };
+  const row = await d1().prepare('SELECT text_count, voice_count, neurons FROM companion_usage WHERE player_airtable_id=? AND day=?').bind(String(playerId), String(day)).first();
+  return row || { text_count: 0, voice_count: 0, neurons: 0 };
+}
+async function getGlobalNeurons(day) {
+  if (backend() !== 'd1') return 0;
+  const row = await d1().prepare('SELECT COALESCE(SUM(neurons),0) AS total FROM companion_usage WHERE day=?').bind(String(day)).first();
+  return (row && Number(row.total)) || 0;
+}
+async function bumpCompanionUsage(playerId, day, delta) {
+  if (backend() !== 'd1') return;
+  const t = Number((delta && delta.text) || 0), v = Number((delta && delta.voice) || 0), n = Number((delta && delta.neurons) || 0);
+  const existing = await d1().prepare('SELECT airtable_id FROM companion_usage WHERE player_airtable_id=? AND day=?').bind(String(playerId), String(day)).first();
+  if (existing) {
+    await d1().prepare('UPDATE companion_usage SET text_count=text_count+?, voice_count=voice_count+?, neurons=neurons+? WHERE airtable_id=?').bind(t, v, n, existing.airtable_id).run();
+  } else {
+    await d1().prepare('INSERT INTO companion_usage (airtable_id, player_airtable_id, day, text_count, voice_count, neurons) VALUES (?,?,?,?,?,?)').bind(newId(), String(playerId), String(day), t, v, n).run();
+  }
+}
+
+// ========================================================================
 // 5ter — réactions + signalements de commentaires (D1)
 // ========================================================================
 async function listAllCommentReactions() { if (backend() !== 'd1') return []; const { results } = await d1().prepare('SELECT * FROM comment_reactions').all(); return results || []; }
@@ -856,6 +880,8 @@ module.exports = {
   updateComment, listAllCommentReactions, listCommentReactionsForComments, findCommentReaction, createCommentReaction, deleteCommentReaction, createCommentReport, listCommentReports, deleteCommentReport,
   // commit B — sourdine + succès
   listMutesForPlayer, listAllMutes, setMute, deleteMute, listAchievements, addAchievement,
+  // compagnon étape 2 — usage IA
+  getCompanionUsage, getGlobalNeurons, bumpCompanionUsage,
   // joueurs
   listPlayers,
   getPlayerById,

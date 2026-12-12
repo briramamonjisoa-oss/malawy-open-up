@@ -21,6 +21,7 @@ import guildGroups from "../netlify/functions/guild-groups.js";
 import calls from "../netlify/functions/calls.js";
 import messageActions from "../netlify/functions/message-actions.js";
 import profileVisits from "../netlify/functions/profile-visits.js";
+import companionAsk from "../netlify/functions/companion-ask.js";
 import db from "./db/index.js";
 
 const handlers = {
@@ -46,7 +47,8 @@ const handlers = {
   "guild-groups": guildGroups.handler,
   calls: calls.handler,
   "message-actions": messageActions.handler,
-  "profile-visits": profileVisits.handler
+  "profile-visits": profileVisits.handler,
+  "companion-ask": companionAsk.handler
 };
 
 function json(data, status = 200) {
@@ -92,7 +94,7 @@ export default {
     globalThis.__MOU_ENV = {
       ADMIN_CODE: env.ADMIN_CODE,
       DB: env.DB,
-      DB_BACKEND: env.DB_BACKEND,
+      DB_BACKEND: env.DB_BACKEND, AI: env.AI,
       AIRTABLE_TOKEN: env.AIRTABLE_TOKEN,
       AIRTABLE_BASE_ID: env.AIRTABLE_BASE_ID,
       VAPID_PRIVATE_KEY: env.VAPID_PRIVATE_KEY,
@@ -129,6 +131,7 @@ export default {
         dataBackend: String(env.DB_BACKEND || "airtable"),
         bindings: {
           DB_BOUND: Boolean(env.DB),
+          AI_BOUND: Boolean(env.AI),
           ADMIN_CODE: Boolean(env.ADMIN_CODE),
           AIRTABLE_TOKEN: Boolean(env.AIRTABLE_TOKEN),
           AIRTABLE_BASE_ID: Boolean(env.AIRTABLE_BASE_ID),
@@ -158,7 +161,7 @@ export default {
         globalThis.__MOU_ENV = {
           ADMIN_CODE: env.ADMIN_CODE,
           DB: env.DB,
-          DB_BACKEND: env.DB_BACKEND,
+          DB_BACKEND: env.DB_BACKEND, AI: env.AI,
           AIRTABLE_TOKEN: env.AIRTABLE_TOKEN,
           AIRTABLE_BASE_ID: env.AIRTABLE_BASE_ID,
           VAPID_PRIVATE_KEY: env.VAPID_PRIVATE_KEY,

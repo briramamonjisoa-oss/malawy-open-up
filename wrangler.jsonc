@@ -37,5 +37,9 @@
       "database_name": "malawy-db",
       "database_id": "9e2ac924-0d04-4d89-af2b-832fdb2be61c"
     }
-  ]
+  ],
+  // Cloudflare Workers AI (compagnon étape 2). Offre gratuite : 10 000 neurones/jour.
+  "ai": {
+    "binding": "AI"
+  }
 }

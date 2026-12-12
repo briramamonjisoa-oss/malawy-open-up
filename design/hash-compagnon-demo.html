@@ -36,11 +36,8 @@
     try {
       const api = window.__mouCmp; const btn = document.getElementById('target');
       const r = btn.getBoundingClientRect();
-      api.pet().classList.remove('idle');
-      api.moveTo(Math.max(6, r.left + r.width/2 - 27), Math.max(8, r.top - 62));
-      api.highlight(btn);
-      api.placeNearPet('Touche <b>Copier</b> pour copier ton UID 📋');
-      api.typeInto('Touche <b>Copier</b> pour copier ton UID 📋');
+      // Réponse de l'IA affichée dans la bulle (avec « Montre-moi » + 🔊).
+      api.showAnswer('Pour copier ton UID, va sur ton profil et touche « Copier » 📋', 'copy-uid');
     } catch (e) { document.title = 'ERR ' + e.message; }
   }, 500);
 </script>
