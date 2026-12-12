@@ -28,7 +28,7 @@ async function playerProfile(record,force=false){
 async function guildInfo(guildId,leader){
  const cached=await db.findGuildCacheByGuildId(guildId),cf=fields(cached);
  const cachedAt=Date.parse(cf[CF.synced]||''),cacheAge=Number.isFinite(cachedAt)?Date.now()-cachedAt:Infinity;
- if(cached&&cacheAge<12*60*60*1000){
+ if(cached){
   let raw={};try{raw=JSON.parse(cf[CF.raw]||'{}')}catch{}
   return {id:guildId,name:String(cf[CF.name]||''),level:Number(cf[CF.level])||0,region:String(cf[CF.region]||'ME'),members:Number(cf[CF.members])||0,capacity:Number(cf[CF.capacity])||55,online:Number(cf[CF.online])||0,raw,cached:true};
  }
@@ -55,7 +55,8 @@ async function resolveMe(me,force=false){
  if(!guildId)throw new Error('Aucune guilde détectée sur le profil Free Fire.');
  if(!captainUid)throw new Error('Le détecteur ne fournit pas l’UID du chef de guilde.');
  const isLeader=player.uid===captainUid&&String(captain.accountId||captainUid)===player.uid;
- let guildData;try{guildData=await guildInfo(guildId,player);}catch(error){console.warn('Cache guilde HASH:',error.message);guildData={id:guildId,name:String(clan.clanName||clan.name||''),level:Number(clan.clanLevel)||0,region:'ME',members:Number(clan.memberNum)||0,capacity:Number(clan.capacity)||55};}
+ const guildLeader={uid:captainUid,pseudo:String(captain.nickname||''),profile:player.profile};
+ let guildData;try{guildData=await guildInfo(guildId,guildLeader);}catch(error){console.warn('Cache guilde HASH:',error.message);guildData={id:guildId,name:String(clan.clanName||clan.name||''),level:Number(clan.clanLevel)||0,region:'ME',members:Number(clan.memberNum)||0,capacity:Number(clan.capacity)||55};try{await syncGuildCache({...guildData,online:0,raw:{}},guildLeader);}catch(saveError){console.warn('Fallback cache guilde:',saveError.message);}}
  return {record,player,basic,clan,captain,guildId,captainUid,isLeader,guildData};
 }
 async function getGroup(guildId){return (await db.listGuildGroups()).find(r=>String(fields(r)[GF.guildId]||'')===guildId)||null;}
