@@ -522,8 +522,9 @@
     document.body.appendChild(ov);
     const premRow = ov.querySelector('.mou-cmp-prem-row');
     ov.addEventListener('click', e => {
-      if (e.target === ov || e.target.closest('.mou-cmp-x')) { ov.remove(); return; }
-      if (e.target.closest('.mou-cmp-prembtn')) { ov.remove(); openPremium(); return; }
+      // À la fermeture : on annule l'aperçu Premium et on revient AU COMPAGNON RÉEL (gratuit).
+      if (e.target === ov || e.target.closest('.mou-cmp-x')) { clearTimeout(tryTimer); setPetSvg(state.companion); ov.remove(); return; }
+      if (e.target.closest('.mou-cmp-prembtn')) { clearTimeout(tryTimer); setPetSvg(state.companion); ov.remove(); openPremium(); return; }
       const sw = e.target.closest('[data-sw]');
       if (sw) { bubbleColor = sw.dataset.sw; try { localStorage.setItem('mou_cmp_bubble', bubbleColor); } catch (_) {} applyBubbleColor(); ov.querySelectorAll('.mou-cmp-sw').forEach(x => x.classList.toggle('sel', x === sw)); say('Voilà ma nouvelle bulle 🎨', 2500); return; }
       const petBtn = e.target.closest('[data-pet]');
@@ -580,11 +581,8 @@
     body.innerHTML =
       (st.premiumActive ? '<div class="mou-cmp-soon">✨ Premium actif jusqu’au ' + new Date(st.premiumUntil).toLocaleDateString('fr-FR') + '</div>' : '')
       + '<ul><li>Compagnons rares (Zébu, Aye-aye)</li><li>Plus de questions à l’IA + vocales</li><li>Sensi Premium mobile + PC</li><li>Badge doré</li></ul>'
-      + '<div class="mou-cmp-price"><button type="button" class="mou-cmp-plan" data-plan="month"><b>5 000 Ar</b><span>par mois</span></button><button type="button" class="mou-cmp-plan" data-plan="year"><b>50 000 Ar</b><span>par an</span></button></div>'
-      + (st.trialUsed ? '' : '<button type="button" class="mou-cmp-replay" data-trial>🎁 Essayer 3 jours gratuits</button>');
+      + '<div class="mou-cmp-price"><button type="button" class="mou-cmp-plan" data-plan="month"><b>5 000 Ar</b><span>par mois</span></button><button type="button" class="mou-cmp-plan" data-plan="year"><b>50 000 Ar</b><span>par an</span></button></div>';
     body.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => renderPremPay(body, b.dataset.plan, st));
-    const tr = body.querySelector('[data-trial]');
-    if (tr) tr.onclick = async () => { tr.disabled = true; try { await premApi({ action: 'trial' }); toast('🎁 3 jours Premium activés !'); renderPremHome(body); } catch (e) { toast(e.code === 'trial-used' ? 'Essai déjà utilisé.' : 'Essai impossible.'); tr.disabled = false; } };
   }
   function renderPremPay(body, plan, st) {
     const price = plan === 'year' ? '50 000' : '5 000';

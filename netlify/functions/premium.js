@@ -56,12 +56,6 @@ exports.handler = async (event) => {
       const until = f['Premium jusquau'] || '';
       return json(200, { premiumActive: !!(until && Date.parse(until) > Date.now()), premiumUntil: until, trialUsed: !!Number(f['Essai premium utilisé'] || 0), prices: PRICES, mvola: '034 03 266 26', orange: '037 73 491 08' });
     }
-    if (action === 'trial') {
-      if (Number(f['Essai premium utilisé'] || 0)) return json(409, { error: 'trial-used' });
-      const until = addDays(f['Premium jusquau'] || '', 3);
-      await db.updatePlayer(session.id, { 'Premium jusquau': until, 'Essai premium utilisé': 1 });
-      return json(200, { success: true, until });
-    }
     if (action === 'submit') {
       const plan = x.plan === 'year' ? 'year' : 'month';
       const method = ['MVola', 'Orange'].includes(x.method) ? x.method : '';
