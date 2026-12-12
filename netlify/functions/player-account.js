@@ -72,7 +72,7 @@ exports.handler=async(event)=>{
    const premiumUntil=f['Premium jusquau']||'';
    const premiumActive=!!(premiumUntil&&Date.parse(premiumUntil)>Date.now());
    let fossaUnlocked=false;try{const ach=await db.listAchievements(r.id);fossaUnlocked=(ach||[]).some(a=>String(a.achievement_key||'')==='first_win_top1');}catch{}
-   const companion={companion:['maki','cameleon','tortue','zebu','ayeaye','fossa'].includes(f['Compagnon'])?f['Compagnon']:'maki',companionMuted:!!Number(f['Compagnon muet']||0),companionHidden:!!Number(f['Compagnon caché']||0),tourDone:!!Number(f['Visite guidée faite']||0),premiumUntil,companionUnlocks:{premium:premiumActive,fossa:fossaUnlocked}};
+   const companion={companion:['maki','cameleon','tortue','zebu','ayeaye','fossa'].includes(f['Compagnon'])?f['Compagnon']:'maki',companionMuted:!!Number(f['Compagnon muet']||0),companionHidden:!!Number(f['Compagnon caché']||0),tourDone:!!Number(f['Visite guidée faite']||0),companionWelcome:f['Message accueil']||'',companionWelcomeOn:Number(f['Accueil actif']==null?1:f['Accueil actif'])?true:false,premiumUntil,premiumTrialUsed:!!Number(f['Essai premium utilisé']||0),companionUnlocks:{premium:premiumActive,fossa:fossaUnlocked}};
    return{statusCode:200,headers,body:JSON.stringify({id:r.id,pseudo,freeFirePseudo:f['Pseudo Free Fire']||'Joueur',playerId:f['ID Free Fire']||'',mode:f['Mode de combat']||'',photo:f.Photo||'',couleur:f['Couleur profil']||'',postLayout:['grid1','grid2','grid3'].includes(f['Disposition publications'])?f['Disposition publications']:'grid1',points:Number(f.Points)||0,wins:Number(f.Victoires)||0,losses:Number(f.Défaites)||0,matchesPlayed:(Number(f.Victoires)||0)+(Number(f.Défaites)||0),status:f['Statut inscription']||'',matches:history,tournamentSignups,...companion,freeFireProfile:ff,freeFireSyncedAt:freeFire.syncedAt,freeFireSyncCached:freeFire.cached,freeFireSyncError:freeFire.error||null})};
   }
   if(event.httpMethod==='PATCH'){
@@ -111,6 +111,8 @@ exports.handler=async(event)=>{
    if(x.companionMuted!==undefined){await db.updatePlayer(session.id,{'Compagnon muet':x.companionMuted?1:0});return{statusCode:200,headers,body:JSON.stringify({success:true})};}
    if(x.companionHidden!==undefined){await db.updatePlayer(session.id,{'Compagnon caché':x.companionHidden?1:0});return{statusCode:200,headers,body:JSON.stringify({success:true})};}
    if(x.tourDone!==undefined){await db.updatePlayer(session.id,{'Visite guidée faite':x.tourDone?1:0});return{statusCode:200,headers,body:JSON.stringify({success:true})};}
+   if(typeof x.companionWelcome==='string'){await db.updatePlayer(session.id,{'Message accueil':x.companionWelcome.slice(0,120)});return{statusCode:200,headers,body:JSON.stringify({success:true})};}
+   if(x.companionWelcomeOn!==undefined){await db.updatePlayer(session.id,{'Accueil actif':x.companionWelcomeOn?1:0});return{statusCode:200,headers,body:JSON.stringify({success:true})};}
    if(typeof x.photo!=='string'||!/^https:\/\//i.test(x.photo))return{statusCode:400,headers,body:JSON.stringify({error:'Photo invalide.'})};
    const out=await db.updatePlayer(session.id,{Photo:x.photo});
    return{statusCode:200,headers,body:JSON.stringify({success:true,photo:(out&&out.fields&&out.fields.Photo)||x.photo})};

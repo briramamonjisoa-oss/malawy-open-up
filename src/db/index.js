@@ -55,7 +55,10 @@ const PLAYER_COLS = {
   'Compagnon muet': 'companion_muted',
   'Compagnon caché': 'companion_hidden',
   'Visite guidée faite': 'tour_done',
-  'Premium jusquau': 'premium_until'
+  'Premium jusquau': 'premium_until',
+  'Message accueil': 'companion_welcome',
+  'Accueil actif': 'companion_welcome_on',
+  'Essai premium utilisé': 'premium_trial_used'
 };
 const PUSH_COLS = {
   'Endpoint': 'endpoint',
@@ -863,6 +866,59 @@ async function bumpCompanionUsage(playerId, day, delta) {
 }
 
 // ========================================================================
+// COMPAGNON — chat (historique) : garde 200 derniers msgs & < 30 jours par joueur
+// ========================================================================
+async function listCompanionMessages(playerId, limit) {
+  if (backend() !== 'd1') return [];
+  const n = Math.max(1, Math.min(200, Number(limit) || 50));
+  const { results } = await d1().prepare('SELECT role, text, guide_id, created_at FROM companion_messages WHERE player_airtable_id=? ORDER BY created_at DESC LIMIT ?').bind(String(playerId), n).all();
+  return (results || []).reverse();
+}
+async function addCompanionMessage(playerId, role, text, guideId) {
+  if (backend() !== 'd1') return;
+  await d1().prepare('INSERT INTO companion_messages (airtable_id,player_airtable_id,role,text,guide_id,created_at) VALUES (?,?,?,?,?,?)').bind(newId(), String(playerId), String(role), String(text || ''), guideId ? String(guideId) : null, new Date().toISOString()).run();
+  // Purge : > 30 jours, puis au-delà de 200 messages (on garde les plus récents).
+  const cutoff = new Date(Date.now() - 30 * 86400000).toISOString();
+  try { await d1().prepare('DELETE FROM companion_messages WHERE player_airtable_id=? AND created_at < ?').bind(String(playerId), cutoff).run(); } catch (e) {}
+  try { await d1().prepare('DELETE FROM companion_messages WHERE player_airtable_id=? AND airtable_id NOT IN (SELECT airtable_id FROM companion_messages WHERE player_airtable_id=? ORDER BY created_at DESC LIMIT 200)').bind(String(playerId), String(playerId)).run(); } catch (e) {}
+}
+async function clearCompanionMessages(playerId) {
+  if (backend() !== 'd1') return;
+  await d1().prepare('DELETE FROM companion_messages WHERE player_airtable_id=?').bind(String(playerId)).run();
+}
+
+// ========================================================================
+// PREMIUM — paiements (soumission joueur + validation admin)
+// ========================================================================
+async function createPremiumPayment(row) {
+  if (backend() !== 'd1') return null;
+  const id = newId();
+  await d1().prepare('INSERT INTO premium_payments (airtable_id,player_airtable_id,plan,method,payer_number,reference,amount,status,created_at) VALUES (?,?,?,?,?,?,?,?,?)')
+    .bind(id, String(row.playerId || ''), String(row.plan || ''), String(row.method || ''), String(row.payerNumber || ''), String(row.reference || ''), Number(row.amount) || 0, 'En attente', new Date().toISOString()).run();
+  return id;
+}
+async function getPremiumPaymentByReference(ref) {
+  if (backend() !== 'd1') return null;
+  return (await d1().prepare('SELECT * FROM premium_payments WHERE reference=?').bind(String(ref)).first()) || null;
+}
+async function getPremiumPaymentById(id) {
+  if (backend() !== 'd1') return null;
+  return (await d1().prepare('SELECT * FROM premium_payments WHERE airtable_id=?').bind(String(id)).first()) || null;
+}
+async function listPremiumPayments(status) {
+  if (backend() !== 'd1') return [];
+  const { results } = status
+    ? await d1().prepare('SELECT * FROM premium_payments WHERE status=? ORDER BY created_at DESC').bind(String(status)).all()
+    : await d1().prepare('SELECT * FROM premium_payments ORDER BY created_at DESC LIMIT 200').all();
+  return results || [];
+}
+async function updatePremiumPayment(id, fields) {
+  if (backend() !== 'd1') return;
+  const cols = Object.keys(fields); if (!cols.length) return;
+  await d1().prepare('UPDATE premium_payments SET ' + cols.map(c => c + '=?').join(', ') + ' WHERE airtable_id=?').bind(...cols.map(c => fields[c]), String(id)).run();
+}
+
+// ========================================================================
 // 5ter — réactions + signalements de commentaires (D1)
 // ========================================================================
 async function listAllCommentReactions() { if (backend() !== 'd1') return []; const { results } = await d1().prepare('SELECT * FROM comment_reactions').all(); return results || []; }
@@ -882,6 +938,10 @@ module.exports = {
   listMutesForPlayer, listAllMutes, setMute, deleteMute, listAchievements, addAchievement,
   // compagnon étape 2 — usage IA
   getCompanionUsage, getGlobalNeurons, bumpCompanionUsage,
+  // compagnon — chat (historique)
+  listCompanionMessages, addCompanionMessage, clearCompanionMessages,
+  // premium — paiements
+  createPremiumPayment, getPremiumPaymentByReference, getPremiumPaymentById, listPremiumPayments, updatePremiumPayment,
   // joueurs
   listPlayers,
   getPlayerById,

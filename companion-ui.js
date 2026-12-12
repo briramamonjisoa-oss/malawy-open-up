@@ -32,7 +32,7 @@
   let bubbleColor = localStorage.getItem('mou_cmp_bubble') || '';     // couleur de la bulle (vide = crème par défaut)
   let homePos = (() => { try { return JSON.parse(localStorage.getItem('mou_cmp_pos') || 'null'); } catch (e) { return null; } })();
   const SWATCHES = ['', '#ffe3c2', '#ffdfe0', '#dff0d8', '#e6dcff', '#d7ecff', '#f6e2a8'];
-  const state = { companion: 'maki', muted: false, hidden: false, tourDone: true, unlocks: { premium: false, fossa: false }, premiumUntil: '' };
+  const state = { companion: 'maki', muted: false, hidden: false, tourDone: true, unlocks: { premium: false, fossa: false }, premiumUntil: '', welcome: '', welcomeOn: true };
   let root, pet, bubble, px = 0, py = 8, typing = false, guiding = false, tourAborted = false, greeted = false, lastSpoke = 0, systemUntil = 0, saidKeys = [], lastHl = null, started = false, synced = false;
   let mediaRec, chunks = [], micTimer, recStart = 0, ringRaf, ringEnd = 0;
   const COOLDOWN = 180000; // 3 min entre deux phrases spontanées
@@ -122,6 +122,22 @@
 .mou-cmp-reply-sugg{display:flex;flex-direction:column;gap:6px;margin:0 0 7px}
 .mou-cmp-reply-chip{text-align:left;border:1px solid rgba(216,193,138,.35);background:rgba(20,16,12,.9);color:#f3ead4;border-radius:12px;padding:9px 12px;font:600 13px Inter,Arial;cursor:pointer}
 .mou-cmp-reply-load{color:#9a7c45;font:700 12px Inter,Arial}
+.mou-cmp-plan{flex:1;text-align:center;padding:14px;border:1px solid rgba(201,137,63,.4);border-radius:14px;background:#fffdf8;cursor:pointer}
+.mou-cmp-plan b{display:block;font-size:19px;color:#6b4a18}
+.mou-cmp-prem-body select.mou-cmp-ask{margin-bottom:4px}
+.mou-cmp-conv{display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow:auto;margin-bottom:10px;padding:2px}
+.mou-cmp-cv{max-width:82%;padding:9px 12px;border-radius:14px;font:600 13.5px/1.4 Inter,Arial}
+.mou-cmp-cv.me{align-self:flex-end;background:linear-gradient(135deg,#f3d58a,#e3c184);color:#2f2208}
+.mou-cmp-cv.bot{align-self:flex-start;background:#fffdf8;border:1px solid rgba(201,137,63,.3);color:#4a3b1f}
+.mou-cmp-cv .mou-cmp-ba{margin-top:7px}
+.mou-cmp-clear{background:none;border:0;color:#9a7c45;font:700 12px Inter,Arial;cursor:pointer;text-decoration:underline;padding:4px}
+.mou-cmp-opet{position:fixed;left:0;top:env(safe-area-inset-top,0);z-index:130600;width:54px;height:54px;transform:translate(0,8px);transition:transform .6s cubic-bezier(.45,-0.2,.3,1.3);pointer-events:none}
+.mou-cmp-opet svg{width:100%;height:100%;display:block;filter:drop-shadow(0 5px 7px rgba(0,0,0,.35));animation:mouCmpBob 2.6s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.mou-cmp-opet svg{animation:none}}
+.mou-cmp-obub{position:fixed;z-index:130601;max-width:240px;background:linear-gradient(180deg,#fff7e6,#fdeecb);color:#4a3b1f;border:1px solid rgba(201,137,63,.45);border-radius:16px;padding:9px 12px;font:600 13.5px/1.35 Inter,Arial;box-shadow:0 8px 22px rgba(120,80,20,.22);opacity:0;transition:opacity .22s;pointer-events:none}
+.mou-cmp-obub.show{opacity:1}
+.mou-cmp-obub:before{content:"";position:absolute;left:var(--optr,22px);top:-7px;width:12px;height:12px;background:#fff7e6;border-left:1px solid rgba(201,137,63,.45);border-top:1px solid rgba(201,137,63,.45);transform:rotate(45deg)}
+.mou-cmp-oskip{position:fixed;right:14px;top:calc(env(safe-area-inset-top,0) + 12px);z-index:130602;padding:8px 14px;border:0;border-radius:999px;background:#fff2d6;color:#7a5418;font:800 12px Inter,Arial;cursor:pointer}
 `;
     document.head.appendChild(st);
   }
@@ -249,18 +265,42 @@
   }
   function handleAskError(e) {
     const c = e && e.code;
-    if (c === 'tired') { say('Je suis un peu fatigué pour aujourd’hui 😴 Cherchons plutôt par mots-clés !', 4200); setTimeout(openLauncher, 1100); return; }
-    if (c === 'limit-user') { hideBubble(); toast('Tu as utilisé tes questions du jour. Reviens demain ou passe Premium 💛'); setTimeout(openPremium, 800); return; }
+    if (c === 'tired') { toast('Je suis un peu fatigué 😴 réessaie plus tard, ou cherche par mots-clés.'); return; }
+    if (c === 'limit-user') { toast('Tu as utilisé tes questions du jour. Passe Premium 💛'); setTimeout(openPremium, 800); return; }
     if (c === 'too-long') { toast('Message vocal trop long (20 s max).'); return; }
     if (c === 'too-heavy') { toast('Audio trop lourd, réessaie plus court.'); return; }
-    say('Oups, je n’ai pas réussi 🤔 réessaie dans un instant.', 3500);
+    toast('Oups, réessaie dans un instant 🤔');
   }
+  // ---------- conversation persistante (le panneau EST un vrai chat) ----------
+  let convEl = null;
+  function appendCv(conv, cls, text) { const d = document.createElement('div'); d.className = 'mou-cmp-cv ' + cls; d.textContent = text; conv.appendChild(d); conv.scrollTop = conv.scrollHeight; return d; }
+  function typeEl(el, conv, text) { return new Promise(res => { const toks = Array.from(String(text)); let k = 0, out = ''; (function st() { if (k >= toks.length) { el.textContent = out; res(); return; } out += toks[k++]; el.textContent = out; conv.scrollTop = conv.scrollHeight; setTimeout(st, reduced ? 0 : 20); })(); }); }
+  function botActions(gid) { return '<div class="mou-cmp-ba">' + (gid ? '<button type="button" data-cv-guide="' + esc(gid) + '">' + IC.show + ' Montre-moi</button>' : '') + '<button type="button" data-cv-tts aria-label="Écouter">' + IC.speaker + '</button></div>'; }
+  async function fillBot(bot, conv, answer, guideId) {
+    await typeEl(bot, conv, String(answer || '').trim() || 'Hmm 🤔');
+    bot.dataset.answer = answer || '';
+    bot.insertAdjacentHTML('beforeend', botActions((guideId && MAP().some(x => x.id === guideId)) ? guideId : ''));
+    conv.scrollTop = conv.scrollHeight;
+  }
+  async function loadHistory(conv, chips) {
+    conv.innerHTML = '<div class="mou-cmp-empty">…</div>';
+    let msgs = []; try { const d = await askApi({ mode: 'history' }); msgs = d.messages || []; } catch (e) {}
+    conv.innerHTML = '';
+    if (!msgs.length) { if (chips) chips.style.display = ''; conv.innerHTML = '<div class="mou-cmp-empty">Pose-moi une question 🐾</div>'; return; }
+    if (chips) chips.style.display = 'none';
+    msgs.forEach(m => { const d = appendCv(conv, m.role === 'assistant' ? 'bot' : 'me', m.text); if (m.role === 'assistant') { d.dataset.answer = m.text; d.insertAdjacentHTML('beforeend', botActions((m.guideId && MAP().some(x => x.id === m.guideId)) ? m.guideId : '')); } });
+    conv.scrollTop = conv.scrollHeight;
+  }
+  async function clearHistory(conv, chips) { try { await askApi({ mode: 'clear' }); } catch (e) {} conv.innerHTML = '<div class="mou-cmp-empty">Historique effacé.</div>'; if (chips) chips.style.display = ''; }
   async function ask(text) {
     text = String(text || '').trim(); if (!text) return;
-    const ov = document.querySelector('.mou-cmp-ov'); if (ov) ov.remove();
-    showThinking();
-    try { const d = await askApi({ mode: 'ask', text }); await showAnswer(d.answer, d.guideId); }
-    catch (e) { handleAskError(e); }
+    if (!convEl) { openLauncher(); setTimeout(() => ask(text), 150); return; }
+    const conv = convEl, chips = document.querySelector('.mou-cmp-chips'); if (chips) chips.style.display = 'none';
+    const em = conv.querySelector('.mou-cmp-empty'); if (em) em.remove();
+    appendCv(conv, 'me', text);
+    const bot = appendCv(conv, 'bot', '…');
+    try { const d = await askApi({ mode: 'ask', text }); await fillBot(bot, conv, d.answer, d.guideId); }
+    catch (e) { bot.remove(); handleAskError(e); }
   }
   async function speakAloud(text, btn) {
     if (btn) { btn.dataset._t = btn.innerHTML; btn.textContent = '⏳'; }
@@ -286,10 +326,14 @@
     if (dur < 0.4 || !chunks.length) { toast('Trop court 🙈 maintiens le micro pour parler.'); return; }
     const blob = new Blob(chunks, { type: (mediaRec && mediaRec.mimeType) || 'audio/webm' });
     const b64 = await blobToB64(blob);
-    const ov = document.querySelector('.mou-cmp-ov'); if (ov) ov.remove();
-    showThinking();
-    try { const d = await askApi({ mode: 'voice', audio: b64, dur: Math.round(dur), mime: blob.type }); if (d.transcript) toast('🗣️ ' + d.transcript); await showAnswer(d.answer, d.guideId); }
-    catch (e) { handleAskError(e); }
+    const conv = convEl; let userB = null, bot = null;
+    if (conv) { const chips = document.querySelector('.mou-cmp-chips'); if (chips) chips.style.display = 'none'; const em = conv.querySelector('.mou-cmp-empty'); if (em) em.remove(); userB = appendCv(conv, 'me', '🎙️ …'); bot = appendCv(conv, 'bot', '…'); }
+    try {
+      const d = await askApi({ mode: 'voice', audio: b64, dur: Math.round(dur), mime: blob.type });
+      if (userB) userB.textContent = d.transcript || '🎙️ (vocal)';
+      if (bot && conv) await fillBot(bot, conv, d.answer, d.guideId); else await showAnswer(d.answer, d.guideId);
+    }
+    catch (e) { if (userB) userB.remove(); if (bot) bot.remove(); handleAskError(e); }
   }
   function startRing(btn) { ringEnd = Date.now() + 20000; (function tick() { if (!btn.classList.contains('rec')) return; const left = Math.max(0, ringEnd - Date.now()); btn.style.setProperty('--p', (left / 20000 * 100).toFixed(1)); if (left > 0) ringRaf = requestAnimationFrame(tick); })(); }
   function stopRing(btn) { cancelAnimationFrame(ringRaf); if (btn) btn.style.removeProperty('--p'); }
@@ -402,28 +446,38 @@
     const ov = document.createElement('div'); ov.className = 'mou-cmp-ov';
     ov.innerHTML = '<div class="mou-cmp-launch">'
       + '<div class="mou-cmp-lh"><b>' + IC.paw + ' Compagnon</b><button class="mou-cmp-x" aria-label="Fermer">×</button></div>'
-      + '<div class="mou-cmp-askrow"><input class="mou-cmp-ask" placeholder="Pose-moi une question…" maxlength="300"><button type="button" class="mou-cmp-send" aria-label="Envoyer">' + IC.send + '</button><button type="button" class="mou-cmp-mic" aria-label="Parler (appui long)">' + IC.mic + '</button></div>'
+      + '<div class="mou-cmp-conv"></div>'
       + '<div class="mou-cmp-chips">' + CHIPS.map(c => '<button type="button" data-chip="' + esc(c) + '">' + esc(c) + '</button>').join('') + '</div>'
+      + '<div class="mou-cmp-askrow"><input class="mou-cmp-ask" placeholder="Pose-moi une question…" maxlength="300"><button type="button" class="mou-cmp-send" aria-label="Envoyer">' + IC.send + '</button><button type="button" class="mou-cmp-mic" aria-label="Parler (appui long)">' + IC.mic + '</button></div>'
       + '<div class="mou-cmp-sub">Ou choisis une action :</div>'
-      + '<input class="mou-cmp-search" placeholder="Rechercher (uid, amis, hafatra…)"><div class="mou-cmp-list"></div></div>';
+      + '<input class="mou-cmp-search" placeholder="Rechercher (uid, amis, hafatra…)"><div class="mou-cmp-list"></div>'
+      + '<div style="text-align:center;margin-top:10px"><button type="button" class="mou-cmp-clear">Effacer l’historique</button></div></div>';
     document.body.appendChild(ov);
-    const list = ov.querySelector('.mou-cmp-list'), search = ov.querySelector('.mou-cmp-search'), input = ov.querySelector('.mou-cmp-ask'), mic = ov.querySelector('.mou-cmp-mic');
+    const conv = ov.querySelector('.mou-cmp-conv'), list = ov.querySelector('.mou-cmp-list'), search = ov.querySelector('.mou-cmp-search'), input = ov.querySelector('.mou-cmp-ask'), mic = ov.querySelector('.mou-cmp-mic'), chips = ov.querySelector('.mou-cmp-chips');
+    convEl = conv;
+    loadHistory(conv, chips);
     const render = q => { q = (q || '').toLowerCase().trim(); const items = MAP().filter(e => !q || e.title.toLowerCase().includes(q) || e.keywords.some(k => k.includes(q))); list.innerHTML = items.map(e => '<button type="button" data-guide="' + e.id + '">' + esc(e.title) + '</button>').join('') || '<p class="mou-cmp-empty">Rien trouvé 🤔 essaie un autre mot.</p>'; };
     render('');
     search.addEventListener('input', () => render(search.value));
-    input.addEventListener('keydown', e => { if (e.key === 'Enter') ask(input.value); });
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') { ask(input.value); input.value = ''; } });
     // Micro : appui long pour parler, relâcher pour envoyer.
     mic.addEventListener('pointerdown', e => { e.preventDefault(); startMic(mic); });
     const micUp = () => stopMic(mic);
     mic.addEventListener('pointerup', micUp); mic.addEventListener('pointerleave', micUp); mic.addEventListener('pointercancel', micUp);
+    // Clics dans la conversation (Montre-moi / écouter).
+    conv.addEventListener('click', e => {
+      const g = e.target.closest('[data-cv-guide]'); if (g) { const id = g.dataset.cvGuide; ov.remove(); convEl = null; const e2 = MAP().find(x => x.id === id); if (e2) runGuide(e2); return; }
+      const t = e.target.closest('[data-cv-tts]'); if (t) { const b = t.closest('.mou-cmp-cv'); speakAloud((b && b.dataset.answer) || '', t); }
+    });
     const openedAt = Date.now();
     ov.addEventListener('click', e => {
       // Ignore le clic « fantôme » qui suit le toucher d'ouverture (sinon le panneau se referme aussitôt).
-      if (e.target === ov) { if (Date.now() - openedAt < 400) return; ov.remove(); return; }
-      if (e.target.closest('.mou-cmp-x')) { ov.remove(); return; }
-      if (e.target.closest('.mou-cmp-send')) { ask(input.value); return; }
+      if (e.target === ov) { if (Date.now() - openedAt < 400) return; ov.remove(); convEl = null; return; }
+      if (e.target.closest('.mou-cmp-x')) { ov.remove(); convEl = null; return; }
+      if (e.target.closest('.mou-cmp-send')) { ask(input.value); input.value = ''; return; }
+      if (e.target.closest('.mou-cmp-clear')) { clearHistory(conv, chips); return; }
       const chip = e.target.closest('[data-chip]'); if (chip) { ask(chip.dataset.chip); return; }
-      const b = e.target.closest('[data-guide]'); if (b) { const e2 = MAP().find(x => x.id === b.dataset.guide); ov.remove(); if (e2) runGuide(e2); }
+      const b = e.target.closest('[data-guide]'); if (b) { const e2 = MAP().find(x => x.id === b.dataset.guide); ov.remove(); convEl = null; if (e2) runGuide(e2); }
     });
     setTimeout(() => { try { input.focus(); } catch (e) {} }, 60);
   }
@@ -439,11 +493,13 @@
     }).join('');
     const tg = (id, label, on) => '<label class="mou-cmp-tg"><span>' + label + '</span><input type="checkbox" data-tg="' + id + '"' + (on ? ' checked' : '') + '></label>';
     const swatches = '<div class="mou-cmp-sub">Couleur de la bulle du compagnon</div><div class="mou-cmp-swatches">' + SWATCHES.map(c => '<button type="button" class="mou-cmp-sw' + (bubbleColor === c ? ' sel' : '') + '" data-sw="' + c + '" style="background:' + (c || '#fff7e6') + '" aria-label="Couleur"></button>').join('') + '</div>';
-    ov.innerHTML = '<div class="mou-cmp-ctrl"><div class="mou-cmp-lh"><b>' + IC.paw + ' Mon compagnon</b><button class="mou-cmp-x">×</button></div><div class="mou-cmp-grid">' + grid + '</div><div class="mou-cmp-prem-row" hidden><button type="button" class="mou-cmp-prembtn">✨ Passer Premium</button></div>' + swatches + '<div class="mou-cmp-toggles">'
+    const welcomeBlock = '<div class="mou-cmp-sub">Accueil des visiteurs sur ton profil (120 car. max)</div><input class="mou-cmp-ask" data-welcome maxlength="120" placeholder="Bienvenue dans mon profil !" value="' + esc(state.welcome || '') + '">';
+    ov.innerHTML = '<div class="mou-cmp-ctrl"><div class="mou-cmp-lh"><b>' + IC.paw + ' Mon compagnon</b><button class="mou-cmp-x">×</button></div><div class="mou-cmp-grid">' + grid + '</div><div class="mou-cmp-prem-row" hidden><button type="button" class="mou-cmp-prembtn">✨ Passer Premium</button></div>' + swatches + welcomeBlock + '<div class="mou-cmp-toggles">'
       + tg('min', 'Réduire le compagnon', minimized)
       + tg('mute', 'Sourdine (plus de bulles)', state.muted)
       + tg('sound', 'Couper le son', !soundOn)
       + tg('tts', 'Lire les réponses à voix haute', autoTTS)
+      + tg('welcome', 'Accueillir les visiteurs de mon profil', state.welcomeOn)
       + tg('hide', 'Cacher complètement', state.hidden)
       + '<button type="button" class="mou-cmp-replay" data-act="replay">↺ Revoir la visite guidée</button>'
       + '</div></div>';
@@ -465,11 +521,13 @@
       const act = e.target.closest('[data-act]'); if (act && act.dataset.act === 'replay') { ov.remove(); runTour(); return; }
     });
     ov.addEventListener('change', e => {
+      const wi = e.target.closest('[data-welcome]'); if (wi) { state.welcome = wi.value.slice(0, 120); save({ companionWelcome: state.welcome }); toast('✓ Message d’accueil enregistré'); return; }
       const t = e.target.closest('[data-tg]'); if (!t) return; const on = t.checked;
       if (t.dataset.tg === 'min') { minimized = on; localStorage.setItem('mou_cmp_min', on ? '1' : '0'); pet.classList.toggle('mini', on); setPetSvg(state.companion); }
       else if (t.dataset.tg === 'mute') { state.muted = on; save({ companionMuted: on }); if (on) hideBubble(); }
       else if (t.dataset.tg === 'sound') { soundOn = !on; localStorage.setItem('mou_cmp_sound', soundOn ? '1' : '0'); }
       else if (t.dataset.tg === 'tts') { autoTTS = on; localStorage.setItem('mou_cmp_tts', on ? '1' : '0'); }
+      else if (t.dataset.tg === 'welcome') { state.welcomeOn = on; save({ companionWelcomeOn: on }); }
       else if (t.dataset.tg === 'hide') { state.hidden = on; save({ companionHidden: on }); applyVisibility(); if (on) toast('Compagnon caché. Reviens par « 🐾 Mon compagnon ».'); }
     });
   }
@@ -486,12 +544,49 @@
       toast('Compagnon : ' + p.name + ' !'); greeted = false; lastSpoke = 0; saidKeys = [];
     } catch (e) { toast('Changement impossible (hors-ligne ?)'); }
   }
+  // ---------- PAGE PREMIUM CENTRALE (tous les « Passer Premium » l'ouvrent) ----------
+  const PREM_API = API.replace('player-account', 'premium');
+  async function premApi(payload) {
+    const r = await fetch(PREM_API, { method: 'POST', headers: { Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const d = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(d.error || 'err'); e.code = d.error; throw e; } return d;
+  }
   function openPremium() {
-    if (document.querySelector('.mou-cmp-ov')) document.querySelector('.mou-cmp-ov').remove();
+    const ex = document.querySelector('.mou-cmp-ov'); if (ex) ex.remove();
     const ov = document.createElement('div'); ov.className = 'mou-cmp-ov';
-    ov.innerHTML = '<div class="mou-cmp-prem"><div class="mou-cmp-lh"><b>HASH Premium ✨</b><button class="mou-cmp-x">×</button></div><h3>Débloque les compagnons Premium</h3><ul><li>🐂 Zébu et 👁 Aye-aye, compagnons exclusifs</li><li>🎨 Plus de personnalité et de phrases</li><li>💛 Soutiens HASH</li></ul><div class="mou-cmp-price"><div><b>5 000 Ar</b><span>par mois</span></div><div><b>50 000 Ar</b><span>par an</span></div></div><span class="mou-cmp-soon">💳 Paiement MVola / Orange / Airtel — Bientôt disponible</span></div>';
+    ov.innerHTML = '<div class="mou-cmp-prem"><div class="mou-cmp-lh"><b>HASH Premium ✨</b><button class="mou-cmp-x">×</button></div><div class="mou-cmp-prem-body">Chargement…</div></div>';
     document.body.appendChild(ov);
-    ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('.mou-cmp-x')) ov.remove(); });
+    const openedAt = Date.now();
+    ov.addEventListener('click', e => { if (e.target === ov) { if (Date.now() - openedAt < 400) return; ov.remove(); return; } if (e.target.closest('.mou-cmp-x')) ov.remove(); });
+    renderPremHome(ov.querySelector('.mou-cmp-prem-body'));
+  }
+  async function renderPremHome(body) {
+    let st = {}; try { st = await premApi({ action: 'status' }); } catch (e) {}
+    body.innerHTML =
+      (st.premiumActive ? '<div class="mou-cmp-soon">✨ Premium actif jusqu’au ' + new Date(st.premiumUntil).toLocaleDateString('fr-FR') + '</div>' : '')
+      + '<ul><li>Compagnons rares (Zébu, Aye-aye)</li><li>Plus de questions à l’IA + vocales</li><li>Sensi Premium mobile + PC</li><li>Badge doré</li></ul>'
+      + '<div class="mou-cmp-price"><button type="button" class="mou-cmp-plan" data-plan="month"><b>5 000 Ar</b><span>par mois</span></button><button type="button" class="mou-cmp-plan" data-plan="year"><b>50 000 Ar</b><span>par an</span></button></div>'
+      + (st.trialUsed ? '' : '<button type="button" class="mou-cmp-replay" data-trial>🎁 Essayer 3 jours gratuits</button>');
+    body.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => renderPremPay(body, b.dataset.plan, st));
+    const tr = body.querySelector('[data-trial]');
+    if (tr) tr.onclick = async () => { tr.disabled = true; try { await premApi({ action: 'trial' }); toast('🎁 3 jours Premium activés !'); renderPremHome(body); } catch (e) { toast(e.code === 'trial-used' ? 'Essai déjà utilisé.' : 'Essai impossible.'); tr.disabled = false; } };
+  }
+  function renderPremPay(body, plan, st) {
+    const price = plan === 'year' ? '50 000' : '5 000';
+    body.innerHTML =
+      '<p style="color:#6b4a18;font-weight:800">Formule : ' + (plan === 'year' ? 'Annuel (50 000 Ar)' : 'Mensuel (5 000 Ar)') + '</p>'
+      + '<div class="mou-cmp-soon" style="text-align:left">1) Paie <b>' + price + ' Ar</b> sur :<br>MVola <b>' + (st.mvola || '034 03 266 26') + '</b><br>Orange Money <b>' + (st.orange || '037 73 491 08') + '</b><br>2) Puis saisis les infos ci-dessous.</div>'
+      + '<label class="mou-cmp-sub">Moyen de paiement</label><select class="mou-cmp-ask" data-f="method"><option value="MVola">MVola</option><option value="Orange">Orange Money</option></select>'
+      + '<label class="mou-cmp-sub">Ton numéro payeur</label><input class="mou-cmp-ask" data-f="payer" inputmode="tel" placeholder="03X XX XXX XX">'
+      + '<label class="mou-cmp-sub">Référence de la transaction</label><input class="mou-cmp-ask" data-f="ref" placeholder="Ex. 123ABC456">'
+      + '<div class="mou-cmp-ba" style="margin-top:12px"><button type="button" class="mou-cmp-prembtn" style="width:auto" data-send-pay>J’ai payé, envoyer</button><button type="button" class="mou-cmp-reply-chip" data-back>‹ Retour</button></div><div class="mou-cmp-paymsg" style="margin-top:8px;color:#8a6410;font-weight:700"></div>';
+    body.querySelector('[data-back]').onclick = () => renderPremHome(body);
+    const msg = body.querySelector('.mou-cmp-paymsg');
+    body.querySelector('[data-send-pay]').onclick = async () => {
+      const method = body.querySelector('[data-f=method]').value, payer = body.querySelector('[data-f=payer]').value.trim(), ref = body.querySelector('[data-f=ref]').value.trim();
+      if (!payer || !ref) { msg.textContent = 'Remplis ton numéro et la référence.'; return; }
+      try { await premApi({ action: 'submit', plan, method, payerNumber: payer, reference: ref, amount: plan === 'year' ? 50000 : 5000 }); body.innerHTML = '<div class="mou-cmp-soon">✅ Paiement envoyé ! En attente de validation. Tu recevras une notification dès l’activation.</div>'; }
+      catch (e) { msg.textContent = e.code === 'reference-used' ? 'Cette référence a déjà été utilisée.' : 'Envoi impossible, réessaie.'; }
+    };
   }
   function toast(msg) {
     let t = document.getElementById('mouCmpToast'); if (!t) { t = document.createElement('div'); t.id = 'mouCmpToast'; t.className = 'mou-cmp-toast'; document.body.appendChild(t); }
@@ -547,6 +642,7 @@
       state.muted = !!s.companionMuted; state.hidden = !!s.companionHidden;
       state.tourDone = !!s.tourDone; state.premiumUntil = s.premiumUntil || '';
       state.unlocks = s.companionUnlocks || { premium: false, fossa: false };
+      state.welcome = s.companionWelcome || ''; state.welcomeOn = s.companionWelcomeOn !== false;
       setPetSvg(state.companion);
     }
     applyVisibility(); injectProfileButton(); injectReplyButton();
@@ -555,6 +651,66 @@
       if (!state.tourDone && !state.hidden) setTimeout(() => { if (!state.tourDone) runTour(); }, 2600);
     }
   }
+
+  // ---------- 1. Accueil du compagnon du PROPRIÉTAIRE sur un profil visité ----------
+  let ownerPet = null, ownerBubble = null, ownerActive = false, ownerSkip = false, ownerX = 0, ownerY = 8;
+  function makeOwnerEls() {
+    if (ownerPet) return;
+    ownerPet = document.createElement('div'); ownerPet.className = 'mou-cmp-opet'; ownerPet.style.display = 'none';
+    ownerBubble = document.createElement('div'); ownerBubble.className = 'mou-cmp-obub';
+    document.body.appendChild(ownerPet); document.body.appendChild(ownerBubble);
+  }
+  function ownerPlace(html) {
+    const w = Math.min(240, vw() - 24); ownerBubble.style.width = w + 'px'; ownerBubble.innerHTML = html; ownerBubble.classList.add('show');
+    const top = ownerY + 54 + 8, cx = ownerX + 27, left = clamp(cx - w / 2, 8, Math.max(8, vw() - 8 - w));
+    ownerBubble.style.left = left + 'px'; ownerBubble.style.top = top + 'px'; ownerBubble.style.setProperty('--optr', clamp(cx - left - 6, 14, w - 20) + 'px');
+  }
+  function ownerType(html) { return new Promise(res => { ownerPlace(''); const toks = html.match(/<[^>]+>|[^<]/gu) || []; let k = 0, out = ''; (function st() { if (k >= toks.length) { ownerBubble.innerHTML = out; res(); return; } out += toks[k++]; ownerBubble.innerHTML = out + '<span class="mou-cmp-cur"></span>'; setTimeout(st, reduced ? 0 : 26); })(); }); }
+  function ownerMove(x, y) { return new Promise(res => { ownerX = x; ownerY = y; ownerPet.style.transform = 'translate(' + x + 'px,' + y + 'px)'; setTimeout(res, reduced ? 0 : 620); }); }
+  async function ownerMiniTour(player) {
+    const steps = [
+      { sel: '#mppPostsHost', say: 'Voici ses publications 📸' },
+      { sel: '[data-mpp-add],[data-mpp-confirm],[data-mpp-msg]', say: 'Tu peux l’ajouter ou lui écrire ici ✉️' }
+    ];
+    const skip = document.createElement('button'); skip.className = 'mou-cmp-oskip'; skip.textContent = 'Passer ▶'; skip.onclick = () => { ownerSkip = true; }; document.body.appendChild(skip);
+    for (const s of steps) {
+      if (ownerSkip) break;
+      const el = await waitFor(s.sel, 1400); if (!el) continue;
+      try { el.scrollIntoView({ block: 'center', behavior: 'auto' }); } catch (e) {} await wait(260);
+      const r = el.getBoundingClientRect(); const tx = clamp(r.left + r.width / 2 - 27, 6, vw() - 60), ty = clamp(r.top - 62, safeTop(), window.innerHeight - 64);
+      ownerBubble.classList.remove('show'); await ownerMove(tx, ty); highlight(el); await ownerType(s.say); await wait(1700); unhighlight();
+    }
+    skip.remove();
+  }
+  async function ownerWelcome(player) {
+    if (ownerActive || !player) return; ownerActive = true; ownerSkip = false;
+    makeOwnerEls();
+    ownerPet.innerHTML = SVG(['maki', 'cameleon', 'tortue', 'zebu', 'ayeaye', 'fossa'].includes(player.companion) ? player.companion : 'maki', 54);
+    if (pet) { pet.classList.add('mini'); hideBubble(); } // compagnon du visiteur en retrait
+    const hx = clamp(vw() / 2 - 27, 6, vw() - 60); ownerX = hx; ownerY = safeTop();
+    ownerPet.style.display = ''; ownerPet.style.transform = 'translate(' + hx + 'px,' + safeTop() + 'px)';
+    const name = player.pseudo || 'ce joueur';
+    const welcome = (player.companionWelcome && String(player.companionWelcome).slice(0, 120)) || ('Bienvenue dans le profil de ' + name + ' !');
+    await ownerType(esc(welcome)); await wait(2600);
+    const key = 'mou_cmp_welcomed_' + (player.id || name); // mini-visite une seule fois par profil+visiteur
+    if (!localStorage.getItem(key)) { localStorage.setItem(key, '1'); await ownerMiniTour(player); }
+    if (ownerActive && ownerBubble) ownerBubble.classList.remove('show');
+  }
+  function ownerEnd() {
+    ownerActive = false; ownerSkip = true;
+    if (ownerPet) ownerPet.style.display = 'none';
+    if (ownerBubble) ownerBubble.classList.remove('show');
+    document.querySelector('.mou-cmp-oskip')?.remove();
+    unhighlight();
+    if (pet) pet.classList.toggle('mini', minimized);
+  }
+  window.addEventListener('mou:profile-open', e => {
+    const player = e && e.detail && e.detail.player; if (!player) return;
+    const self = S(); if (self && (self.id === player.id || (self.pseudo && player.pseudo && String(self.pseudo).toLowerCase() === String(player.pseudo).toLowerCase()))) return;
+    if (player.companionWelcomeOn === false || state.hidden) return;
+    setTimeout(() => ownerWelcome(player), 500);
+  });
+  window.addEventListener('mou:profile-close', ownerEnd);
 
   // ---------- coordination avec la fenêtre SYSTÈME ----------
   window.addEventListener('mou:sysnotif-open', () => {
@@ -578,6 +734,7 @@
   window.addEventListener('mou:player-auth', () => { greeted = false; lastSpoke = 0; saidKeys = []; setTimeout(syncState, 400); });
   window.addEventListener('mou:app-ready', () => setTimeout(syncState, 400));
   window.MOU_COMPANION_OPEN = openControls; // pour un éventuel accès depuis les réglages
+  window.MOU_OPEN_PREMIUM = openPremium;    // tous les « Passer Premium » de l'app
   window.MOU_GUIDE_RUN = runGuide;          // lance un guide par programme (tests / futur)
   window.__mouCmp = { state, moveTo, highlight, placeBubble, placeNearPet, typeInto, showAnswer, pet: () => pet, bubble: () => bubble };
 })();

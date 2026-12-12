@@ -22,6 +22,7 @@ import calls from "../netlify/functions/calls.js";
 import messageActions from "../netlify/functions/message-actions.js";
 import profileVisits from "../netlify/functions/profile-visits.js";
 import companionAsk from "../netlify/functions/companion-ask.js";
+import premium from "../netlify/functions/premium.js";
 import db from "./db/index.js";
 
 const handlers = {
@@ -48,7 +49,8 @@ const handlers = {
   calls: calls.handler,
   "message-actions": messageActions.handler,
   "profile-visits": profileVisits.handler,
-  "companion-ask": companionAsk.handler
+  "companion-ask": companionAsk.handler,
+  premium: premium.handler
 };
 
 function json(data, status = 200) {

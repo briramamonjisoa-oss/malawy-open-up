@@ -70,6 +70,9 @@ exports.handler = async (event) => {
         photo: fields.Photo || '',
         couleur: fields['Couleur profil'] || '',
         postLayout: ['grid1','grid2','grid3'].includes(fields['Disposition publications']) ? fields['Disposition publications'] : 'grid1',
+        companion: ['maki','cameleon','tortue','zebu','ayeaye','fossa'].includes(fields['Compagnon']) ? fields['Compagnon'] : 'maki',
+        companionWelcome: fields['Message accueil'] || '',
+        companionWelcomeOn: Number(fields['Accueil actif'] == null ? 1 : fields['Accueil actif']) ? true : false,
         freeFireProfile: (()=>{try{return fields['Profil Free Fire JSON']?JSON.parse(fields['Profil Free Fire JSON']):null;}catch{return null;}})(),
         freeFireSyncedAt: fields['Profil Free Fire synchronisé le'] || null,
         participant: false

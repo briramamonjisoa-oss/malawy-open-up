@@ -300,6 +300,44 @@ function render(dev){
  $('mouSensiScr').textContent=dev.screen||'—';
  $('mouSensiHz').textContent=dev.hz?dev.hz+' Hz':'—';
 }
+function sensiIsPremium(){ try{ return !!((((window.MOU_SELF&&window.MOU_SELF())||{}).companionUnlocks)||{}).premium; }catch(e){ return false; } }
+// Schéma HUD dessiné (aucune capture Garena) : téléphone paysage + zones conseillées.
+function hudSchema(fingers){
+  return '<svg viewBox="0 0 320 170" style="width:100%;max-width:320px;display:block;margin:8px auto;border-radius:12px;background:#0d0b07">'
+    +'<rect x="6" y="6" width="308" height="158" rx="16" fill="none" stroke="#6b5a32" stroke-width="2"/>'
+    +'<circle cx="250" cy="120" r="26" fill="rgba(227,200,125,.18)" stroke="#e3c87d" stroke-width="2"/><text x="250" y="124" fill="#e3c87d" font-size="11" text-anchor="middle" font-family="Inter,Arial">TIR</text>'
+    +'<circle cx="292" cy="78" r="16" fill="rgba(227,200,125,.1)" stroke="#c8b98f" stroke-width="1.6"/><text x="292" y="82" fill="#c8b98f" font-size="9" text-anchor="middle">SAUT</text>'
+    +'<circle cx="210" cy="60" r="16" fill="rgba(227,200,125,.1)" stroke="#c8b98f" stroke-width="1.6"/><text x="210" y="64" fill="#c8b98f" font-size="9" text-anchor="middle">VISÉE</text>'
+    +'<circle cx="60" cy="118" r="26" fill="rgba(155,183,201,.12)" stroke="#9bb7c9" stroke-width="2"/><text x="60" y="122" fill="#9bb7c9" font-size="10" text-anchor="middle">DÉPL.</text>'
+    +'<circle cx="40" cy="60" r="15" fill="rgba(155,183,201,.08)" stroke="#9bb7c9" stroke-width="1.4"/><text x="40" y="64" fill="#9bb7c9" font-size="9" text-anchor="middle">ACCR.</text>'
+    +'<text x="160" y="18" fill="#8a8478" font-size="10" text-anchor="middle">HUD conseillé · '+fingers+'</text></svg>';
+}
+function sensiPremiumBlock(dev, isPC){
+  if(!sensiIsPremium()){
+    return '<div style="margin-top:14px;padding:16px;border-radius:16px;border:1px solid rgba(216,193,138,.35);background:linear-gradient(145deg,rgba(216,193,138,.1),rgba(0,0,0,.25))">'
+      +'<b style="color:#e3c87d;font-size:14px">🔒 Sensi Premium</b>'
+      +'<p style="color:#c8b98f;font-size:12px;line-height:1.55;margin:8px 0 12px">Réglages plus précis adaptés à ton '+(isPC?'émulateur':'téléphone')+' : DPI / largeur minimale (avec retour en arrière), fréquence d’affichage, taille du bouton de tir, disposition HUD avec schéma, et vidéo tuto.</p>'
+      +'<button type="button" data-sensi-prem class="mou-sensi-cta" style="height:46px;margin-top:0"><span class="lbl">Passer Premium ✨</span></button></div>';
+  }
+  const hz = (dev.hz>=120)?'120 Hz':(dev.hz>=90)?'90 Hz':'60 Hz';
+  const fingers = isPC ? 'Clavier + souris' : ((dev.tier>=3)?'4 doigts (déplacement + visée + tir + saut)':(dev.tier===2)?'3 doigts':'2 doigts pour commencer');
+  const g = (t,b)=>'<div style="margin:10px 0"><b style="color:#e3c87d;font-size:13px">'+t+'</b><div style="color:#cfc7b6;font-size:12px;line-height:1.55;margin-top:3px">'+b+'</div></div>';
+  let html = '<div style="margin-top:14px;padding:16px;border-radius:16px;border:1px solid rgba(216,193,138,.3);background:rgba(216,193,138,.05)"><b style="color:#e3c87d;font-size:14px">✨ Sensi Premium — '+(isPC?'PC / Émulateur':'guide pas à pas')+'</b>';
+  if(isPC){
+    html += g('🖱️ DPI souris','Mets le <b>DPI souris</b> à 800. Dans l’émulateur, garde un DPI d’affichage ~240. La précision vient de la souris, pas d’un réglage magique.');
+    html += g('⚙️ Réglages émulateur','Résolution 1920×1080. Active la haute performance (plus de RAM/cœurs si possible). Affichage à '+hz+' si ton écran le permet.');
+    html += g('🎯 Sensibilité en jeu','Général max 35, Viseur max 10, le reste à 0. Monte doucement jusqu’à ce que la visée suive sans dépasser.');
+    html += g('⌨️ Touches conseillées','ZQSD = déplacement, Souris = visée/tir, Espace = saut, C = accroupi, clic droit = viseur. Garde les mêmes touches pour prendre tes repères.');
+  } else {
+    html += g('📐 DPI / Largeur minimale','1) <b>Note d’abord ta valeur actuelle</b> (souvent 392 ou 411).<br>2) Réglages → À propos → tape 7× sur « Numéro de build » pour activer les <b>Options développeur</b>.<br>3) Options développeur → <b>Largeur minimale</b> → essaie <b>540 dp</b> (teste entre 500 et 600).<br>↩️ <b>Pour revenir :</b> remets la valeur notée, ou désactive les Options développeur.');
+    html += g('🖥️ Fréquence d’affichage','Mets l’écran sur <b>'+hz+'</b> (Réglages → Affichage → Fréquence). Plus c’est élevé, plus la visée est fluide — si la batterie chauffe, redescends.');
+    html += g('🔫 Bouton de tir','Taille du bouton de tir ~<b>60 %</b> (entre 55 et 70 %). Assez gros pour ne pas le rater, assez petit pour voir l’écran.');
+    html += g('✋ Disposition HUD','Conseillé : <b>'+fingers+'</b>.')+hudSchema(fingers);
+  }
+  html += '<div style="margin-top:10px"><b style="color:#e3c87d;font-size:13px">▶️ Vidéo tuto</b><div data-sensi-video style="margin-top:6px;height:120px;border-radius:12px;border:1px dashed rgba(216,193,138,.4);display:grid;place-items:center;color:#8a8478;font-size:12px;cursor:pointer">Vidéo bientôt disponible</div></div>';
+  html += '<div style="margin-top:10px;font-size:11px;color:#8a8478;line-height:1.5">Ce sont seulement des réglages de confort et de précision — aucune triche, aucun « headshot automatique ».</div></div>';
+  return html;
+}
 function showSheetPC(dev){
  const tag=$('mouSensiTag');tag.textContent='PC · ÉMULATEUR';tag.style.background='#9bb7c9';
  $('mouSensiSheetDev').textContent='Ordinateur · MSI / BlueStacks';
@@ -312,6 +350,7 @@ function showSheetPC(dev){
  for(const k of Object.keys(LABELS)){const pct=Math.round((pc[k]/maxv[k])*100);
   rows.insertAdjacentHTML('beforeend','<div class="mou-sensi-row"><div class="mou-sensi-row-top"><svg class="mou-sensi-row-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">'+ICONS[k]+'</svg><span class="mou-sensi-row-name">'+LABELS[k]+'</span><span class="mou-sensi-row-val">'+pc[k]+'</span></div><div class="mou-sensi-bar"><i data-w="'+pct+'"></i></div></div>');}
  rows.insertAdjacentHTML('beforeend','<div style="margin-top:10px;font-size:11px;color:#8a8478;line-height:1.55"><svg viewBox="0 0 24 24" style="width:13px;height:13px;vertical-align:-2px;margin-right:6px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Général : max 35 · Viseur : max 10 (selon ton PC). Le reste doit rester à 0. La précision vient du DPI souris (800), différent du DPI émulateur.</div>');
+ rows.insertAdjacentHTML('beforeend',sensiPremiumBlock(dev,true));
  backdrop.hidden=false;sheet.hidden=false;
  requestAnimationFrame(()=>requestAnimationFrame(()=>{backdrop.classList.add('show');sheet.classList.add('show');rows.querySelectorAll('.mou-sensi-bar > i').forEach(b=>b.style.width=b.dataset.w+'%');}));
  window.__mouLastSensi={dev,s:{...pc,dpi:800}};
@@ -325,6 +364,7 @@ function showSheet(dev){
  const rows=$('mouSensiRows');rows.innerHTML='';
  for(const k of Object.keys(LABELS)){const pct=Math.round(s[k]/200*100);
   rows.insertAdjacentHTML('beforeend','<div class="mou-sensi-row"><div class="mou-sensi-row-top"><svg class="mou-sensi-row-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">'+ICONS[k]+'</svg><span class="mou-sensi-row-name">'+LABELS[k]+'</span><span class="mou-sensi-row-val">'+s[k]+'</span></div><div class="mou-sensi-bar"><i data-w="'+pct+'"></i></div></div>');}
+ rows.insertAdjacentHTML('beforeend',sensiPremiumBlock(dev,false));
  backdrop.hidden=false;sheet.hidden=false;
  requestAnimationFrame(()=>requestAnimationFrame(()=>{backdrop.classList.add('show');sheet.classList.add('show');rows.querySelectorAll('.mou-sensi-bar > i').forEach(b=>b.style.width=b.dataset.w+'%');}));
  window.__mouLastSensi={dev,s};
@@ -350,7 +390,7 @@ async function openSensiShare(o){if(!o)return;const bd=document.createElement('d
 $('mouSensiShareImg')&&$('mouSensiShareImg').addEventListener('click',()=>openSensiShare(window.__mouLastSensi));
 function mouRR(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath();}
 function renderSensiImage(o){return new Promise((resolve,reject)=>{const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0a0810');g.addColorStop(.45,'#070509');g.addColorStop(1,'#030304');x.fillStyle=g;x.fillRect(0,0,W,H);const rg=x.createRadialGradient(W,0,0,W,0,760);rg.addColorStop(0,'rgba(216,193,138,.18)');rg.addColorStop(1,'rgba(216,193,138,0)');x.fillStyle=rg;x.fillRect(0,0,W,H);for(let i=0;i<80;i++){const sx=(i*137.5)%W,sy=(i*263.13)%H,r=((i*53)%3)*0.6+0.4;x.globalAlpha=.25+((i*29)%50)/100;x.fillStyle='#fff';x.beginPath();x.arc(sx,sy,r,0,7);x.fill();}x.globalAlpha=1;x.strokeStyle='rgba(216,193,138,.32)';x.lineWidth=2;mouRR(x,40,40,W-80,H-80,34);x.stroke();x.textAlign='center';x.fillStyle='#d8c18a';x.font='600 26px Inter,Arial,sans-serif';x.fillText('M A L A W Y   O P E N   U P',W/2,132);x.fillStyle='#f3eee5';x.font='800 58px Inter,Arial,sans-serif';x.fillText('SENSIBILITÉ',W/2,212);x.fillText('FREE FIRE',W/2,280);x.fillStyle='#aaa295';x.font='500 28px Inter,Arial,sans-serif';x.fillText(o.dev.brand+' · '+o.dev.model,W/2,344);x.fillStyle='#e3c87d';x.font='800 118px Inter,Arial,sans-serif';x.fillText(String(o.s.dpi),W/2,498);x.fillStyle='#aaa295';x.font='600 25px Inter,Arial,sans-serif';x.fillText(o.dev.pc?'DPI SOURIS':'DPI CONSEILLÉ',W/2,540);const keys=Object.keys(LABELS);const isPC=!!o.dev.pc,maxv={general:35,redDot:10,scope2x:1,scope4x:1,sniper:1,freeLook:1};let ry=636;x.textAlign='left';keys.forEach(k=>{const pct=isPC?Math.min(100,Math.round(o.s[k]/maxv[k]*100)):Math.round(o.s[k]/200*100);x.fillStyle='#f3eee5';x.font='700 30px Inter,Arial,sans-serif';x.fillText(LABELS[k],92,ry);x.textAlign='right';x.fillStyle='#e3c87d';x.font='800 34px Inter,Arial,sans-serif';x.fillText(String(o.s[k]),W-92,ry);x.textAlign='left';const bx=92,bw=W-184,by=ry+20,bh=14;x.fillStyle='rgba(255,255,255,.08)';mouRR(x,bx,by,bw,bh,7);x.fill();const bg2=x.createLinearGradient(bx,0,bx+bw,0);bg2.addColorStop(0,'#d8c18a');bg2.addColorStop(1,'#e3c87d');x.fillStyle=bg2;mouRR(x,bx,by,Math.max(14,bw*(pct||0)/100),bh,7);x.fill();ry+=100;});x.textAlign='center';x.fillStyle='#8a8478';x.font='500 23px Inter,Arial,sans-serif';x.fillText('Généré par HASH',W/2,H-78);try{c.toBlob(b=>b?resolve(b):reject(new Error('blob')),'image/png');}catch(e){reject(e);}});}
-sheet.addEventListener('click',e=>{if(e.target.closest('[data-close]'))closeSheet();});
+sheet.addEventListener('click',e=>{if(e.target.closest('[data-close]'))closeSheet();if(e.target.closest('[data-sensi-prem]')){closeSheet();if(window.MOU_OPEN_PREMIUM)window.MOU_OPEN_PREMIUM();}if(e.target.closest('[data-sensi-video]'))toastMsg('Vidéo tuto bientôt disponible 🎬');});
 backdrop.addEventListener('click',closeSheet);
 
 /* ---------------- ouverture / fermeture overlay ---------------- */

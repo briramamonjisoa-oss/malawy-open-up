@@ -69,11 +69,15 @@ exports.handler = async (event) => {
   try {
     const session = verifyPlayer(event);
     if (!session) return json(401, { error: 'Session joueur expirée. Reconnecte-toi.' });
-    if (!AI) return json(503, { error: 'tired' });
 
     const x = JSON.parse(event.body || '{}');
-    const mode = x.mode === 'voice' ? 'voice' : x.mode === 'tts' ? 'tts' : x.mode === 'reply' ? 'reply' : 'ask';
+    const mode = x.mode === 'voice' ? 'voice' : x.mode === 'tts' ? 'tts' : x.mode === 'reply' ? 'reply' : x.mode === 'history' ? 'history' : x.mode === 'clear' ? 'clear' : 'ask';
     const day = today();
+
+    // Historique du chat (ne nécessite pas l'IA).
+    if (mode === 'history') { const msgs = await db.listCompanionMessages(session.id, 60).catch(() => []); return json(200, { messages: (msgs || []).map(m => ({ role: m.role, text: m.text, guideId: m.guide_id || null, at: m.created_at })) }); }
+    if (mode === 'clear') { await db.clearCompanionMessages(session.id).catch(() => {}); return json(200, { success: true }); }
+    if (!AI) return json(503, { error: 'tired' });
 
     const rec = await db.getPlayerById(session.id);
     const fields = (rec && rec.fields) || {};
@@ -136,14 +140,19 @@ exports.handler = async (event) => {
     const ctx = await buildContext(session.id, fields);
     const petId = ['maki', 'cameleon', 'tortue', 'zebu', 'ayeaye', 'fossa'].includes(fields['Compagnon']) ? fields['Compagnon'] : 'maki';
     let answer = '', guideId = null;
+    // Contexte : les 6 derniers échanges (12 messages) pour une vraie conversation.
+    let hist = [];
+    try { const prev = await db.listCompanionMessages(session.id, 12); hist = (prev || []).map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.text || '') })); } catch (e) {}
     try {
-      const r = await AI.run(M_CHAT, { messages: [{ role: 'system', content: systemPrompt(petId, ctx) }, { role: 'user', content: question }], max_tokens: 200, temperature: 0.4 });
+      const r = await AI.run(M_CHAT, { messages: [{ role: 'system', content: systemPrompt(petId, ctx) }, ...hist, { role: 'user', content: question }], max_tokens: 200, temperature: 0.4 });
       const parsed = extractGuide(r.response || '');
       answer = parsed.answer || 'Hmm, je n’ai pas bien compris 🤔 Tu peux reformuler ?';
       guideId = parsed.guideId;
     } catch (e) { return json(429, { error: 'tired' }); }
 
     await db.bumpCompanionUsage(session.id, day, isVoice ? { voice: 1, neurons: N_VOICE } : { text: 1, neurons: N_TEXT }).catch(() => {});
+    // Historique (texte uniquement, jamais l'audio).
+    try { await db.addCompanionMessage(session.id, 'user', question); await db.addCompanionMessage(session.id, 'assistant', answer, guideId); } catch (e) {}
     const remaining = {
       text: Math.max(0, lim.text - usage.text_count - (isVoice ? 0 : 1)),
       voice: Math.max(0, lim.voice - usage.voice_count - (isVoice ? 1 : 0))

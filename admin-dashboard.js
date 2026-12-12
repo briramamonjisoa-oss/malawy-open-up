@@ -2,6 +2,36 @@
   'use strict';
 
   const $ = (selector, root = document) => root.querySelector(selector);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  // ---- Paiements Premium (admin) ----
+  let premWired = false;
+  async function premAction(action, id, reason) {
+    const tok = sessionStorage.getItem('mou_admin_token');
+    const r = await fetch('/.netlify/functions/premium', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ action, id, reason }) });
+    const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Erreur'); return d;
+  }
+  function premRow(p) {
+    return '<div class="item"><div><b>' + (esc(p.pseudo) || esc(p.playerId)) + '</b><small>' + (p.plan === 'year' ? 'Annuel' : 'Mensuel') + ' · ' + esc(p.method) + ' · ' + esc(p.payerNumber) + ' · réf ' + esc(p.reference) + ' · ' + (p.amount || 0) + ' Ar</small></div><div style="display:flex;gap:6px;flex:none"><button type="button" data-prem-ok="' + esc(p.id) + '" class="primary">Valider</button><button type="button" data-prem-no="' + esc(p.id) + '" class="ghost">Refuser</button></div></div>';
+  }
+  async function loadPremiumPayments(root) {
+    const host = $('#adminPremiumList', root || document); if (!host) return;
+    const tok = sessionStorage.getItem('mou_admin_token'); if (!tok) { host.innerHTML = '<p class="muted">Connecte-toi en administrateur.</p>'; return; }
+    if (!premWired) {
+      premWired = true;
+      host.addEventListener('click', async e => {
+        const ok = e.target.closest('[data-prem-ok]'), no = e.target.closest('[data-prem-no]');
+        if (ok) { ok.disabled = true; try { await premAction('validate', ok.dataset.premOk); loadPremiumPayments(root); } catch (err) { ok.disabled = false; alert(err.message); } }
+        else if (no) { const reason = prompt('Motif du refus (optionnel) :') || ''; no.disabled = true; try { await premAction('refuse', no.dataset.premNo, reason); loadPremiumPayments(root); } catch (err) { no.disabled = false; alert(err.message); } }
+      });
+    }
+    host.innerHTML = '<p class="muted">Chargement…</p>';
+    try {
+      const r = await fetch('/.netlify/functions/premium', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ action: 'list', status: 'En attente' }) });
+      const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Erreur');
+      const items = d.payments || [];
+      host.innerHTML = items.length ? items.map(premRow).join('') : '<p class="muted">Aucun paiement en attente.</p>';
+    } catch (e) { host.innerHTML = '<p class="muted">' + esc(e.message || 'Erreur') + '</p>'; }
+  }
   const definitions = [
     { key: 'requests', icon: '01', title: 'Demandes joueurs', subtitle: 'Valider ou refuser les inscriptions' },
     { key: 'points', icon: '02', title: 'Attribuer des points', subtitle: 'Joueurs et équipes' },
@@ -10,7 +40,8 @@
     { key: 'battleRoyaleResults', icon: '05', title: 'Résultats Battle Royale', subtitle: 'Maps, Top, kills et classement du tournoi' },
     { key: 'notifications', icon: '06', title: 'Notifications', subtitle: 'Envoyer ou programmer un message' },
     { key: 'tournamentSignups', icon: '07', title: 'Demandes des tournois', subtitle: 'Valider les inscriptions aux compétitions' },
-    { key: 'photoConfig', icon: '08', title: 'Configuration des photos', subtitle: 'Paramètres de stockage des photos' }
+    { key: 'photoConfig', icon: '08', title: 'Configuration des photos', subtitle: 'Paramètres de stockage des photos' },
+    { key: 'premiumPayments', icon: '09', title: 'Paiements Premium', subtitle: 'Valider ou refuser les paiements' }
   ];
 
   function makePanel(element, key, root) {
@@ -87,6 +118,7 @@
           }
           const panel = $('[data-admin-panel="' + definition.key + '"]', root);
           if (panel) panel.open = true;
+          if (definition.key === 'premiumPayments') loadPremiumPayments(root);
         });
         grid.append(button);
       });
@@ -101,6 +133,7 @@
       else if (heading.toLowerCase().startsWith('ajouter / modifier un résultat')) key = 'matches';
       else if (heading.toLowerCase().includes('résultats battle royale')) key = 'battleRoyaleResults';
       else if (heading.toLowerCase().startsWith('configuration des photos')) key = 'photoConfig';
+      else if (heading === 'Paiements Premium') key = 'premiumPayments';
       if (key) makePanel(block, key, root);
     });
 
@@ -166,7 +199,7 @@
     observer.observe(root, { childList: true, subtree: true });
     setup(root);
     installModalBehavior(root);
-    window.addEventListener('mou:admin-auth', () => { setup(root); installModalBehavior(root); });
+    window.addEventListener('mou:admin-auth', () => { setup(root); installModalBehavior(root); loadPremiumPayments(root); });
   }
 
   if (document.readyState === 'loading') {

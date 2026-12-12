@@ -172,6 +172,7 @@ pvBd.onclick=closePreview;
 let currentPlayer=null;
 async function openFull(player){
  currentPlayer=player;
+ try{window.dispatchEvent(new CustomEvent('mou:profile-open',{detail:{player}}));}catch(e){}
  activeAccent=player.couleur||ACCENT;document.documentElement.style.setProperty('--mpp-accent',activeAccent);
  const ff=ffData(player);
  const bi=(player.freeFireProfile||{}).basicInfo||{};const rc=window.MOU_FF_RANK_CARD;
@@ -205,7 +206,7 @@ async function openFull(player){
   loadPosts(player,fs.status==='friend');
  });
 }
-function closeFull(){full.classList.remove('show');setTimeout(()=>{full.hidden=true;},350);}
+function closeFull(){full.classList.remove('show');setTimeout(()=>{full.hidden=true;},350);try{window.dispatchEvent(new Event('mou:profile-close'));}catch(e){}}
 
 async function loadPosts(player,isFriend){
  const host=full.querySelector('[data-mpp-posts]');if(!host)return;
