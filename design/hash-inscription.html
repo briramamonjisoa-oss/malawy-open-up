@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HASH — créer un compte</title>
+<style>
+  :root{--gold:#e2ca91;--gold2:#c9972e;--bg:#0b0b0d;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:#050506;color:#f3ead4;font-family:Arial,Helvetica,sans-serif;}
+  .phone{position:relative;max-width:400px;height:760px;margin:12px auto;background:radial-gradient(ellipse at 50% 0%,#17140c 0%,var(--bg) 55%);border:1px solid rgba(226,202,145,.25);border-radius:24px;overflow:hidden;display:flex;flex-direction:column;}
+  .top{display:flex;align-items:center;gap:10px;padding:16px 18px 6px;}
+  .back{width:36px;height:36px;border-radius:12px;border:1px solid rgba(226,202,145,.3);background:transparent;color:var(--gold);font-size:18px;cursor:pointer;visibility:hidden;}
+  .back.on{visibility:visible;}
+  .brand{flex:1;text-align:center;font-weight:900;letter-spacing:.3em;color:var(--gold);}
+  .stepn{width:36px;text-align:right;font-size:12px;color:#8f8775;}
+  .bar{height:4px;margin:8px 18px 0;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden;}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .4s;}
+  .track{position:relative;flex:1;overflow:hidden;}
+  .step{position:absolute;inset:0;padding:26px 22px 22px;display:flex;flex-direction:column;transform:translateX(100%);opacity:0;transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .35s;}
+  .step.cur{transform:none;opacity:1;}
+  .step.past{transform:translateX(-30%);opacity:0;}
+  h1{margin:0 0 6px;font-size:26px;line-height:1.15;color:#fff;}
+  h1 em{font-style:normal;color:var(--gold);}
+  .sub{margin:0 0 22px;color:#9d957f;font-size:14px;line-height:1.45;}
+  label{display:block;font-size:12px;letter-spacing:.08em;color:#a99f87;margin:14px 0 6px;}
+  input,select,textarea{width:100%;padding:13px 14px;border-radius:14px;border:1px solid rgba(226,202,145,.28);background:#121214;color:#fff;font-size:15px;outline:none;}
+  input:focus,select:focus,textarea:focus{border-color:var(--gold);}
+  .row{display:flex;gap:10px;}.row>div{flex:1;}
+  .choice{display:flex;flex-direction:column;gap:14px;margin-top:6px;}
+  .card{display:flex;gap:14px;align-items:center;padding:18px;border-radius:18px;border:1px solid rgba(255,255,255,.1);background:#111113;cursor:pointer;transition:.2s;}
+  .card .ic{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:26px;background:#1a160b;border:1px solid rgba(226,202,145,.3);}
+  .card b{display:block;color:#fff;font-size:17px;}
+  .card small{color:#9d957f;font-size:13px;}
+  .card.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset,0 8px 24px rgba(226,202,145,.14);}
+  .code{display:flex;gap:8px;justify-content:space-between;}
+  .code input{width:46px;height:56px;text-align:center;font-size:22px;font-weight:800;padding:0;}
+  .hint{font-size:12px;color:#8f8775;margin-top:12px;}
+  .hint a{color:var(--gold);}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;}
+  .chip{padding:9px 13px;border-radius:999px;border:1px solid rgba(226,202,145,.3);font-size:13px;cursor:pointer;user-select:none;}
+  .chip.on{background:linear-gradient(145deg,var(--gold),var(--gold2));color:#1a1206;border-color:transparent;font-weight:700;}
+  .seg{display:flex;gap:8px;}
+  .seg button{flex:1;padding:12px;border-radius:14px;border:1px solid rgba(226,202,145,.28);background:#121214;color:#ddd;cursor:pointer;font-size:14px;}
+  .seg button.on{border-color:var(--gold);color:var(--gold);background:#1a160b;}
+  .ava{width:110px;height:110px;margin:4px auto 10px;border-radius:50%;border:2px dashed rgba(226,202,145,.5);display:grid;place-items:center;color:var(--gold);font-size:13px;text-align:center;cursor:pointer;}
+  .grow{flex:1;}
+  .err{color:#ff7b7b;font-size:12px;min-height:16px;margin-top:8px;}
+  .next{width:100%;padding:15px;border:0;border-radius:16px;background:linear-gradient(145deg,var(--gold),var(--gold2));color:#1a1206;font-weight:900;font-size:15px;letter-spacing:.04em;cursor:pointer;}
+  .next:disabled{opacity:.4;cursor:default;}
+  .skip{display:block;margin:10px auto 0;background:none;border:0;color:#9d957f;font-size:13px;cursor:pointer;}
+  .done{align-items:center;text-align:center;justify-content:center;}
+  .done .big{font-size:64px;margin-bottom:10px;}
+  .eye{position:relative;}.eye button{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:0;color:#9d957f;cursor:pointer;}
+  .meter{height:4px;border-radius:4px;background:#222;margin-top:8px;overflow:hidden;}.meter i{display:block;height:100%;width:0;transition:.3s;}
+  .note{max-width:400px;margin:0 auto 22px;text-align:center;color:#8f8775;font-size:12px;padding:0 14px;}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="top"><button class="back" id="back">‹</button><div class="brand">HASH</div><div class="stepn" id="stepn"></div></div>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="track" id="track">
+
+    <section class="step" data-s="type">
+      <h1>Bienvenue sur <em>HASH</em></h1>
+      <p class="sub">Comment veux-tu utiliser l'appli ? Tu pourras changer plus tard.</p>
+      <div class="choice">
+        <div class="card" data-type="player"><div class="ic">🎮</div><div><b>Joueur</b><small>Free Fire, tournois, guilde, sensi</small></div></div>
+        <div class="card" data-type="member"><div class="ic">✨</div><div><b>Membre</b><small>Partager, discuter, rencontrer, découvrir</small></div></div>
+      </div>
+      <div class="grow"></div>
+      <div class="err" id="e-type"></div>
+      <button class="next" data-next>Continuer</button>
+    </section>
+
+    <section class="step" data-s="email">
+      <h1>Ton <em>adresse e-mail</em></h1>
+      <p class="sub">On t'envoie un code pour vérifier que c'est bien toi.</p>
+      <label>E-MAIL</label><input id="email" type="email" placeholder="exemple@gmail.com" autocomplete="email">
+      <div class="grow"></div><div class="err" id="e-email"></div>
+      <button class="next" data-next>Recevoir le code</button>
+    </section>
+
+    <section class="step" data-s="code">
+      <h1>Entre le <em>code</em></h1>
+      <p class="sub">Envoyé à <b id="mailShown" style="color:#fff"></b>. Il expire dans 10 minutes.</p>
+      <div class="code" id="code"></div>
+      <p class="hint">Pas reçu ? Regarde dans les spams ou <a href="#" onclick="return false">renvoyer le code</a> (dans 45 s).</p>
+      <p class="hint">Pour la démo, tape n'importe quels 6 chiffres.</p>
+      <div class="grow"></div><div class="err" id="e-code"></div>
+      <button class="next" data-next>Vérifier</button>
+    </section>
+
+    <section class="step" data-s="pass">
+      <h1>Choisis un <em>mot de passe</em></h1>
+      <p class="sub">Au moins 8 caractères. Tu t'en serviras pour te connecter.</p>
+      <label>MOT DE PASSE</label><div class="eye"><input id="pw" type="password" placeholder="••••••••"><button type="button" onclick="pw.type=pw.type==='password'?'text':'password'">👁</button></div>
+      <div class="meter"><i id="meter"></i></div>
+      <label>CONFIRMER</label><input id="pw2" type="password" placeholder="••••••••">
+      <div class="grow"></div><div class="err" id="e-pass"></div>
+      <button class="next" data-next>Continuer</button>
+    </section>
+
+    <section class="step" data-s="name">
+      <h1>Comment tu <em>t'appelles</em> ?</h1>
+      <p class="sub">Ton pseudo est visible par tous. Il pourra être changé une fois toutes les 2 semaines.</p>
+      <div class="row"><div><label>PRÉNOM</label><input id="fn" placeholder="Aina"></div><div><label>NOM</label><input id="ln" placeholder="Rakoto"></div></div>
+      <label>PSEUDO</label><input id="ps" placeholder="aina_rk">
+      <div class="grow"></div><div class="err" id="e-name"></div>
+      <button class="next" data-next>Continuer</button>
+    </section>
+
+    <section class="step" data-s="about">
+      <h1>Un peu <em>sur toi</em></h1>
+      <p class="sub">Ça nous aide à te proposer des personnes et des publications qui te plaisent.</p>
+      <label>GENRE</label><div class="seg" id="gender"><button data-g="f">Femme</button><button data-g="h">Homme</button><button data-g="n">Ne pas dire</button></div>
+      <div class="row"><div><label>DATE DE NAISSANCE</label><input id="bd" type="date"></div></div>
+      <label>VILLE / RÉGION</label>
+      <select id="city"><option value="">Choisir…</option><option>Antananarivo</option><option>Toamasina</option><option>Antsirabe</option><option>Fianarantsoa</option><option>Mahajanga</option><option>Toliara</option><option>Antsiranana</option><option>Autre</option></select>
+      <div class="grow"></div><div class="err" id="e-about"></div>
+      <button class="next" data-next>Continuer</button>
+    </section>
+
+    <section class="step" data-s="interests">
+      <h1>Tes <em>centres d'intérêt</em></h1>
+      <p class="sub">Choisis-en au moins 3.</p>
+      <div class="chips" id="chips"></div>
+      <div class="grow"></div><div class="err" id="e-int"></div>
+      <button class="next" data-next>Continuer</button>
+    </section>
+
+    <section class="step" data-s="photo">
+      <h1>Ta <em>photo</em> et ta bio</h1>
+      <p class="sub">Facultatif, tu peux le faire plus tard dans les Paramètres.</p>
+      <div class="ava">＋<br>Ajouter<br>une photo</div>
+      <label>BIO</label><textarea id="bio" rows="3" maxlength="150" placeholder="Quelques mots sur toi…"></textarea>
+      <div class="grow"></div>
+      <button class="next" data-next>Créer mon compte</button>
+      <button class="skip" data-next>Passer cette étape</button>
+    </section>
+
+    <section class="step done" data-s="done">
+      <div class="big">🎉</div>
+      <h1>Bienvenue, <em id="hello">toi</em> !</h1>
+      <p class="sub">Ton compte Membre est prêt. Ton compagnon va te faire visiter l'appli.</p>
+      <button class="next" onclick="restart()">Recommencer la démo</button>
+    </section>
+  </div>
+</div>
+<p class="note">Aperçu du parcours <b>Membre</b> : chaque étape glisse vers la suivante. (Joueur ajoute l'étape UID Free Fire.)</p>
+
+<script>
+const $=s=>document.querySelector(s);
+const steps=[...document.querySelectorAll('.step')];
+const INTERESTS=['🎵 Musique','⚽ Foot','📚 Études','💼 Business','👗 Mode','🍲 Cuisine','🎮 Jeux','✈️ Voyage','📷 Photo','💪 Sport','🙏 Église','🎨 Art','🎬 Films','💻 Tech','🐾 Animaux','🌿 Nature'];
+let i=0,type=null,gender=null;
+const chipsEl=$('#chips');
+INTERESTS.forEach(t=>{const c=document.createElement('span');c.className='chip';c.textContent=t;c.onclick=()=>c.classList.toggle('on');chipsEl.appendChild(c);});
+const codeEl=$('#code');
+for(let k=0;k<6;k++){const inp=document.createElement('input');inp.inputMode='numeric';inp.maxLength=1;
+  inp.oninput=()=>{inp.value=inp.value.replace(/\D/g,'');if(inp.value&&inp.nextElementSibling)inp.nextElementSibling.focus();};
+  inp.onkeydown=e=>{if(e.key==='Backspace'&&!inp.value&&inp.previousElementSibling)inp.previousElementSibling.focus();};
+  codeEl.appendChild(inp);}
+document.querySelectorAll('.card').forEach(c=>c.onclick=()=>{document.querySelectorAll('.card').forEach(x=>x.classList.remove('sel'));c.classList.add('sel');type=c.dataset.type;$('#e-type').textContent='';});
+document.querySelectorAll('#gender button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#gender button').forEach(x=>x.classList.remove('on'));b.classList.add('on');gender=b.dataset.g;});
+$('#pw').oninput=()=>{const v=$('#pw').value;let s=0;if(v.length>=8)s++;if(/[A-Z]/.test(v)&&/[a-z]/.test(v))s++;if(/\d/.test(v))s++;if(/[^\w]/.test(v))s++;
+  const m=$('#meter');m.style.width=(s*25)+'%';m.style.background=['#ff6b6b','#ff9f43','#f5c518','#5ad17a','#5ad17a'][s];};
+
+function check(name){
+  const err=(id,t)=>{$(id).textContent=t;return false;};
+  if(name==='type')return type?true:err('#e-type','Choisis Joueur ou Membre.');
+  if(name==='email'){const v=$('#email').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v))return err('#e-email','Adresse e-mail invalide.');$('#mailShown').textContent=v;$('#e-email').textContent='';setTimeout(()=>codeEl.firstChild.focus(),450);return true;}
+  if(name==='code'){const v=[...codeEl.children].map(x=>x.value).join('');return v.length===6?($('#e-code').textContent='',true):err('#e-code','Entre les 6 chiffres.');}
+  if(name==='pass'){const a=$('#pw').value,b=$('#pw2').value;if(a.length<8)return err('#e-pass','8 caractères minimum.');if(a!==b)return err('#e-pass','Les deux mots de passe ne sont pas identiques.');$('#e-pass').textContent='';return true;}
+  if(name==='name'){if(!$('#fn').value.trim()||!$('#ps').value.trim())return err('#e-name','Prénom et pseudo obligatoires.');if(!/^[a-zA-Z0-9_.]{3,20}$/.test($('#ps').value.trim()))return err('#e-name','Pseudo : 3 à 20 caractères, lettres, chiffres, _ ou .');$('#e-name').textContent='';return true;}
+  if(name==='about'){if(!gender)return err('#e-about','Choisis une option pour le genre.');const d=$('#bd').value;if(!d)return err('#e-about','Indique ta date de naissance.');
+    const age=(Date.now()-new Date(d))/31557600000;if(age<13)return err('#e-about','Il faut avoir au moins 13 ans pour créer un compte.');if(!$('#city').value)return err('#e-about','Choisis ta ville.');$('#e-about').textContent='';return true;}
+  if(name==='interests'){return document.querySelectorAll('.chip.on').length>=3?($('#e-int').textContent='',true):err('#e-int','Choisis au moins 3 centres d\'intérêt.');}
+  return true;
+}
+function show(n){steps.forEach((s,k)=>{s.classList.toggle('cur',k===n);s.classList.toggle('past',k<n);});
+  const total=steps.length-1;$('#bar').style.width=(Math.min(n,total)/total*100)+'%';
+  $('#stepn').textContent=n<total?(n+1)+'/'+total:'';$('#back').classList.toggle('on',n>0&&n<total);
+  if(steps[n].dataset.s==='done')$('#hello').textContent=$('#fn').value.trim()||'toi';}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-next]');if(!b)return;
+  const isSkip=b.classList.contains('skip');if(!isSkip&&!check(steps[i].dataset.s))return;i=Math.min(i+1,steps.length-1);show(i);});
+$('#back').onclick=()=>{if(i>0){i--;show(i);}};
+function restart(){i=0;show(0);}
+show(0);
+</script>
+</body>
+</html>

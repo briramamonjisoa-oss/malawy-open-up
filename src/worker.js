@@ -23,6 +23,7 @@ import messageActions from "../netlify/functions/message-actions.js";
 import profileVisits from "../netlify/functions/profile-visits.js";
 import companionAsk from "../netlify/functions/companion-ask.js";
 import premium from "../netlify/functions/premium.js";
+import account from "../netlify/functions/account.js";
 import db from "./db/index.js";
 
 const handlers = {
@@ -50,7 +51,8 @@ const handlers = {
   "message-actions": messageActions.handler,
   "profile-visits": profileVisits.handler,
   "companion-ask": companionAsk.handler,
-  premium: premium.handler
+  premium: premium.handler,
+  account: account.handler
 };
 
 function json(data, status = 200) {
@@ -96,7 +98,7 @@ export default {
     globalThis.__MOU_ENV = {
       ADMIN_CODE: env.ADMIN_CODE,
       DB: env.DB,
-      DB_BACKEND: env.DB_BACKEND, AI: env.AI,
+      DB_BACKEND: env.DB_BACKEND, AI: env.AI, BREVO_API_KEY: env.BREVO_API_KEY, BREVO_SENDER: env.BREVO_SENDER,
       AIRTABLE_TOKEN: env.AIRTABLE_TOKEN,
       AIRTABLE_BASE_ID: env.AIRTABLE_BASE_ID,
       VAPID_PRIVATE_KEY: env.VAPID_PRIVATE_KEY,
@@ -183,7 +185,7 @@ export default {
         globalThis.__MOU_ENV = {
           ADMIN_CODE: env.ADMIN_CODE,
           DB: env.DB,
-          DB_BACKEND: env.DB_BACKEND, AI: env.AI,
+          DB_BACKEND: env.DB_BACKEND, AI: env.AI, BREVO_API_KEY: env.BREVO_API_KEY, BREVO_SENDER: env.BREVO_SENDER,
           AIRTABLE_TOKEN: env.AIRTABLE_TOKEN,
           AIRTABLE_BASE_ID: env.AIRTABLE_BASE_ID,
           VAPID_PRIVATE_KEY: env.VAPID_PRIVATE_KEY,

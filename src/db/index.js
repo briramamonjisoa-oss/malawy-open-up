@@ -58,7 +58,19 @@ const PLAYER_COLS = {
   'Premium jusquau': 'premium_until',
   'Message accueil': 'companion_welcome',
   'Accueil actif': 'companion_welcome_on',
-  'Essai premium utilisé': 'premium_trial_used'
+  'Essai premium utilisé': 'premium_trial_used',
+  'Type de compte': 'account_type',
+  'Email': 'email',
+  'Email vérifié': 'email_verified',
+  'Mot de passe hash': 'password_hash',
+  'Prénom': 'first_name',
+  'Nom': 'last_name',
+  'Genre': 'gender',
+  'Date de naissance': 'birth_date',
+  'Ville': 'city',
+  'Centres intérêt': 'interests_json',
+  'Bio': 'bio',
+  'Pseudo changé le': 'name_changed_at'
 };
 const PUSH_COLS = {
   'Endpoint': 'endpoint',
@@ -919,6 +931,49 @@ async function updatePremiumPayment(id, fields) {
 }
 
 // ========================================================================
+// COMPTES — e-mail, pseudo unique, codes de vérification, limites d'essais
+// ========================================================================
+async function findPlayerByEmail(email) {
+  if (backend() !== 'd1' || !email) return null;
+  const row = await d1().prepare('SELECT * FROM players WHERE lower(email) = lower(?)').bind(String(email)).first();
+  return rowToRecord(row, PLAYER_COL_TO_FIELD);
+}
+async function isPseudoTaken(pseudo, exceptId) {
+  if (backend() !== 'd1' || !pseudo) return false;
+  const row = await d1().prepare('SELECT airtable_id FROM players WHERE (lower(display_pseudo) = lower(?) OR lower(pseudo_free_fire) = lower(?)) AND airtable_id != ? LIMIT 1')
+    .bind(String(pseudo), String(pseudo), String(exceptId || '')).first();
+  return !!row;
+}
+async function createEmailCode(row) {
+  if (backend() !== 'd1') return;
+  await d1().prepare('INSERT INTO email_codes (airtable_id,email,code_hash,purpose,attempts,expires_at,created_at,ip) VALUES (?,?,?,?,0,?,?,?)')
+    .bind(newId(), String(row.email || '').toLowerCase(), String(row.codeHash || ''), String(row.purpose || ''), String(row.expiresAt || ''), new Date().toISOString(), String(row.ip || '')).run();
+}
+async function getLatestEmailCode(email, purpose) {
+  if (backend() !== 'd1') return null;
+  return (await d1().prepare('SELECT * FROM email_codes WHERE lower(email)=lower(?) AND purpose=? ORDER BY created_at DESC LIMIT 1').bind(String(email), String(purpose)).first()) || null;
+}
+async function bumpEmailCodeAttempt(id) {
+  if (backend() !== 'd1') return;
+  await d1().prepare('UPDATE email_codes SET attempts = attempts + 1 WHERE airtable_id = ?').bind(String(id)).run();
+}
+async function deleteEmailCodes(email, purpose) {
+  if (backend() !== 'd1') return;
+  await d1().prepare('DELETE FROM email_codes WHERE lower(email)=lower(?) AND purpose=?').bind(String(email), String(purpose)).run();
+}
+// Compteur fenêtré (limites d'essais). Renvoie le count dans la fenêtre après incrément.
+async function incrAuthAttempt(scope, windowMs) {
+  if (backend() !== 'd1') return 0;
+  const now = Date.now(), row = await d1().prepare('SELECT * FROM auth_attempts WHERE scope=?').bind(String(scope)).first();
+  if (!row) { await d1().prepare('INSERT INTO auth_attempts (airtable_id,scope,count,window_start) VALUES (?,?,1,?)').bind(newId(), String(scope), new Date(now).toISOString()).run(); return 1; }
+  const started = Date.parse(row.window_start || '') || 0;
+  if (now - started > (windowMs || 3600000)) { await d1().prepare('UPDATE auth_attempts SET count=1, window_start=? WHERE airtable_id=?').bind(new Date(now).toISOString(), row.airtable_id).run(); return 1; }
+  const c = Number(row.count || 0) + 1;
+  await d1().prepare('UPDATE auth_attempts SET count=? WHERE airtable_id=?').bind(c, row.airtable_id).run();
+  return c;
+}
+
+// ========================================================================
 // 5ter — réactions + signalements de commentaires (D1)
 // ========================================================================
 async function listAllCommentReactions() { if (backend() !== 'd1') return []; const { results } = await d1().prepare('SELECT * FROM comment_reactions').all(); return results || []; }
@@ -942,6 +997,8 @@ module.exports = {
   listCompanionMessages, addCompanionMessage, clearCompanionMessages,
   // premium — paiements
   createPremiumPayment, getPremiumPaymentByReference, getPremiumPaymentById, listPremiumPayments, updatePremiumPayment,
+  // comptes — e-mail / pseudo / codes / limites
+  findPlayerByEmail, isPseudoTaken, createEmailCode, getLatestEmailCode, bumpEmailCodeAttempt, deleteEmailCodes, incrAuthAttempt,
   // joueurs
   listPlayers,
   getPlayerById,
