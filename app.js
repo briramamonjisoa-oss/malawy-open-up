@@ -275,6 +275,9 @@ function renderAccountProfile(p){
  const member=p&&p.accountType==='member';
  const h2=document.querySelector('#profile h2');if(h2)h2.textContent=member?'MON PROFIL':'MON PROFIL JOUEUR';
  const uidWrap=$('#profileUidWrap');if(uidWrap)uidWrap.style.display=member?'none':'';
+ // La photo de profil se gère désormais dans Paramètres → on retire la section photo du profil
+ // (Joueur ET Membre). Les éléments restent dans le DOM pour ne pas casser les handlers.
+ const edit=$('.mou-profile-edit');if(edit)edit.style.display='none';
  const ps=$('#playerStats');if(ps)ps.hidden=member;
  const ms=$('#memberStats');if(ms)ms.hidden=!member;
  const ma=$('#memberAbout');if(ma)ma.hidden=!member;
@@ -288,10 +291,11 @@ function renderAccountProfile(p){
   const since=p.memberSince?new Date(p.memberSince).toLocaleDateString('fr-FR',{year:'numeric',month:'long'}):'';
   const st=$('#profileStatus');if(st)st.textContent=since?'Membre depuis '+since:'Membre';
   const ints=p.interests||[];
-  if(ma)ma.innerHTML=
+  const about=
    (p.bio?'<div class="item"><div><b>Bio</b><small>'+esc(p.bio)+'</small></div></div>':'')+
    (p.city?'<div class="item"><div><b>Ville</b><small>'+esc(p.city)+'</small></div></div>':'')+
-   (ints.length?'<div class="item"><div><b>Centres d\'intérêt</b><small>'+ints.map(esc).join(' · ')+'</small></div></div>':'')||'<p class="muted">Complète ton profil dans les Paramètres.</p>';
+   (ints.length?'<div class="item"><div><b>Centres d\'intérêt</b><small>'+ints.map(esc).join(' · ')+'</small></div></div>':'');
+  if(ma)ma.innerHTML='<h3 class="mou-about-title">À PROPOS</h3>'+(about||'<p class="muted">Complète ton profil dans les Paramètres (bio, ville, centres d\'intérêt).</p>');
  }else{
   const st=$('#profileStatus');if(st)st.textContent='Statut : '+(p.status||'');
  }
