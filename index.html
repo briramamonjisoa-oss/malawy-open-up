@@ -4,6 +4,22 @@
 <head>
 <link rel="preconnect" href="https://res.cloudinary.com" crossorigin><link rel="preconnect" href="https://api.cloudinary.com" crossorigin>
 <script>document.documentElement.classList.add("mou-session-checking");</script>
+<script>
+/* Forçage de mise à jour web : index.html est servi « réseau d'abord » donc ce script est
+   toujours le plus récent. Si la version (BUILD) a changé, on VIDE tous les caches et on
+   recharge UNE fois → plus jamais d'ancien app.js coincé en cache. Hors-ligne : on ne touche
+   à rien (on réessaiera en ligne). */
+(function(){try{
+  var BUILD='209';
+  if(localStorage.getItem('mou_web_build')===BUILD)return;
+  if(navigator.onLine===false)return;
+  localStorage.setItem('mou_web_build',BUILD);
+  var reload=function(){try{location.reload();}catch(e){}};
+  if(window.caches&&caches.keys){
+    caches.keys().then(function(keys){return Promise.all(keys.map(function(k){return caches.delete(k);}));}).then(reload,reload);
+  }else{reload();}
+}catch(e){}})();
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
