@@ -45,7 +45,7 @@ exports.handler = async (event) => {
       const code = '' + Math.floor(100000 + Math.random() * 900000);
       await db.deleteEmailCodes(email, purpose);
       await db.createEmailCode({ email, codeHash: makeHash(code), purpose, expiresAt: new Date(Date.now() + 10 * 60000).toISOString(), ip });
-      try { await sendCode(email, code, purpose); } catch (e) { return json(502, { error: 'Impossible d’envoyer l’e-mail pour le moment. Réessaie.' }); }
+      try { await sendCode(email, code, purpose); } catch (e) { return json(502, { error: 'Impossible d’envoyer l’e-mail pour le moment. Réessaie.', detail: String(e && e.message || e).slice(0, 180) }); }
       return json(200, { success: true });
     }
 

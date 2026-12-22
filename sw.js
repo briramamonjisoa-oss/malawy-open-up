@@ -1,4 +1,4 @@
-const CACHE = 'malawy-v202';
+const CACHE = 'malawy-v203';
 
 const ASSETS = [
   '/',
@@ -13,7 +13,7 @@ const ASSETS = [
   '/messages-ui.js',
   '/ui-controls.js',
   '/access-forms.js',
-  '/signup-wizard.js?v=wizard-1',
+  '/signup-wizard.js?v=wizard-2',
   '/members-ui.js?v=members-1',
   '/admin-access.js',
   '/admin-dashboard.js',

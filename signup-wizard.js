@@ -168,11 +168,16 @@
       <button type="button" class="msw-next" data-finish>Commencer</button></div>`
   };
 
+  // L'assistant e-mail ne sert qu'aux MEMBRES. Un Joueur est redirigé vers l'ancienne
+  // fiche d'inscription (UID Free Fire + PIN + photo, vérifiée), cf. showPlayerSignup().
   function buildOrder() {
-    const base = ['type', 'email', 'code', 'pass', 'name', 'about', 'interests'];
-    if (state.type === 'player') base.push('uid');
-    base.push('photo', 'done');
-    state.order = base;
+    state.order = ['type', 'email', 'code', 'pass', 'name', 'about', 'interests', 'photo', 'done'];
+  }
+  function showPlayerSignup() {
+    close();
+    const gate = document.getElementById('accessGate'); if (gate) gate.hidden = false;
+    ['playerLoginForm', 'legacyLoginForm', 'forgotForm'].forEach(id => { const f = document.getElementById(id); if (f) f.hidden = true; });
+    const sf = document.getElementById('playerSignupForm'); if (sf) sf.hidden = false;
   }
 
   function ensureDom() {
@@ -271,7 +276,10 @@
     const lock = v => cur.querySelectorAll('[data-next]').forEach(b => b.disabled = v);
     clearErr();
     try {
-      if (name === 'type') { if (!state.type) return err('Choisis Joueur ou Membre.'); }
+      if (name === 'type') {
+        if (!state.type) return err('Choisis Joueur ou Membre.');
+        if (state.type === 'player') { showPlayerSignup(); return; } // Joueur = ancienne fiche (UID + PIN)
+      }
       else if (name === 'email') {
         const v = fv('[data-f="email"]'); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return err('Adresse e-mail invalide.');
         state.email = v; lock(true); await send('send-code'); state.resendAt = Date.now() + 45000;

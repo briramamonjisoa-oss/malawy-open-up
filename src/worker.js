@@ -163,7 +163,9 @@ export default {
           VAPID_PRIVATE_KEY: Boolean(env.VAPID_PRIVATE_KEY),
           FIREBASE_SERVICE_ACCOUNT_JSON: Boolean(env.FIREBASE_SERVICE_ACCOUNT_JSON),
           FREE_FIRE_API_KEY: Boolean(env.FREE_FIRE_API_KEY),
-          TURN_CONFIGURED: Boolean(env.TURN_URLS && env.TURN_USERNAME && env.TURN_CREDENTIAL)
+          TURN_CONFIGURED: Boolean(env.TURN_URLS && env.TURN_USERNAME && env.TURN_CREDENTIAL),
+          BREVO_API_KEY: Boolean(env.BREVO_API_KEY),
+          BREVO_SENDER: Boolean(env.BREVO_SENDER)
         }
       });
     }

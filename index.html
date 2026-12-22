@@ -60,7 +60,7 @@
     <button class="primary mou-auth-submit" type="submit">Se connecter <span aria-hidden="true">↗</span></button>
     <p id="gateMsg" class="message mou-auth-message" aria-live="polite"></p>
     <p class="mou-auth-create">Nouveau ici ? <button type="button" id="showSignup">Créer un compte</button></p>
-    <p class="access-note"><button type="button" id="mouLegacyLink" class="mou-auth-linkbtn">Ancien compte (UID + PIN)</button></p>
+    <p class="access-note"><button type="button" id="mouLegacyLink" class="mou-auth-linkbtn">Joueur ? Connecte-toi avec ton UID + PIN</button></p>
    </form>
 
    <form id="legacyLoginForm" class="form access-form mou-auth-form" hidden autocomplete="on">
@@ -82,8 +82,15 @@
     <p class="mou-auth-create"><button type="button" id="mouForgotBack">‹ Revenir à la connexion</button></p>
    </form>
 
-   <form id="playerSignupForm" hidden><p id="signupMsg" hidden></p></form>
-   <button type="button" id="showLogin" hidden></button>
+   <form id="playerSignupForm" class="form access-form mou-auth-form" hidden autocomplete="on">
+    <p class="access-note" style="margin:0 0 10px">Inscription <b>Joueur</b> : entre ton UID Free Fire. Ta demande est vérifiée automatiquement. Les notifications sont demandées pour recevoir la confirmation.</p>
+    <label class="mou-auth-field"><span>UID FREE FIRE</span><input name="playerId" required maxlength="40" inputmode="numeric" pattern="[0-9]{5,40}" autocomplete="username" placeholder="Entre ton UID Free Fire"></label>
+    <label class="mou-auth-field"><span>PHOTO DE PROFIL · OBLIGATOIRE</span><input name="photo" type="file" accept="image/*" required></label>
+    <label class="mou-auth-field"><span>CRÉE TON CODE PIN</span><input name="pin" type="password" required minlength="4" maxlength="8" inputmode="numeric" pattern="[0-9]{4,8}" autocomplete="new-password" placeholder="4 à 8 chiffres"></label>
+    <button class="primary mou-auth-submit" type="submit">Vérifier et créer mon compte Joueur <span aria-hidden="true">↗</span></button>
+    <p id="signupMsg" class="message mou-auth-message" aria-live="polite"></p>
+    <p class="mou-auth-create"><button type="button" id="showLogin">‹ Revenir à la connexion</button></p>
+   </form>
 
    <div class="mou-auth-admin">
     <button type="button" id="mouAdminToggle">Accès administrateur</button>
@@ -423,7 +430,7 @@
 <script defer src="/app.js?v=accounts-refonte-20261222-1"></script>
 <script defer src="/ui-controls.js"></script>
 <script defer src="/access-forms.js?v=email-accounts-20261218-1"></script>
-<script defer src="/signup-wizard.js?v=wizard-1"></script>
+<script defer src="/signup-wizard.js?v=wizard-2"></script>
 <script defer src="/members-ui.js?v=members-1"></script>
 <script defer src="/admin-access.js"></script>
 <script defer src="/admin-dashboard.js?v=20261115-2"></script>
