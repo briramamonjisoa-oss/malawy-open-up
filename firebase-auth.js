@@ -24,6 +24,7 @@
       ['TOO_MANY_ATTEMPTS_TRY_LATER', 'Trop d’essais. Réessaie plus tard.'],
       ['USER_DISABLED', 'Ce compte est désactivé.'],
       ['OPERATION_NOT_ALLOWED', 'Connexion par e-mail non activée côté Firebase.'],
+      ['CONFIGURATION_NOT_FOUND', 'Authentification Firebase non activée. Dans la console Firebase (projet malawy-open-up-fdb78) : Authentication → Commencer, puis active le fournisseur « E-mail/Mot de passe ».'],
       ['API key not valid', 'Configuration Firebase à finaliser (clé Web / domaine autorisé).']
     ];
     for (const [k, v] of map) if (code.indexOf(k) === 0 || code.includes(k)) return v;
