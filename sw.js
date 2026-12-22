@@ -1,4 +1,4 @@
-const CACHE = 'malawy-v207';
+const CACHE = 'malawy-v208';
 
 const ASSETS = [
   '/',
@@ -90,16 +90,17 @@ self.addEventListener('fetch', event => {
     })());
     return;
   }
-  if (['/','/index.html','/app.js','/skeletons.js','/access-forms.js','/signup-wizard.js','/members-ui.js','/admin-access.js','/navigation-fix.js','/back-navigation.js','/access-switch.js','/tournaments-ui.js','/connection-refresh.js','/style.css','/update-gate.js','/app-version.json','/community-feed.js','/stories-presence-ui.js','/navbar-v2.js','/messages-ui.js','/friends-ui.js','/profile-hub.js','/guild-management.js','/flow-messenger.js','/sensi-ui.js','/player-profile-ui.js','/profile-plus.js','/uid-copy.js','/system-notif.js','/mute-ui.js','/admin-reports.js'].includes(path)) {
-    const cachedResponse=caches.match(event.request,{ignoreSearch:true});
-    const networkResponse=fetch(event.request).then(response=>{
-      if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(event.request,copy));}
-      return response;
-    }).catch(()=>null);
+  if (['/','/index.html','/app.js','/skeletons.js','/access-forms.js','/signup-wizard.js','/members-ui.js','/admin-access.js','/navigation-fix.js','/back-navigation.js','/access-switch.js','/tournaments-ui.js','/connection-refresh.js','/style.css','/update-gate.js','/app-version.json','/community-feed.js','/stories-presence-ui.js','/navbar-v2.js','/messages-ui.js','/friends-ui.js','/profile-hub.js','/guild-management.js','/flow-messenger.js','/sensi-ui.js','/player-profile-ui.js','/profile-plus.js','/settings-page.js','/profile-cover.js','/overlay-guard.js','/firebase-auth.js','/ui-controls.js','/uid-copy.js','/system-notif.js','/mute-ui.js','/admin-reports.js'].includes(path)) {
+    // RÉSEAU D'ABORD quand il y a Internet (l'app l'exige) : les mises à jour apparaissent
+    // dès le 1er rechargement. Le cache ne sert que de secours hors-ligne.
     event.respondWith((async()=>{
-      const cached=await cachedResponse;
-      if(cached){event.waitUntil(networkResponse.then(()=>undefined));return cached;}
-      return await networkResponse||Response.error();
+      try{
+        const fresh=await fetch(event.request);
+        if(fresh&&fresh.ok){const copy=fresh.clone();caches.open(CACHE).then(cache=>cache.put(event.request,copy));return fresh;}
+        if(fresh)return fresh;
+      }catch(e){}
+      const cached=await caches.match(event.request,{ignoreSearch:true});
+      return cached||Response.error();
     })());
     return;
   }
