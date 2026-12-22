@@ -63,7 +63,39 @@
     const photoOpen = document.body.classList.contains('mou-photo-view-open');
     add('mou-photo', photoOpen ? document.body : null, () => document.querySelector('.mou-photo-close')?.click());
 
+    // Panneau du compagnon (crème/premium) : le retour le ferme.
+    const cmpOv = document.querySelector('.mou-cmp-ov');
+    add('mou-companion', cmpOv, () => { const x = cmpOv && cmpOv.querySelector('.mou-cmp-x'); if (x) x.click(); else if (cmpOv) cmpOv.remove(); });
+
+    // Fenêtre SYSTÈME dorée (empilée) : le retour ferme UNE bulle.
+    const sysWrap = document.querySelector('.sysn-wrap.show');
+    const lastSys = sysWrap ? [...sysWrap.querySelectorAll('.sysn')].pop() : null;
+    add('mou-system', lastSys, () => { const x = lastSys && lastSys.querySelector('.sysn-x'); if (x) x.click(); });
+
+    // Fenêtre d'ajout d'e-mail (migration ancien compte UID+PIN).
+    const addEmail = document.getElementById('mouAddEmailOverlay');
+    add('mou-addemail', addEmail, () => document.getElementById('mouAddEmailLater')?.click());
+
+    // Assistant d'inscription : le retour recule d'une étape (ou ferme à la 1re étape).
+    if (window.MOU_SIGNUP_ACTIVE) {
+      const sw = document.getElementById('mouSignupWizard');
+      add('mou-signup', sw, () => { if (window.MOU_SIGNUP_STEP_BACK) window.MOU_SIGNUP_STEP_BACK(); });
+    }
+
+    // Lecteur de sensi (overlay plein écran) : fermé par son bouton ×.
+    const sensiOv = document.querySelector('.mou-sensi-overlay.show');
+    add('mou-sensi', sensiOv, () => sensiOv?.querySelector('[data-close]')?.click());
+
+    // Paramètres : une sous-page (formulaire) revient d'abord aux Paramètres, puis le menu se ferme.
+    const settings = document.getElementById('settingsMenu');
+    if (settings && !settings.hidden) {
+      const sub = ['nameChangeWrap', 'pinResetWrap'].map(id => document.getElementById(id)).find(w => w && !w.hidden);
+      if (sub) add('mou-settings-sub', sub, () => { sub.hidden = true; });
+      else add('mou-settings', settings, () => { const t = document.getElementById('settingsToggle'); if (t) t.click(); else settings.hidden = true; });
+    }
+
     document.querySelectorAll('[role="dialog"][aria-modal="true"]').forEach(dialog => {
+      if (dialog.closest('#mouSignupWizard,#mouAddEmailOverlay,.mou-sensi-overlay')) return;
       if (dialog.closest('.mou-post-menu-bd,.mou-comments-backdrop,.mpp-vsheet,.mpp-pv,.mpp-full,.mpp-storyview')) return;
       const root = dialog.closest('#mouProfileModal,#publicPlayerModal,#mouSenderProfileModal,#feedComposer,.public-player-overlay,.mou-sender-profile-modal') || dialog;
       if (root === profile || root === publicPlayer || root === sender || root === feed) return;
@@ -110,6 +142,19 @@
     }
   }
 
+  let homeQuitAt = 0;
+  function quitToast() {
+    let t = document.getElementById('mouQuitToast');
+    if (!t) {
+      t = document.createElement('div'); t.id = 'mouQuitToast';
+      t.style.cssText = 'position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147483640;background:rgba(8,8,8,.92);border:1px solid rgba(226,202,145,.5);color:#e2ca91;font:700 13px Inter,Arial,sans-serif;padding:11px 18px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.5);opacity:0;transition:opacity .2s;pointer-events:none';
+      document.body.appendChild(t);
+    }
+    t.textContent = 'Appuie encore pour quitter';
+    t.style.opacity = '1';
+    clearTimeout(quitToast._t); quitToast._t = setTimeout(() => { t.style.opacity = '0'; }, 2000);
+  }
+
   window.addEventListener('popstate', event => {
     if (syncingUiClose) {
       syncingUiClose = false;
@@ -118,7 +163,19 @@
     }
     const layers = collectLayers();
     const top = layers[layers.length - 1];
-    if (!top) return;
+    if (!top) {
+      // Aucun overlay ouvert : sur l'Accueil, 1er retour = « Appuie encore pour quitter »,
+      // 2e appui dans les 2 s = on laisse le retour se faire (fermeture de l'app en WebView).
+      const activeId = (document.querySelector('main .page.active') || {}).id || 'home';
+      if (activeId === 'home') {
+        if (Date.now() - homeQuitAt < 2000) { homeQuitAt = 0; return; }
+        homeQuitAt = Date.now();
+        history.pushState({ ...(history.state || {}), mouHomeGuard: 1 }, '', location.href);
+        quitToast();
+        event.stopImmediatePropagation();
+      }
+      return;
+    }
 
     ignoredClose.add(top.id);
     try { top.close(); }

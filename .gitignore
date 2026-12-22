@@ -6,3 +6,5 @@ public/
 db/migrate-players.generated.sql
 db/migrate-relations.generated.sql
 db/migrate-social.generated.sql
+tests/report/
+tests/.tokens.json

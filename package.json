@@ -5,9 +5,12 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "deploy": "npm run build && wrangler deploy",
-    "preview": "npm run build && wrangler dev"
+    "preview": "npm run build && wrangler dev",
+    "seed-test": "node db/seed-test-accounts.mjs",
+    "click-audit": "node tests/click-audit.mjs"
   },
   "devDependencies": {
+    "@playwright/test": "^1.49.0",
     "wrangler": "^4.50.0"
   }
 }

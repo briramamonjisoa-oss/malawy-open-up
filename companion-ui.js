@@ -10,7 +10,11 @@
   const PETS = () => window.MOU_PETS || [];
   const PET = id => (window.MOU_PET_BY_ID && window.MOU_PET_BY_ID(id)) || (PETS()[0]);
   const SVG = (id, s) => (window.MOU_PET_SVG && window.MOU_PET_SVG(id, s)) || '';
-  const MAP = () => window.MOU_GUIDE_MAP || [];
+  // Catalogue filtré par rôle : le compagnon ne guide jamais un Membre vers une
+  // fonction réservée aux Joueurs (et inversement).
+  const roleNow = () => (((window.MOU_SELF && window.MOU_SELF()) || {}).accountType === 'member') ? 'member' : 'player';
+  const roleOk = e => !e.roles || e.roles.includes('both') || e.roles.includes(roleNow());
+  const MAP = () => (window.MOU_GUIDE_MAP || []).filter(roleOk);
   const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -355,6 +359,12 @@
   function stopRing(btn) { cancelAnimationFrame(ringRaf); if (btn) btn.style.removeProperty('--p'); }
 
   // ---------- moteur de règles (quoi dire) ----------
+  // Conseils selon le rôle : un Joueur entend parler de Free Fire / tournois / sensi /
+  // guilde ; un Membre de social / amis / publications / anniversaires.
+  const ROLE_TIPS = {
+    player: ['Prêt pour un tournoi ? Jette un œil à l’onglet Tournois ⚔️', 'Pense à régler ton Sensi dans les Paramètres 🎯', 'Monte en rang avec ta guilde 🛡️', 'Publie ton meilleur moment Free Fire 🔥'],
+    member: ['Ajoute une publication pour te présenter ✨', 'Trouve des membres de ta ville dans l’onglet Membres 🤝', 'Réagis aux publications de tes amis ❤️', 'Complète ta bio et tes centres d’intérêt 📝']
+  };
   function line(cat, idx) {
     const p = PET(state.companion), arr = (p.lines && p.lines[cat]) || (PET('maki').lines[cat]) || (p.lines && p.lines.idle) || ['…'];
     return arr[idx != null ? (idx % arr.length) : Math.floor(Math.random() * arr.length)];
@@ -365,7 +375,10 @@
     if (h >= 22 || h < 6) out.push({ key: 'mood-night', cat: 'night', prio: 2 });
     else if (h >= 6 && h < 11) out.push({ key: 'mood-morning', cat: 'morning', prio: 2 });
     if (!s.photo) out.push({ key: 'tip-photo', cat: 'noPhoto', prio: 2 });
-    if (Array.isArray(s.tournamentSignups) && s.tournamentSignups.length) out.push({ key: 'tournoi', cat: 'tournamentSoon', prio: 2 });
+    const isMember = s.accountType === 'member';
+    if (!isMember && Array.isArray(s.tournamentSignups) && s.tournamentSignups.length) out.push({ key: 'tournoi', cat: 'tournamentSoon', prio: 2 });
+    const roleTips = ROLE_TIPS[isMember ? 'member' : 'player'];
+    roleTips.forEach((t, i) => out.push({ key: 'roletip-' + (isMember ? 'm' : 'p') + '-' + i, cat: 'idle', prio: 1, text: t }));
     const idle = (PET(state.companion).lines.idle || []); idle.forEach((_, i) => out.push({ key: 'idle-' + i, cat: 'idle', prio: 1, idx: i }));
     return out;
   }
@@ -377,11 +390,11 @@
     if (!force && !canSpeak()) return;
     if (!S() || state.muted || state.hidden) return;
     let cands = candidates().filter(c => !saidKeys.includes(c.key));
-    if (!cands.length) { saidKeys = saidKeys.filter(k => !k.startsWith('idle-')); cands = candidates().filter(c => !saidKeys.includes(c.key)); }
+    if (!cands.length) { saidKeys = saidKeys.filter(k => !k.startsWith('idle-') && !k.startsWith('roletip-')); cands = candidates().filter(c => !saidKeys.includes(c.key)); }
     if (!cands.length) return;
     cands.sort((a, b) => b.prio - a.prio);
     const c = cands[0]; if (c.key === 'greet') greeted = true; saidKeys.push(c.key);
-    lastSpoke = Date.now(); say(line(c.cat, c.idx), 4600);
+    lastSpoke = Date.now(); say(c.text || line(c.cat, c.idx), 4600);
   }
 
   // ---------- moteur de déplacement / guide ----------

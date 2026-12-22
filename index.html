@@ -54,25 +54,36 @@
    <p class="mou-auth-subtitle" id="mouAuthSubtitle">Content de te revoir. Rejoins l’arène.</p>
 
    <form id="playerLoginForm" class="form access-form mou-auth-form" autocomplete="on">
-    <label class="mou-auth-field"><span>UID FREE FIRE</span><input name="playerId" required maxlength="40" inputmode="numeric" pattern="[0-9]+" autocomplete="username" placeholder="Entre ton UID Free Fire"></label>
-    <label class="mou-auth-field"><span>CODE PIN PERSONNEL</span><span class="mou-auth-password"><input name="pin" id="mouLoginPin" type="password" required minlength="4" maxlength="8" inputmode="numeric" pattern="[0-9]{4,8}" autocomplete="current-password" placeholder="Ton code PIN"><button type="button" class="mou-auth-eye" id="mouTogglePin" aria-label="Afficher le code PIN">◉</button></span></label>
-    <div class="mou-auth-options"><label><input type="checkbox" name="remember" checked> Rester connecté</label><span>PIN de 4 à 8 chiffres</span></div>
+    <label class="mou-auth-field"><span>ADRESSE E-MAIL</span><input name="email" type="email" required inputmode="email" autocomplete="username" placeholder="exemple@gmail.com"></label>
+    <label class="mou-auth-field"><span>MOT DE PASSE</span><span class="mou-auth-password"><input name="password" id="mouLoginPw" type="password" required minlength="8" autocomplete="current-password" placeholder="Ton mot de passe"><button type="button" class="mou-auth-eye" id="mouTogglePw" aria-label="Afficher le mot de passe">◉</button></span></label>
+    <div class="mou-auth-options"><label><input type="checkbox" name="remember" checked> Rester connecté</label><button type="button" id="mouForgotLink" class="mou-auth-linkbtn">Mot de passe oublié ?</button></div>
     <button class="primary mou-auth-submit" type="submit">Se connecter <span aria-hidden="true">↗</span></button>
     <p id="gateMsg" class="message mou-auth-message" aria-live="polite"></p>
-    <p class="mou-auth-create">Nouveau joueur ? <button type="button" id="showSignup">Créer un compte</button></p>
+    <p class="mou-auth-create">Nouveau ici ? <button type="button" id="showSignup">Créer un compte</button></p>
+    <p class="access-note"><button type="button" id="mouLegacyLink" class="mou-auth-linkbtn">Ancien compte (UID + PIN)</button></p>
    </form>
 
-   <form id="playerSignupForm" class="form access-form mou-auth-form" hidden>
-    <label class="mou-auth-field"><span>UID FREE FIRE</span><input name="playerId" required maxlength="40" inputmode="numeric" pattern="[0-9]{5,40}" autocomplete="username" placeholder="Entre ton UID Free Fire"></label>
-    <label class="mou-auth-field"><span>PHOTO DE PROFIL · OBLIGATOIRE</span><input name="photo" type="file" accept="image/*" required></label>
-    <label class="mou-auth-field"><span>CRÉE TON CODE PIN</span><input name="pin" type="password" required minlength="4" maxlength="8" inputmode="numeric" pattern="[0-9]{4,8}" autocomplete="new-password" placeholder="4 à 8 chiffres"></label>
-    <button type="button" id="mouSignupEnableNotifications" class="secondary" style="width:100%;margin:12px 0;"><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-2px;margin-right:6px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>Activer les notifications</button>
-    <p id="mouSignupNotificationStatus" class="access-note" aria-live="polite">Active les notifications avant d’envoyer ta demande.</p>
-    <p class="access-note">Les notifications sont obligatoires pour recevoir la confirmation de vérification et les alertes de HASH.</p>
-    <button class="primary mou-auth-submit" type="submit">Vérifier et créer mon compte <span aria-hidden="true">↗</span></button>
-    <p id="signupMsg" class="message mou-auth-message" aria-live="polite"></p>
-    <p class="mou-auth-create">Déjà un compte ? <button type="button" id="showLogin">Retour à la connexion</button></p>
+   <form id="legacyLoginForm" class="form access-form mou-auth-form" hidden autocomplete="on">
+    <label class="mou-auth-field"><span>UID FREE FIRE</span><input name="playerId" required maxlength="40" inputmode="numeric" pattern="[0-9]+" autocomplete="username" placeholder="Entre ton UID Free Fire"></label>
+    <label class="mou-auth-field"><span>CODE PIN PERSONNEL</span><span class="mou-auth-password"><input name="pin" id="mouLoginPin" type="password" required minlength="4" maxlength="8" inputmode="numeric" pattern="[0-9]{4,8}" autocomplete="current-password" placeholder="Ton code PIN"><button type="button" class="mou-auth-eye" id="mouTogglePin" aria-label="Afficher le code PIN">◉</button></span></label>
+    <button class="primary mou-auth-submit" type="submit">Se connecter <span aria-hidden="true">↗</span></button>
+    <p id="legacyMsg" class="message mou-auth-message" aria-live="polite"></p>
+    <p class="mou-auth-create"><button type="button" id="mouLegacyBack">‹ Revenir à la connexion e-mail</button></p>
    </form>
+
+   <form id="forgotForm" class="form access-form mou-auth-form" hidden>
+    <label class="mou-auth-field" data-forgot-step="email"><span>ADRESSE E-MAIL</span><input name="email" type="email" inputmode="email" autocomplete="username" placeholder="exemple@gmail.com"></label>
+    <div data-forgot-step="reset" hidden>
+     <label class="mou-auth-field"><span>CODE REÇU PAR E-MAIL</span><input name="code" inputmode="numeric" maxlength="6" placeholder="6 chiffres"></label>
+     <label class="mou-auth-field"><span>NOUVEAU MOT DE PASSE</span><input name="newPassword" type="password" minlength="8" autocomplete="new-password" placeholder="8 caractères minimum"></label>
+    </div>
+    <button class="primary mou-auth-submit" type="submit" id="mouForgotSubmit">Recevoir un code</button>
+    <p id="forgotMsg" class="message mou-auth-message" aria-live="polite"></p>
+    <p class="mou-auth-create"><button type="button" id="mouForgotBack">‹ Revenir à la connexion</button></p>
+   </form>
+
+   <form id="playerSignupForm" hidden><p id="signupMsg" hidden></p></form>
+   <button type="button" id="showLogin" hidden></button>
 
    <div class="mou-auth-admin">
     <button type="button" id="mouAdminToggle">Accès administrateur</button>
@@ -98,6 +109,13 @@
  <div class="settings-title">PARAMÈTRES</div>
  <button type="button" id="themeToggle" class="settings-option">Mode clair / sombre</button>
  <div class="settings-title">COULEUR DE L’INTERFACE</div><div class="mou-accent-options"><button type="button" data-accent="gold">Or</button><button type="button" data-accent="blue">Bleu</button><button type="button" data-accent="violet">Violet</button></div>
+ <div class="settings-title" id="setProfileTitle" hidden>MON PROFIL</div>
+ <button type="button" id="setPhotoBtn" class="settings-option" hidden><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-2px;margin-right:7px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><rect x="3" y="7" width="18" height="13" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 7l1.5-2.5h5L16 7"/></svg>Photo de profil</button>
+ <button type="button" id="setNameBtn" class="settings-option" hidden><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-2px;margin-right:7px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="12" r="2.2"/><path d="M13 10h5M13 14h3"/></svg>Nom / pseudo</button>
+ <div id="nameChangeWrap" class="pin-reset-wrap" hidden><form id="nameChangeForm" class="form"><b>Changer mon pseudo</b><p id="nameChangeInfo" class="access-note" style="margin:4px 0 8px"></p><label>Nouveau pseudo<input name="pseudo" minlength="3" maxlength="20" required placeholder="3 à 20 caractères"></label><button class="primary" type="submit">Enregistrer</button><p id="nameChangeMsg" class="message" aria-live="polite"></p></form></div>
+ <button type="button" id="setCompanionBtn" class="settings-option" hidden><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-2px;margin-right:7px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="5.5" cy="12" r="1.6"/><circle cx="9.5" cy="8" r="1.6"/><circle cx="14.5" cy="8" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/><path d="M12 12c-2.2 0-4 1.8-4 3.6S9.3 19 12 19s4-1.6 4-3.4S14.2 12 12 12z"/></svg>Mon compagnon</button>
+ <button type="button" id="setSensiBtn" class="settings-option" hidden><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-2px;margin-right:7px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>Trouver mon Sensi</button>
+ <div class="settings-title">CONFIDENTIALITÉ</div>
  <div id="pinResetWrap" class="pin-reset-wrap" hidden><form id="pinResetForm" class="form"><b>Réinitialiser le code PIN</b><label>Ancien PIN<input name="currentPin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" minlength="4" maxlength="8" required></label><label>Nouveau PIN<input name="newPin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" minlength="4" maxlength="8" required></label><button class="primary" type="submit">Enregistrer le nouveau PIN</button><p id="pinResetMsg" class="message" aria-live="polite"></p></form></div>
  <button type="button" id="mouBlockedBtn" class="settings-option">Comptes bloqués</button>
  <button type="button" class="settings-option" data-notif-settings>Notifications</button>
@@ -204,11 +222,21 @@
 <section id="profile" class="page">
 <div class="eyebrow">ESPACE PERSONNEL</div><h2>MON PROFIL JOUEUR</h2>
 
-<div id="playerProfile" class="panel" hidden><div class="admin-player-main"><div id="profileAvatar" class="player-avatar">?</div><div><b id="profilePseudo"></b><small><span id="profileUid" class="selectable"></span> <button type="button" class="mou-copy-btn" data-copy-from="#profileUid">Copier</button></small><small id="profileStatus"></small></div></div>
-<div class="stats"><article><strong id="profilePoints">0</strong><span>Points</span></article><article><strong id="profileWins">0</strong><span>Victoires</span></article><article><strong id="profileLosses">0</strong><span>Défaites</span></article></div>
+<div id="playerProfile" class="panel" hidden><div class="admin-player-main"><div id="profileAvatar" class="player-avatar">?</div><div><b id="profilePseudo"></b><small id="profileUidWrap"><span id="profileUid" class="selectable"></span> <button type="button" class="mou-copy-btn" data-copy-from="#profileUid">Copier</button></small><small id="profileStatus"></small></div></div>
+<div id="playerStats" class="stats"><article><strong id="profilePoints">0</strong><span>Points</span></article><article><strong id="profileWins">0</strong><span>Victoires</span></article><article><strong id="profileLosses">0</strong><span>Défaites</span></article></div>
+<div id="memberStats" class="stats" hidden><article><strong id="memberViews">0</strong><span>Vues du profil</span></article><article><strong id="memberFriends">0</strong><span>Amis</span></article><article><strong id="memberLikes">0</strong><span>J'aime reçus</span></article><article><strong id="memberStars">0</strong><span>Étoiles reçues</span></article></div>
+<div id="memberAbout" hidden></div>
 <div id="freeFireProfileCard" class="freefire-profile-card" hidden></div>
 <div class="mou-profile-edit"><h3>PHOTO DE PROFIL</h3><label class="form">Modifier ma photo<input id="profilePhoto" type="file" accept="image/*"></label><button id="saveProfilePhoto" class="primary">Enregistrer ma photo</button></div><p id="profileMsg" class="message" aria-live="polite"></p>
-<h3>HISTORIQUE DES MATCHS</h3><div id="profileMatches" class="stack"></div><button id="playerLogout" class="secondary">Déconnexion</button></div>
+<h3 id="profileMatchesTitle">HISTORIQUE DES MATCHS</h3><div id="profileMatches" class="stack"></div><button id="playerLogout" class="secondary">Déconnexion</button></div>
+</section>
+
+<section id="members" class="page">
+<div class="eyebrow">COMMUNAUTÉ HASH</div>
+<h2>MEMBRES</h2>
+<p class="muted">Rencontre des membres qui te ressemblent. Recherche par pseudo, par ville ou par centre d'intérêt.</p>
+<div class="community-toolbar"><b id="membersCount">Chargement des membres…</b><input id="membersSearch" type="search" placeholder="Pseudo, ville ou centre d'intérêt"></div>
+<div id="membersList" class="stack"></div>
 </section>
 
 <section id="players" class="page">
@@ -392,29 +420,31 @@
 <script defer src="/navigation-fix.js?v=android-back-global-20261125-1"></script>
 <script defer src="/skeletons.js?v=sk-1"></script>
 <script defer src="/uid-copy.js?v=uid-1"></script>
-<script defer src="/app.js?v=guild-welcome-photo-20261125-1"></script>
+<script defer src="/app.js?v=accounts-refonte-20261222-1"></script>
 <script defer src="/ui-controls.js"></script>
-<script defer src="/access-forms.js?v=signup-notification-final-20261125-1"></script>
+<script defer src="/access-forms.js?v=email-accounts-20261218-1"></script>
+<script defer src="/signup-wizard.js?v=wizard-1"></script>
+<script defer src="/members-ui.js?v=members-1"></script>
 <script defer src="/admin-access.js"></script>
 <script defer src="/admin-dashboard.js?v=20261115-2"></script>
 <script defer src="/tournaments-ui.js?black-velvet-glass-20261116-confirm"></script>
 
-<script defer src="/community-feed.js?v=friend-persistence-performance-1"></script>
+<script defer src="/community-feed.js?v=videos-accounts-20261222-1"></script>
 <script defer src="/friends-ui.js?v=global-player-directory-20261125-2"></script>
 <script defer src="/messages-ui.js?v=voice-notes-20261125-1"></script>
 <script>(function(){var p=document.getElementById("messages"),s=p&&p.querySelector(".mou-messages-shell");if(p)p.classList.add("mou-flow-chat");if(s)s.classList.add("mou-flow-chat");})();</script><script defer src="/flow-messenger.js?v=voice-option-removed-20261125-1"></script>
 <script defer src="/stories-presence-ui.js?v=11"></script>
 <script defer src="/profile-hub.js?v=no-inline-logout-20261125-3"></script>
 <script defer src="/guild-management.js?v=official-guild-dashboard-photo-20261125-2"></script>
-<script defer src="/navbar-v2.js?v=meniscus-5"></script>
-<script defer src="/sensi-ui.js?v=sensi-3"></script>
-<script defer src="/player-profile-ui.js?v=pp-5"></script>
+<script defer src="/navbar-v2.js?v=meniscus-6-member"></script>
+<script defer src="/sensi-ui.js?v=sensi-4-multigame"></script>
+<script defer src="/player-profile-ui.js?v=pp-6-member"></script>
 <script defer src="/profile-plus.js?v=pp-1"></script>
 <script defer src="/system-notif.js?v=sys-1"></script>
 <script defer src="/mute-ui.js?v=mute-1"></script>
 <script defer src="/companion-pets.js?v=cmp-1"></script>
-<script defer src="/companion/guide-map.js?v=cmp-1"></script>
-<script defer src="/companion-ui.js?v=cmp-8"></script>
+<script defer src="/companion/guide-map.js?v=cmp-2-roles"></script>
+<script defer src="/companion-ui.js?v=cmp-9-roles"></script>
 <script defer src="/admin-reports.js?v=rep-1"></script>
 <script defer src="/push-notifications.js?v=shared-fcm-signup-20261125-3"></script>
 <script defer src="/battle-royale-scoring.js?v=1"></script>

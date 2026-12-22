@@ -30,8 +30,13 @@ function tokens(sel) {
   return [...out];
 }
 
+const ROLES_OK = ['player', 'member', 'both'];
 let errors = 0, checked = 0;
 for (const entry of GUIDE_MAP) {
+  if (!Array.isArray(entry.roles) || !entry.roles.length || entry.roles.some(r => !ROLES_OK.includes(r))) {
+    errors++;
+    console.error(`✗ [${entry.id}] champ "roles" manquant ou invalide (attendu un tableau de ${ROLES_OK.join('|')}).`);
+  }
   for (const step of entry.steps) {
     for (const sel of [step.sel, step.open].filter(Boolean)) {
       checked++;

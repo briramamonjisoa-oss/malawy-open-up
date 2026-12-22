@@ -73,7 +73,14 @@ exports.handler=async(event)=>{
    const premiumActive=!!(premiumUntil&&Date.parse(premiumUntil)>Date.now());
    let fossaUnlocked=false;try{const ach=await db.listAchievements(r.id);fossaUnlocked=(ach||[]).some(a=>String(a.achievement_key||'')==='first_win_top1');}catch{}
    const companion={companion:['maki','cameleon','tortue','zebu','ayeaye','fossa'].includes(f['Compagnon'])?f['Compagnon']:'maki',companionMuted:!!Number(f['Compagnon muet']||0),companionHidden:!!Number(f['Compagnon caché']||0),tourDone:!!Number(f['Visite guidée faite']||0),companionWelcome:f['Message accueil']||'',companionWelcomeOn:Number(f['Accueil actif']==null?1:f['Accueil actif'])?true:false,premiumUntil,premiumTrialUsed:!!Number(f['Essai premium utilisé']||0),companionUnlocks:{premium:premiumActive,fossa:fossaUnlocked}};
-   return{statusCode:200,headers,body:JSON.stringify({id:r.id,pseudo,freeFirePseudo:f['Pseudo Free Fire']||'Joueur',playerId:f['ID Free Fire']||'',mode:f['Mode de combat']||'',photo:f.Photo||'',couleur:f['Couleur profil']||'',postLayout:['grid1','grid2','grid3'].includes(f['Disposition publications'])?f['Disposition publications']:'grid1',points:Number(f.Points)||0,wins:Number(f.Victoires)||0,losses:Number(f.Défaites)||0,matchesPlayed:(Number(f.Victoires)||0)+(Number(f.Défaites)||0),status:f['Statut inscription']||'',matches:history,tournamentSignups,...companion,freeFireProfile:ff,freeFireSyncedAt:freeFire.syncedAt,freeFireSyncCached:freeFire.cached,freeFireSyncError:freeFire.error||null})};
+   // Refonte comptes : identité + profil Membre.
+   const accountType=f['Type de compte']==='member'?'member':'player';
+   let interests=[];try{interests=f['Centres intérêt']?JSON.parse(f['Centres intérêt']):[];}catch{}
+   const nextNameChange=f['Pseudo changé le']?new Date(Date.parse(f['Pseudo changé le'])+14*86400000).toISOString():null;
+   const identity={accountType,email:f['Email']||'',emailVerified:!!Number(f['Email vérifié']||0),firstName:f['Prénom']||'',lastName:f['Nom']||'',gender:f['Genre']||'',birthDate:f['Date de naissance']||'',city:f['Ville']||'',bio:f['Bio']||'',interests:Array.isArray(interests)?interests:[],memberSince:f['Pseudo changé le']||null,nameChangedAt:f['Pseudo changé le']||null,nextNameChange};
+   let memberStats={views:0,friends:0,likes:0,stars:0};
+   if(accountType==='member'){try{memberStats=await db.memberCounters(r.id);}catch{}}
+   return{statusCode:200,headers,body:JSON.stringify({id:r.id,pseudo,freeFirePseudo:f['Pseudo Free Fire']||'Joueur',playerId:f['ID Free Fire']||'',mode:f['Mode de combat']||'',photo:f.Photo||'',couleur:f['Couleur profil']||'',postLayout:['grid1','grid2','grid3'].includes(f['Disposition publications'])?f['Disposition publications']:'grid1',points:Number(f.Points)||0,wins:Number(f.Victoires)||0,losses:Number(f.Défaites)||0,matchesPlayed:(Number(f.Victoires)||0)+(Number(f.Défaites)||0),status:f['Statut inscription']||'',matches:history,tournamentSignups,...identity,memberStats,...companion,freeFireProfile:ff,freeFireSyncedAt:freeFire.syncedAt,freeFireSyncCached:freeFire.cached,freeFireSyncError:freeFire.error||null})};
   }
   if(event.httpMethod==='PATCH'){
    const session=verifyPlayer(event);if(!session)return{statusCode:401,headers,body:JSON.stringify({error:'Session joueur expirée. Reconnecte-toi.'})};
@@ -87,6 +94,20 @@ exports.handler=async(event)=>{
     const pinHash=salt+'$'+hashPin(next,salt);
     await db.updatePlayer(session.id,{'PIN hash':pinHash});
     return{statusCode:200,headers,body:JSON.stringify({success:true})};
+   }
+   if(x.action==='changeName'){
+    const pseudo=String(x.pseudo||'').trim();
+    if(!/^[A-Za-z0-9_.À-ÿ ]{3,20}$/.test(pseudo))return{statusCode:400,headers,body:JSON.stringify({error:'Pseudo : 3 à 20 caractères (lettres, chiffres, _ ou .).'})};
+    const record=await db.getPlayerById(session.id),fields=(record&&record.fields)||{};
+    const last=fields['Pseudo changé le']?Date.parse(fields['Pseudo changé le']):0;
+    if(last && Date.now()-last < 14*86400000){
+     const next=new Date(last+14*86400000).toISOString();
+     return{statusCode:429,headers,body:JSON.stringify({error:'Tu pourras changer de pseudo le '+new Date(next).toLocaleDateString('fr-FR')+'.',nextNameChange:next})};
+    }
+    if(await db.isPseudoTaken(pseudo,session.id))return{statusCode:409,headers,body:JSON.stringify({error:'Ce pseudo est déjà pris.'})};
+    const now=new Date().toISOString();
+    await db.updatePlayer(session.id,{'Nom affiché MALAWY':pseudo,'Pseudo changé le':now});
+    return{statusCode:200,headers,body:JSON.stringify({success:true,pseudo,nextNameChange:new Date(Date.parse(now)+14*86400000).toISOString()})};
    }
    if(typeof x.couleur==='string'){
     const c=x.couleur.trim();

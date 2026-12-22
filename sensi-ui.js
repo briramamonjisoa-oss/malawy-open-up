@@ -238,6 +238,11 @@ overlay.innerHTML=`
   <h1 class="mou-sensi-title">TON <span class="g">SENSI</span></h1>
   <p class="mou-sensi-lead">On scanne ton téléphone en vrai, puis on génère des réglages de sensibilité taillés pour ton appareil.</p>
  </div>
+ <div class="mou-sensi-games" id="mouSensiGames" role="tablist">
+  <button type="button" class="on" data-game="freefire">Free Fire</button>
+  <button type="button" data-game="fortnite">Fortnite</button>
+  <button type="button" data-game="pubg">PUBG Mobile</button>
+ </div>
  <div class="mou-sensi-card scanning" id="mouSensiDeviceCard">
   <div class="mou-sensi-scanline"></div>
   <div class="mou-sensi-ck"><svg viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg>APPAREIL DÉTECTÉ<span class="live"><span class="dot"></span>EN DIRECT</span></div>
@@ -266,8 +271,10 @@ overlay.innerHTML=`
    <span class="load"><svg viewBox="0 0 24 24" stroke="#1a1409" fill="none" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.2-8.5" stroke-linecap="round"/></svg></span>
   </button>
  </div>
+ <div class="mou-sensi-gamepanel" id="mouSensiGamePanel" hidden></div>
 </div></div>`;
 document.body.appendChild(overlay);
+(function(){const st=document.createElement('style');st.textContent='#mouSensiGames{display:flex;gap:8px;justify-content:center;margin:0 0 14px;flex-wrap:wrap}#mouSensiGames button{padding:9px 16px;border-radius:999px;border:1px solid rgba(216,193,138,.3);background:rgba(255,255,255,.03);color:#cfc7b6;font:700 13px Inter,Arial,sans-serif;cursor:pointer}#mouSensiGames button.on{background:linear-gradient(145deg,#e3c87d,#c9972e);color:#1a1409;border-color:transparent}.mou-sensi-gamepanel{max-width:560px;margin:0 auto;padding:4px 6px 30px}';document.head.appendChild(st);})();
 
 const backdrop=document.createElement('div');backdrop.className='mou-sensi-backdrop';backdrop.id='mouSensiBackdrop';backdrop.hidden=true;document.body.appendChild(backdrop);
 const sheet=document.createElement('div');sheet.className='mou-sensi-sheet';sheet.id='mouSensiSheet';sheet.hidden=true;
@@ -397,6 +404,7 @@ backdrop.addEventListener('click',closeSheet);
 let scanned=false;
 async function openSensi(){
  overlay.hidden=false;
+ currentGame='freefire';overlay.querySelectorAll('#mouSensiGames button').forEach(x=>x.classList.toggle('on',x.dataset.game==='freefire'));renderGamePanel();
  requestAnimationFrame(()=>overlay.classList.add('show'));
  if(!scanned){
   scanned=true;
@@ -408,26 +416,54 @@ function closeSensi(){
  if(sheet.classList.contains('show')){closeSheet();return;}
  overlay.classList.remove('show');setTimeout(()=>{overlay.hidden=true;},340);
 }
-overlay.addEventListener('click',e=>{if(e.target.closest('[data-close]'))closeSensi();});
+overlay.addEventListener('click',e=>{
+ if(e.target.closest('[data-close]')){closeSensi();return;}
+ if(e.target.closest('[data-sensi-prem]')){if(window.MOU_OPEN_PREMIUM)window.MOU_OPEN_PREMIUM();return;}
+ if(e.target.closest('[data-sensi-video]')){toastMsg('Vidéo tuto bientôt disponible 🎬');return;}
+ const gb=e.target.closest('#mouSensiGames [data-game]');
+ if(gb){currentGame=gb.dataset.game;overlay.querySelectorAll('#mouSensiGames button').forEach(x=>x.classList.toggle('on',x===gb));closeSheet();renderGamePanel();}
+});
 
-/* ---------------- lanceur sur l'accueil ---------------- */
-function installLauncher(){
- if($('mouSensiLaunch'))return true;
- const profile=document.getElementById('profile');if(!profile)return false;
- const btn=document.createElement('button');btn.type='button';btn.id='mouSensiLaunch';btn.className='mou-sensi-launch';
- btn.innerHTML=`<span class="mou-sensi-launch-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><line x1="12" y1="1" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="1" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="23" y2="12"/></svg></span>`
-  +`<span class="mou-sensi-launch-txt"><b>Trouve ton <span>SENSI</span></b><small>Réglages Free Fire adaptés à ton téléphone</small></span>`
-  +`<svg class="mou-sensi-launch-arrow" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>`;
- btn.addEventListener('click',openSensi);
- const heading=profile.querySelector('h2');
- if(heading&&heading.parentNode===profile)heading.insertAdjacentElement('afterend',btn);
- else profile.insertBefore(btn,profile.firstChild);
- return true;
+/* ---------------- Sensi multi-jeux (Free Fire / Fortnite / PUBG Mobile) ---------------- */
+let currentGame='freefire';
+const GAME_LABEL={freefire:'Free Fire',fortnite:'Fortnite',pubg:'PUBG Mobile'};
+const GAME_GUIDES={
+ fortnite:{
+  freeMobile:'Regard confortable (~4-5 sur 10), aide à la visée activée, boutons Construire/Éditer à portée du pouce.',
+  freePC:'DPI souris 800, sensibilité X/Y autour de 7-9 %, touches de construction proches des doigts (Q, F, V, C).',
+  premMobile:[['Doigts','3 à 4 doigts : déplacement, visée, tir, saut/construction.'],['Sensibilité','Regard 4.5/10, ADS 3.5/10, construction 2.2x, édition 2.0x — monte doucement.'],['HUD','Boutons Construire/Éditer près des pouces, bouton de tir à ~60 %.']],
+  premPC:[['Souris','DPI 800, X/Y 8 %, ADS 55 %, viseur 45 %.'],['Touches','Mur F1, Sol F2, Escalier F3, Toit F4, Éditer G — configuration « Builder Pro » conseillée.'],['Écran','144 Hz si possible, qualité « Performance » pour viser la fluidité.']]
+ },
+ pubg:{
+  freeMobile:'Caméra ~100 %, ADS modérée, gyroscope « pendant la visée » pour corriger le recul.',
+  freePC:'Émulateur en 1920×1080, DPI souris 800, ZQSD + souris, clic droit = viseur.',
+  premMobile:[['Caméra','Caméra libre 100 %, caméra ADS 60 %.'],['ADS par lunette','Point rouge 50 %, 2x 40 %, 3x 28 %, 4x 22 %, 6x 16 %, 8x 10 %.'],['Gyroscope','« Toujours activé » si tu maîtrises, sinon « pendant la visée » pour stabiliser le recul.']],
+  premPC:[['Souris','DPI 800, sensibilité générale 50, ADS ajustée au recul par lunette.'],['Touches','ZQSD déplacement, souris visée/tir, Espace saut, C accroupi, V allongé.'],['Émulateur','1920×1080, DPI 240, mode haute performance, 60 Hz ou plus.']]
+ }
+};
+function buildGamePanel(game){
+ const G=GAME_GUIDES[game];if(!G)return'';
+ const prem=sensiIsPremium();
+ const g=(t,b)=>'<div style="margin:10px 0"><b style="color:#e3c87d;font-size:13px">'+t+'</b><div style="color:#cfc7b6;font-size:12px;line-height:1.55;margin-top:3px">'+b+'</div></div>';
+ let html='<div class="mou-sensi-rhead" style="margin-bottom:12px"><div><div class="mou-sensi-skicker">SENSI · '+GAME_LABEL[game]+'</div><div class="mou-sensi-rtitle">Réglages recommandés</div></div></div>';
+ html+='<div style="padding:14px;border-radius:16px;border:1px solid rgba(216,193,138,.2);background:rgba(216,193,138,.05)"><b style="color:#e3c87d;font-size:14px">Gratuit — l’essentiel</b>'+g('Mobile',G.freeMobile)+g('PC',G.freePC)+'</div>';
+ if(!prem){
+  html+='<div style="margin-top:14px;padding:16px;border-radius:16px;border:1px solid rgba(216,193,138,.35);background:linear-gradient(145deg,rgba(216,193,138,.1),rgba(0,0,0,.25))"><b style="color:#e3c87d;font-size:14px">🔒 Sensi Premium — '+GAME_LABEL[game]+'</b><p style="color:#c8b98f;font-size:12px;line-height:1.55;margin:8px 0 12px">Guide détaillé mobile + PC : valeurs précises, disposition des touches, DPI et astuces. Aucune triche.</p><button type="button" data-sensi-prem class="mou-sensi-cta" style="height:46px;margin-top:0"><span class="lbl">Passer Premium ✨</span></button></div>';
+ }else{
+  html+='<div style="margin-top:14px;padding:16px;border-radius:16px;border:1px solid rgba(216,193,138,.3);background:rgba(216,193,138,.05)"><b style="color:#e3c87d;font-size:14px">✨ Premium — Mobile</b>'+G.premMobile.map(x=>g(x[0],x[1])).join('')+'<b style="color:#e3c87d;font-size:14px">✨ Premium — PC</b>'+G.premPC.map(x=>g(x[0],x[1])).join('')+'<div style="margin-top:10px;font-size:11px;color:#8a8478;line-height:1.5">Réglages de confort et de précision — aucune triche, aucun tir automatique.</div></div>';
+ }
+ return html;
 }
-if(!installLauncher()){
- const obs=new MutationObserver(()=>{if(installLauncher())obs.disconnect();});
- obs.observe(document.body,{childList:true,subtree:true});
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',installLauncher,{once:true});
+function renderGamePanel(){
+ const panel=$('mouSensiGamePanel'),card=$('mouSensiDeviceCard');if(!panel||!card)return;
+ if(currentGame==='freefire'){panel.hidden=true;card.hidden=false;return;}
+ card.hidden=true;panel.hidden=false;panel.innerHTML=buildGamePanel(currentGame);
 }
+
+/* ---------------- lanceur ---------------- */
+// Le Sensi n'est plus une pleine page sur le profil : on l'ouvre depuis
+// Paramètres > « Trouver mon Sensi » (Joueurs uniquement). On retire l'ancien
+// bouton du profil s'il a été injecté par une version en cache.
+(function removeOldLauncher(){const old=$('mouSensiLaunch');if(old&&old.remove)old.remove();})();
 window.MOU_openSensi=openSensi;
 })();

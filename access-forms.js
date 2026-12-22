@@ -1,189 +1,183 @@
+// HASH — contrôleur de l'écran d'accès : connexion e-mail + mot de passe, mot de passe oublié,
+// ancien compte (UID + PIN), lancement de l'assistant d'inscription (signup-wizard.js), et
+// proposition douce d'ajouter un e-mail aux anciens comptes UID+PIN. Réutilise les classes de style.css.
 (() => {
   'use strict';
-  const $ = selector => document.querySelector(selector);
-  const API = 'https://malawy-open-up.briramamonjisoa.workers.dev';
-  const signup = $('#playerSignupForm');
-  const login = $('#playerLoginForm');
-  if (!signup || !login) return;
+  const $ = s => document.querySelector(s);
+  const API = /^(localhost|127\.0\.0\.1|\[::1\]?)$/.test(location.hostname) ? '' : 'https://malawy-open-up.briramamonjisoa.workers.dev';
+  const ACCOUNT = API + '/.netlify/functions/account';
+  const PLAYER = API + '/.netlify/functions/player-account';
 
-  function showMode(mode) {
-    const creating = mode === 'signup';
-    signup.hidden = !creating;
-    login.hidden = creating;
-    $('#showSignup')?.classList.toggle('primary', creating);
-    $('#showSignup')?.classList.toggle('secondary', !creating);
-    $('#showLogin')?.classList.toggle('primary', !creating);
-    $('#showLogin')?.classList.toggle('secondary', creating);
+  const login = $('#playerLoginForm');       // e-mail + mot de passe
+  const legacy = $('#legacyLoginForm');       // UID + PIN (ancien compte)
+  const forgot = $('#forgotForm');            // mot de passe oublié
+  if (!login) return;
+
+  function show(form) {
+    [login, legacy, forgot].forEach(f => { if (f) f.hidden = f !== form; });
+    if (form === forgot) resetForgot();
   }
 
-  document.addEventListener('click', event => {
-    const button = event.target.closest('#showSignup, #showLogin');
-    if (!button) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    showMode(button.id === 'showSignup' ? 'signup' : 'login');
+  // ------- bascules de vue -------
+  document.addEventListener('click', e => {
+    const b = e.target.closest('#showSignup, #mouForgotLink, #mouLegacyLink, #mouLegacyBack, #mouForgotBack, #mouTogglePw, #mouTogglePin');
+    if (!b) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (b.id === 'showSignup') { if (window.MOU_OPEN_SIGNUP) window.MOU_OPEN_SIGNUP(); return; }
+    if (b.id === 'mouForgotLink') return show(forgot);
+    if (b.id === 'mouLegacyLink') return show(legacy);
+    if (b.id === 'mouLegacyBack' || b.id === 'mouForgotBack') return show(login);
+    if (b.id === 'mouTogglePw') { const i = $('#mouLoginPw'); if (i) i.type = i.type === 'password' ? 'text' : 'password'; return; }
+    if (b.id === 'mouTogglePin') { const i = $('#mouLoginPin'); if (i) i.type = i.type === 'password' ? 'text' : 'password'; return; }
   }, true);
 
-  let signupNotification = null;
-  const notificationButton = $('#mouSignupEnableNotifications');
-  const notificationStatus = $('#mouSignupNotificationStatus');
-
-  async function activateSignupNotifications() {
-    if (notificationButton) notificationButton.disabled = true;
-    if (notificationStatus) notificationStatus.textContent = 'Activation des notifications…';
+  // ------- soumissions (capture + stopImmediatePropagation : prioritaire sur les anciens handlers) -------
+  document.addEventListener('submit', async e => {
+    const form = e.target;
+    if (form !== login && form !== legacy && form !== forgot) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const btn = form.querySelector('button[type="submit"]');
+    if (btn) btn.disabled = true;
     try {
-      if (window.MalawyAndroid?.areNotificationsEnabled &&
-          !window.MalawyAndroid.areNotificationsEnabled()) {
-        throw new Error('Les notifications sont désactivées pour HASH. Autorise-les dans les paramètres Android, puis réessaie.');
-      }
-      signupNotification = await prepareSignupNotifications();
-      if (notificationStatus) notificationStatus.textContent = '✓ Notifications autorisées et Firebase prêt. Tu peux envoyer ta demande.';
-      if (notificationButton) notificationButton.textContent = '✓ Notifications activées';
-    } catch (error) {
-      signupNotification = null;
-      if (notificationStatus) notificationStatus.textContent = error.message || 'Activation impossible. Réessaie.';
-      if (notificationButton) notificationButton.innerHTML = '<svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-2px;margin-right:6px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>Réessayer l’activation';
-    } finally {
-      if (notificationButton) notificationButton.disabled = false;
-    }
+      if (form === login) await doEmailLogin(form);
+      else if (form === legacy) await doLegacyLogin(form);
+      else if (form === forgot) await doForgot(form);
+    } catch (err) {
+      const msg = form.querySelector('.mou-auth-message');
+      if (msg) msg.textContent = err.message || 'Erreur réseau. Vérifie ta connexion et réessaie.';
+    } finally { if (btn) btn.disabled = false; }
+  }, true);
+
+  async function post(url, body, auth) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (auth) headers.Authorization = 'Bearer ' + (localStorage.getItem('mou_player_token') || '');
+    const r = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), cache: 'no-store' });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || d.error) throw new Error(d.error || 'Erreur serveur (' + r.status + ').');
+    return d;
   }
 
-  notificationButton?.addEventListener('click', activateSignupNotifications);
-
-  function waitForFcmToken() {
-    // Réutilise exactement le fournisseur FCM utilisé par le bouton
-    // « Activer les notifications » dans le panneau Notifications.
-    const getToken = window.MalawyNotifications?.getAndroidFcmToken;
-    if (typeof getToken !== 'function') {
-      return Promise.reject(new Error('Le service Firebase n’est pas prêt. Ferme puis rouvre HASH et réessaie.'));
-    }
-    return getToken();
+  async function doEmailLogin(form) {
+    const msg = $('#gateMsg'); msg.textContent = 'Connexion en cours…';
+    const f = new FormData(form);
+    const out = await post(ACCOUNT, { action: 'login', email: String(f.get('email') || '').trim(), password: String(f.get('password') || '') });
+    localStorage.setItem('mou_player_token', out.token);
+    msg.textContent = 'Connexion réussie. Ouverture de ton profil…';
+    window.dispatchEvent(new Event('mou:player-auth'));
   }
 
-  function applicationKey() {
-    const key = 'BBpVJbMZlNL6Zf9zNlaU7MuWUFqPKGJFEVmxCq9Oe86W1UpfoYo-Ql4YoyUt8P_RhLVGAiDtl1kXHisuyAGINwI';
-    const value = key.replace(/-/g, '+').replace(/_/g, '/');
-    const raw = atob(value + '='.repeat((4 - value.length % 4) % 4));
-    return Uint8Array.from(raw, char => char.charCodeAt(0));
+  async function doLegacyLogin(form) {
+    const msg = $('#legacyMsg'); msg.textContent = 'Vérification…';
+    const f = new FormData(form);
+    const out = await post(PLAYER, { playerId: String(f.get('playerId') || '').trim(), pin: String(f.get('pin') || '') });
+    localStorage.setItem('mou_player_token', out.token);
+    sessionStorage.setItem('mou_offer_addemail', '1'); // proposer d'ajouter un e-mail (migration douce)
+    msg.textContent = 'Connexion réussie.';
+    window.dispatchEvent(new Event('mou:player-auth'));
   }
 
-  async function prepareBrowserNotifications() {
-    if (!window.isSecureContext || !('Notification' in window) ||
-        !('serviceWorker' in navigator) || !('PushManager' in window)) {
-      throw new Error('Les notifications ne sont pas prises en charge ici. Ouvre HASH dans Chrome ou dans son application Android.');
+  // ------- mot de passe oublié : e-mail -> (code + nouveau mot de passe) -------
+  function resetForgot() {
+    forgot.dataset.stage = 'email';
+    forgot.querySelector('[data-forgot-step="reset"]').hidden = true;
+    forgot.querySelector('[data-forgot-step="email"]').hidden = false;
+    $('#mouForgotSubmit').textContent = 'Recevoir un code';
+    $('#forgotMsg').textContent = '';
+  }
+  async function doForgot(form) {
+    const msg = $('#forgotMsg'); const f = new FormData(form);
+    const email = String(f.get('email') || '').trim();
+    if (forgot.dataset.stage !== 'reset') {
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('Adresse e-mail invalide.');
+      msg.textContent = 'Envoi du code…';
+      await post(ACCOUNT, { action: 'send-code', email, purpose: 'reset' });
+      forgot.dataset.stage = 'reset';
+      forgot.querySelector('[data-forgot-step="reset"]').hidden = false;
+      $('#mouForgotSubmit').textContent = 'Réinitialiser le mot de passe';
+      msg.textContent = 'Si un compte existe, un code vient d\'être envoyé. Regarde aussi tes spams.';
+      return;
     }
-    const permission = await Notification.requestPermission();
-    if (permission !== 'granted') {
-      throw new Error('Autorisation refusée. Dans les paramètres du téléphone, autorise les notifications pour HASH, puis réessaie.');
-    }
-    const registration = await navigator.serviceWorker.ready;
-    let subscription = await registration.pushManager.getSubscription();
-    if (!subscription) subscription = await registration.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: applicationKey()
-    });
-    return { subscription: subscription.toJSON() };
+    const code = String(f.get('code') || '').trim();
+    const np = String(f.get('newPassword') || '');
+    if (code.length !== 6) throw new Error('Entre le code à 6 chiffres.');
+    if (np.length < 8) throw new Error('Mot de passe : 8 caractères minimum.');
+    msg.textContent = 'Vérification…';
+    const v = await post(ACCOUNT, { action: 'verify-code', email, code, purpose: 'reset' });
+    const out = await post(ACCOUNT, { action: 'reset', verifiedToken: v.verifiedToken, newPassword: np });
+    localStorage.setItem('mou_player_token', out.token);
+    msg.textContent = 'Mot de passe mis à jour. Connexion…';
+    window.dispatchEvent(new Event('mou:player-auth'));
   }
 
-  async function prepareSignupNotifications() {
-    if (window.MalawyAndroid?.requestFcmToken) {
-      return { fcmToken: await waitForFcmToken() };
-    }
-    return prepareBrowserNotifications();
-  }
+  // ------- migration douce : proposer un e-mail aux anciens comptes UID+PIN -------
+  window.addEventListener('mou:player-auth', () => {
+    if (sessionStorage.getItem('mou_offer_addemail') !== '1') return;
+    let tries = 0;
+    const timer = setInterval(() => {
+      tries++;
+      const self = window.MOU_SELF && window.MOU_SELF();
+      if (self) {
+        clearInterval(timer);
+        if (!self.email) offerAddEmail();            // aucun e-mail encore -> proposer
+        else sessionStorage.removeItem('mou_offer_addemail');
+      } else if (tries > 30) clearInterval(timer);   // ~6 s max
+    }, 200);
+  });
 
-  async function uploadProfilePhoto(file, message) {
-    if (!file || !file.size) throw new Error('Ajoute une photo de profil pour continuer.');
-    message.textContent = 'Envoi de ta photo…';
-    const fd = new FormData();
-    fd.append('file', file);
-    fd.append('upload_preset', 'malawy_photos');
-    const response = await fetch('https://api.cloudinary.com/v1_1/owc0mtlg/image/upload', {
-      method: 'POST', body: fd
-    });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok || !result.secure_url) {
-      throw new Error('La photo n’a pas pu être envoyée. Vérifie ta connexion et réessaie.');
-    }
-    return result.secure_url;
-  }
-
-  document.addEventListener('submit', async event => {
-    const form = event.target;
-    if (form !== signup && form !== login) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    const isSignup = form === signup;
-    const message = $(isSignup ? '#signupMsg' : '#gateMsg');
-    const button = form.querySelector('button[type="submit"]');
-    const data = new FormData(form);
-    if (button) button.disabled = true;
-    try {
-      if (isSignup) {
-        if (!signupNotification) {
-          throw new Error('Active les notifications avec le bouton prévu avant d’envoyer ta demande.');
+  let addEmailOv = null;
+  function offerAddEmail() {
+    if (addEmailOv) { addEmailOv.classList.add('open'); return; }
+    const ov = document.createElement('div');
+    ov.id = 'mouAddEmailOverlay';
+    ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+    ov.style.cssText = 'position:fixed;inset:0;z-index:120450;display:grid;place-items:center;padding:20px;background:rgba(5,5,6,.82)';
+    ov.innerHTML = '<div class="mou-auth-card" style="max-width:380px;width:100%"><p class="mou-auth-kicker">SÉCURISE TON COMPTE</p>' +
+      '<h1 style="font-size:22px">Ajoute un e-mail</h1>' +
+      '<p class="mou-auth-subtitle">Relie un e-mail et un mot de passe à ton compte pour te connecter plus facilement et récupérer ton accès si tu perds ton PIN.</p>' +
+      '<form id="mouAddEmailForm" class="form access-form mou-auth-form">' +
+      '<div data-ae="email"><label class="mou-auth-field"><span>ADRESSE E-MAIL</span><input name="email" type="email" required placeholder="exemple@gmail.com"></label></div>' +
+      '<div data-ae="code" hidden><label class="mou-auth-field"><span>CODE REÇU</span><input name="code" inputmode="numeric" maxlength="6" placeholder="6 chiffres"></label>' +
+      '<label class="mou-auth-field"><span>MOT DE PASSE</span><input name="password" type="password" minlength="8" placeholder="8 caractères minimum"></label></div>' +
+      '<button class="primary mou-auth-submit" type="submit" id="mouAddEmailSubmit">Recevoir un code</button>' +
+      '<p id="mouAddEmailMsg" class="message mou-auth-message" aria-live="polite"></p>' +
+      '<p class="mou-auth-create"><button type="button" id="mouAddEmailLater">Plus tard</button></p></form></div>';
+    document.body.appendChild(ov);
+    ov.classList.add('open'); addEmailOv = ov;
+    const closeLater = () => { ov.remove(); addEmailOv = null; sessionStorage.removeItem('mou_offer_addemail'); };
+    ov.querySelector('#mouAddEmailLater').onclick = closeLater;
+    const f = ov.querySelector('#mouAddEmailForm');
+    f.dataset.stage = 'email';
+    f.addEventListener('submit', async ev => {
+      ev.preventDefault();
+      const msg = ov.querySelector('#mouAddEmailMsg'); const fd = new FormData(f);
+      const email = String(fd.get('email') || '').trim();
+      const btn = ov.querySelector('#mouAddEmailSubmit'); btn.disabled = true;
+      try {
+        if (f.dataset.stage !== 'code') {
+          if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('Adresse e-mail invalide.');
+          msg.textContent = 'Envoi du code…';
+          await post(ACCOUNT, { action: 'send-code', email, purpose: 'add-email' });
+          f.dataset.stage = 'code';
+          ov.querySelector('[data-ae="code"]').hidden = false;
+          btn.textContent = 'Enregistrer';
+          msg.textContent = 'Code envoyé. Regarde aussi tes spams.';
+        } else {
+          const code = String(fd.get('code') || '').trim(), pw = String(fd.get('password') || '');
+          if (code.length !== 6) throw new Error('Entre le code à 6 chiffres.');
+          if (pw.length < 8) throw new Error('Mot de passe : 8 caractères minimum.');
+          msg.textContent = 'Vérification…';
+          const v = await post(ACCOUNT, { action: 'verify-code', email, code, purpose: 'add-email' });
+          await post(ACCOUNT, { action: 'add-email', verifiedToken: v.verifiedToken, password: pw }, true);
+          msg.textContent = 'E-mail ajouté ! Tu peux maintenant te connecter par e-mail.';
+          sessionStorage.removeItem('mou_offer_addemail');
+          setTimeout(closeLater, 1400);
         }
-        message.textContent = 'Vérification de ton inscription…';
-        const notification = signupNotification;
-        const photo = await uploadProfilePhoto(data.get('photo'), message);
-        message.textContent = 'Vérification de ton UID Free Fire…';
-        const payload = {
-          playerId: String(data.get('playerId') || '').trim(),
-          pin: String(data.get('pin') || ''),
-          photo,
-          ...notification
-        };
-        const response = await fetch(API + '/.netlify/functions/register', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-          cache: 'no-store'
-        });
-        const result = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(result.error || 'Impossible de créer ton compte. Réessaie.');
-        if (!result.token) throw new Error('Le serveur n’a pas renvoyé de session. Réessaie.');
-        localStorage.setItem('mou_player_token', result.token);
-        message.textContent = result.message || 'Profil vérifié ! Bienvenue sur HASH.';
-        window.dispatchEvent(new Event('mou:player-auth'));
-        window.dispatchEvent(new Event('mou:signup-success'));
-        form.reset();
-        signupNotification = null;
-        if (notificationStatus) notificationStatus.textContent = 'Active les notifications avant d’envoyer ta demande.';
-        if (notificationButton) notificationButton.innerHTML = '<svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-2px;margin-right:6px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>Activer les notifications';
-      } else {
-        message.textContent = 'Connexion en cours…';
-        const payload = {
-          playerId: String(data.get('playerId') || '').trim(),
-          pin: String(data.get('pin') || '')
-        };
-        const response = await fetch(API + '/.netlify/functions/player-account', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-          cache: 'no-store'
-        });
-        const result = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(result.error || 'Identifiants incorrects.');
-        if (!result.token) throw new Error('Le serveur n’a pas renvoyé de session. Réessaie.');
-        localStorage.setItem('mou_player_token', result.token);
-        message.textContent = 'Connexion réussie. Ouverture de ton profil…';
-        window.dispatchEvent(new Event('mou:player-auth'));
-      }
-    } catch (error) {
-      message.textContent = error.message || 'Erreur réseau. Vérifie ta connexion et réessaie.';
-    } finally {
-      if (button) button.disabled = false;
-    }
-  }, true);
+      } catch (err) { msg.textContent = err.message || 'Erreur. Réessaie.'; }
+      finally { btn.disabled = false; }
+    });
+  }
 
-  showMode('login');
-  $('#mouAdminToggle')?.addEventListener('click', () => {
-    const panel = $('#mouAdminPanel');
-    if (!panel) return;
-    panel.hidden = !panel.hidden;
-  });
-  $('#mouTogglePin')?.addEventListener('click', () => {
-    const pin = $('#mouLoginPin');
-    if (pin) pin.type = pin.type === 'password' ? 'text' : 'password';
-  });
+  // vue par défaut : connexion e-mail
+  show(login);
+  $('#mouAdminToggle')?.addEventListener('click', () => { const p = $('#mouAdminPanel'); if (p) p.hidden = !p.hidden; });
 })();

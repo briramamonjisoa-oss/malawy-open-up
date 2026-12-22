@@ -1,4 +1,4 @@
-const CACHE = 'malawy-v201';
+const CACHE = 'malawy-v202';
 
 const ASSETS = [
   '/',
@@ -13,6 +13,8 @@ const ASSETS = [
   '/messages-ui.js',
   '/ui-controls.js',
   '/access-forms.js',
+  '/signup-wizard.js?v=wizard-1',
+  '/members-ui.js?v=members-1',
   '/admin-access.js',
   '/admin-dashboard.js',
   '/navigation-fix.js',
@@ -26,15 +28,15 @@ const ASSETS = [
   '/system-notif.js?v=sys-1',
   '/mute-ui.js?v=mute-1',
   '/admin-reports.js?v=rep-1',
-  '/community-feed.js?v=interactions-overlay-v6',
+  '/community-feed.js?v=videos-accounts-20261222-1',
   '/stories-presence-ui.js?v=11',
-  '/navbar-v2.js?v=meniscus-5',
-  '/sensi-ui.js?v=sensi-3',
-  '/player-profile-ui.js?v=pp-5',
+  '/navbar-v2.js?v=meniscus-6-member',
+  '/sensi-ui.js?v=sensi-4-multigame',
+  '/player-profile-ui.js?v=pp-6-member',
   '/profile-plus.js?v=pp-1',
   '/companion-pets.js?v=cmp-1',
-  '/companion/guide-map.js?v=cmp-1',
-  '/companion-ui.js?v=cmp-8',
+  '/companion/guide-map.js?v=cmp-2-roles',
+  '/companion-ui.js?v=cmp-9-roles',
   '/manifest.webmanifest',
   '/icon.svg',
   '/assets/freefire-ranks-hd.webp'
@@ -85,7 +87,7 @@ self.addEventListener('fetch', event => {
     })());
     return;
   }
-  if (['/','/index.html','/app.js','/skeletons.js','/access-forms.js','/admin-access.js','/navigation-fix.js','/back-navigation.js','/access-switch.js','/tournaments-ui.js','/connection-refresh.js','/style.css','/update-gate.js','/app-version.json','/community-feed.js','/stories-presence-ui.js','/navbar-v2.js','/messages-ui.js','/friends-ui.js','/profile-hub.js','/guild-management.js','/flow-messenger.js','/sensi-ui.js','/player-profile-ui.js','/profile-plus.js','/uid-copy.js','/system-notif.js','/mute-ui.js','/admin-reports.js'].includes(path)) {
+  if (['/','/index.html','/app.js','/skeletons.js','/access-forms.js','/signup-wizard.js','/members-ui.js','/admin-access.js','/navigation-fix.js','/back-navigation.js','/access-switch.js','/tournaments-ui.js','/connection-refresh.js','/style.css','/update-gate.js','/app-version.json','/community-feed.js','/stories-presence-ui.js','/navbar-v2.js','/messages-ui.js','/friends-ui.js','/profile-hub.js','/guild-management.js','/flow-messenger.js','/sensi-ui.js','/player-profile-ui.js','/profile-plus.js','/uid-copy.js','/system-notif.js','/mute-ui.js','/admin-reports.js'].includes(path)) {
     const cachedResponse=caches.match(event.request,{ignoreSearch:true});
     const networkResponse=fetch(event.request).then(response=>{
       if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(event.request,copy));}

@@ -206,6 +206,9 @@ const toast=document.createElement('div');toast.id='feedConnectivity';toast.hidd
 window.MOU_RENDER_MY_POSTS=function(){const h=document.getElementById('mplMyPostsList');if(!h)return;if(posts&&posts.length)render();else refresh();};
 window.MOU_RENDER_AUTHOR_POSTS=function(authorId){window.__mppPostsAuthor=String(authorId);if((posts&&posts.length)||(publicFeedPosts&&publicFeedPosts.length))render();else refresh();};
 window.MOU_POST_BY_ID=function(id){return posts.concat(publicFeedPosts).find(p=>String(p.id)===String(id))||null;};
+// Publications contenant au moins une vidéo (onglet « Vidéos » des Membres = lecteur plein écran).
+window.MOU_VIDEO_POSTS=function(){return posts.concat(publicFeedPosts).filter(p=>photoList(p.image).some(isVideoUrl));};
+window.MOU_OPEN_VIDEOS=function(){const go=()=>{const v=window.MOU_VIDEO_POSTS();if(v&&v.length&&window.MOU_OPEN_POST_VIEWER){window.MOU_OPEN_POST_VIEWER(v,v[0].id);return true;}return false;};if(go())return;Promise.resolve(window.MOU_FEED_REFRESH&&window.MOU_FEED_REFRESH()).finally(()=>{setTimeout(go,200);});};
 window.MOU_FEED_REFRESH=function(){try{return Promise.resolve(refresh());}catch(e){return Promise.resolve();}};
 window.addEventListener('mou:refresh-request',function(e){Promise.resolve(window.MOU_FEED_REFRESH()).finally(()=>{try{e.detail&&typeof e.detail.done==='function'&&e.detail.done();}catch(_){}});});
 window.MOU_OPEN_POST=function(id){document.querySelectorAll('.mou-comments-backdrop,.mou-post-menu-bd').forEach(x=>x.remove());const tab=document.querySelector('[data-tab="home"]')||document.querySelector('[data-tab="community"]');if(tab)tab.click();try{location.hash='';}catch(e){}location.hash='#post-'+encodeURIComponent(id);};

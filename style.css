@@ -1186,6 +1186,7 @@ body.mou-community-active #community{padding-bottom:calc(104px + env(safe-area-i
 .mou-auth-create{margin:9px 0 0;text-align:center;color:#999184;font-size:12px}
 .mou-auth-create button,.mou-auth-admin>button{padding:0;border:0;background:transparent;color:#e2cf9d;font:700 inherit;cursor:pointer;text-decoration:none}
 .mou-auth-create button{font-size:12px}
+.mou-auth-linkbtn{padding:0;border:0;background:transparent;color:#e2cf9d;font:700 11px inherit;cursor:pointer;text-decoration:none}
 .mou-auth-admin{position:relative;margin-top:20px;padding-top:16px;border-top:1px solid rgba(255,255,255,.07);text-align:center}
 .mou-auth-admin>button{color:#777166;font-size:10px}
 .mou-auth-admin #mouAdminPanel{margin-top:12px;text-align:left}

@@ -69,12 +69,21 @@ exports.handler = async (event) => {
         ? 'Accepté'
         : rawStatus;
 
+      let interests = [];
+      try { interests = fields['Centres intérêt'] ? JSON.parse(fields['Centres intérêt']) : []; } catch {}
       return {
         id: record.id,
         pseudo: fields['Nom affiché MALAWY'] || fields['Pseudo Free Fire'] || 'Joueur',
         freeFirePseudo: fields['Pseudo Free Fire'] || 'Joueur',
         playerId: fields['ID Free Fire'] || '',
         mode: fields['Mode de combat'] || 'Inscrit',
+        accountType: fields['Type de compte'] === 'member' ? 'member' : 'player',
+        firstName: fields['Prénom'] || '',
+        lastName: fields['Nom'] || '',
+        city: fields['Ville'] || '',
+        bio: fields['Bio'] || '',
+        interests: Array.isArray(interests) ? interests : [],
+        memberSince: fields['Pseudo changé le'] || null,
         status,
         points: Number(fields.Points) || 0,
         wins: Number(fields.Victoires) || 0,

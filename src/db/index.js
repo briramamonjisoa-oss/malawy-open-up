@@ -973,6 +973,18 @@ async function incrAuthAttempt(scope, windowMs) {
   return c;
 }
 
+// Compteurs du profil Membre : vues, amis acceptés, J'aime reçus, Étoiles reçues.
+async function memberCounters(playerId) {
+  const pid = String(playerId || '');
+  if (backend() !== 'd1' || !pid) return { views: 0, friends: 0, likes: 0, stars: 0 };
+  const num = r => (r && Number(r.c)) || 0;
+  const views = num(await d1().prepare('SELECT COUNT(*) c FROM profile_visits WHERE profile_airtable_id=?').bind(pid).first());
+  const friends = num(await d1().prepare('SELECT COUNT(*) c FROM friend_relations WHERE (from_player_airtable_id=? OR to_player_airtable_id=?) AND status=?').bind(pid, pid, 'Acceptée').first());
+  const likes = num(await d1().prepare('SELECT COUNT(*) c FROM post_reactions r JOIN posts p ON r.post_airtable_id=p.airtable_id WHERE p.author_airtable_id=? AND r.type=?').bind(pid, "J'aime").first());
+  const stars = num(await d1().prepare('SELECT COUNT(*) c FROM post_reactions r JOIN posts p ON r.post_airtable_id=p.airtable_id WHERE p.author_airtable_id=? AND r.type=?').bind(pid, "J'adore").first());
+  return { views, friends, likes, stars };
+}
+
 // ========================================================================
 // 5ter — réactions + signalements de commentaires (D1)
 // ========================================================================
@@ -999,6 +1011,8 @@ module.exports = {
   createPremiumPayment, getPremiumPaymentByReference, getPremiumPaymentById, listPremiumPayments, updatePremiumPayment,
   // comptes — e-mail / pseudo / codes / limites
   findPlayerByEmail, isPseudoTaken, createEmailCode, getLatestEmailCode, bumpEmailCodeAttempt, deleteEmailCodes, incrAuthAttempt,
+  // profil Membre — compteurs
+  memberCounters,
   // joueurs
   listPlayers,
   getPlayerById,

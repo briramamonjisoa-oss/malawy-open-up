@@ -136,6 +136,7 @@ function ranking(){
 function avatar(p){const letter=esc((p.name||p.pseudo||'?').slice(0,1).toUpperCase());return p.photo?`<img src="${esc(p.photo)}" alt="Photo ${esc(p.name||p.pseudo)}" onerror="this.remove();this.parentElement.textContent='${letter}'">`:letter}
 window.MOU_OPEN_PUBLIC_PLAYER=pseudo=>showPublicPlayer(pseudo);
 window.MOU_PLAYER_BY_NAME=pseudo=>state.players.find(x=>String(x.pseudo||'').toLowerCase()===String(pseudo||'').toLowerCase())||null;
+window.MOU_PLAYERS=()=>state.players||[];
 window.MOU_SELF=()=>state.player||null;
 window.MOU_FF_RANK_CARD=(code,pts,mode)=>freeFireRankCard(code,pts,mode);
 function showPublicPlayer(pseudo){
@@ -265,6 +266,33 @@ function freeFireRankCard(rankCode,points,mode='br'){
  return '<div class="freefire-rank-tile '+(mode==='cs'?'is-cs':'is-br')+'">'+icon+label+'</div>';
 }
 
+// Refonte comptes : adapte le profil et la navbar selon Joueur / Membre.
+function renderAccountProfile(p){
+ const member=p&&p.accountType==='member';
+ const h2=document.querySelector('#profile h2');if(h2)h2.textContent=member?'MON PROFIL':'MON PROFIL JOUEUR';
+ const uidWrap=$('#profileUidWrap');if(uidWrap)uidWrap.style.display=member?'none':'';
+ const ps=$('#playerStats');if(ps)ps.hidden=member;
+ const ms=$('#memberStats');if(ms)ms.hidden=!member;
+ const ma=$('#memberAbout');if(ma)ma.hidden=!member;
+ const mt=$('#profileMatchesTitle'),mm=$('#profileMatches');
+ if(mt)mt.hidden=member;if(mm)mm.hidden=member;
+ if(member){
+  const ff=$('#freeFireProfileCard');if(ff)ff.hidden=true;
+  const c=p.memberStats||{};
+  const set=(id,v)=>{const el=$(id);if(el)el.textContent=Number(v)||0;};
+  set('#memberViews',c.views);set('#memberFriends',c.friends);set('#memberLikes',c.likes);set('#memberStars',c.stars);
+  const since=p.memberSince?new Date(p.memberSince).toLocaleDateString('fr-FR',{year:'numeric',month:'long'}):'';
+  const st=$('#profileStatus');if(st)st.textContent=since?'Membre depuis '+since:'Membre';
+  const ints=p.interests||[];
+  if(ma)ma.innerHTML=
+   (p.bio?'<div class="item"><div><b>Bio</b><small>'+esc(p.bio)+'</small></div></div>':'')+
+   (p.city?'<div class="item"><div><b>Ville</b><small>'+esc(p.city)+'</small></div></div>':'')+
+   (ints.length?'<div class="item"><div><b>Centres d\'intérêt</b><small>'+ints.map(esc).join(' · ')+'</small></div></div>':'')||'<p class="muted">Complète ton profil dans les Paramètres.</p>';
+ }else{
+  const st=$('#profileStatus');if(st)st.textContent='Statut : '+(p.status||'');
+ }
+ try{if(window.MOU_NAV_SET_ROLE)window.MOU_NAV_SET_ROLE(member?'member':'player');}catch(e){}
+}
 async function loadPlayerProfile(options={}){
  if(!state.playerToken)return;
  try{
@@ -305,6 +333,7 @@ async function loadPlayerProfile(options={}){
   const profilePlayed=(Number(p.wins)||0)+(Number(p.losses)||0);
   $('#profileAvatar').innerHTML=p.photo?'<img src="'+esc(p.photo)+'" alt="Photo joueur">':esc(p.pseudo.slice(0,1).toUpperCase());
   $('#profileMatches').innerHTML='<div class="item"><div><b>Statistiques cumulées</b><small>'+profilePlayed+' match(s) · '+(Number(p.wins)||0)+' victoire(s) · '+(Number(p.losses)||0)+' défaite(s)</small></div><strong>'+(Number(p.wins)||0)+'/'+profilePlayed+'</strong></div>'+p.matches.map(m=>'<div class="item"><div><b>'+esc(m.a)+' vs '+esc(m.b)+'</b><small>'+ (m.date?new Date(m.date).toLocaleDateString('fr-FR'):'')+'</small></div><strong>'+m.sa+' — '+m.sb+'</strong></div>').join('');
+  renderAccountProfile(p);
  }catch(e){if(options.silent&&state.player){console.warn('Actualisation du rang Free Fire impossible :',e.message);return;}if(state.playerToken&&navigator.onLine===false){console.warn('Session conservée hors ligne :',e.message);return;}if(state.playerToken&& !state.player){console.warn('Vérification de session impossible, accès conservé :',e.message);$('#gateMsg').textContent='Connexion au serveur impossible. Vérifie Internet puis réessaie.';document.body.classList.remove('access-locked');$('#accessGate').hidden=true;$('#playerLoginForm').hidden=true;$('#playerProfile').hidden=true;if(getSavedPage()==='profile')tab('home',false);return;}state.player=null;$('#playerProfile').hidden=true;$('#playerLoginForm').hidden=false;document.body.classList.add('access-locked');$('#accessGate').hidden=false;$('#gateMsg').textContent=e.message;}
 }
 window.addEventListener('mou:player-auth',async()=>{
@@ -376,7 +405,7 @@ $('#playerLogout').onclick=()=>{state.playerToken='';state.player=null;localStor
 
 const settingsMenu=$('#settingsMenu'),settingsToggle=$('#settingsToggle');
 function closeSettings(){settingsMenu.hidden=true;settingsToggle.setAttribute('aria-expanded','false');}
-settingsToggle.addEventListener('click',()=>{settingsMenu.hidden=!settingsMenu.hidden;settingsToggle.setAttribute('aria-expanded',String(!settingsMenu.hidden));$('#pinResetWrap').hidden=!state.playerToken;$('#themeToggle').innerHTML=document.body.dataset.theme==='light'?'<svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-2px;margin-right:5px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M21 12.8A8 8 0 1 1 11.2 3 6.3 6.3 0 0 0 21 12.8Z"/></svg> Mode sombre':'<svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-2px;margin-right:5px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M18.4 5.6l-.7.7M6.3 17.7l-.7.7"/></svg> Mode clair';});
+settingsToggle.addEventListener('click',()=>{settingsMenu.hidden=!settingsMenu.hidden;settingsToggle.setAttribute('aria-expanded',String(!settingsMenu.hidden));$('#pinResetWrap').hidden=!state.playerToken;updateSettingsProfileOptions();$('#themeToggle').innerHTML=document.body.dataset.theme==='light'?'<svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-2px;margin-right:5px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M21 12.8A8 8 0 1 1 11.2 3 6.3 6.3 0 0 0 21 12.8Z"/></svg> Mode sombre':'<svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-2px;margin-right:5px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M18.4 5.6l-.7.7M6.3 17.7l-.7.7"/></svg> Mode clair';});
 document.addEventListener('click',e=>{if(!e.target.closest('#settingsMenu')&&!e.target.closest('#settingsToggle'))closeSettings();});
 const savedTheme=localStorage.getItem('mou_theme')||'dark';document.body.dataset.theme=savedTheme;
 const savedAccent=localStorage.getItem('mou_accent')||'gold';document.body.dataset.accent=savedAccent;
@@ -385,6 +414,18 @@ document.querySelectorAll('[data-accent]').forEach(button=>{button.setAttribute(
 $('#themeToggle').onclick=()=>{const next=document.body.dataset.theme==='light'?'dark':'light';document.body.dataset.theme=next;localStorage.setItem('mou_theme',next);$('#themeToggle').innerHTML=next==='light'?'<svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-2px;margin-right:5px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M21 12.8A8 8 0 1 1 11.2 3 6.3 6.3 0 0 0 21 12.8Z"/></svg> Mode sombre':'<svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-2px;margin-right:5px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="12" r="4"/><path d="M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M18.4 5.6l-.7.7M6.3 17.7l-.7.7"/></svg> Mode clair';};
 $('#settingsLogout').onclick=()=>{closeSettings();if(state.playerToken)$('#playerLogout').click();if(state.admin)$('#logout').click();if(!state.playerToken&&!state.admin){$('#accessGate').hidden=false;$('#gateMsg').textContent='Tu es déjà déconnecté.';}};
 $('#pinResetForm').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target),msg=$('#pinResetMsg'),button=e.target.querySelector('button[type="submit"]');const currentPin=String(f.get('currentPin')||''),newPin=String(f.get('newPin')||'');if(!/^[0-9]{4,8}$/.test(newPin)){msg.textContent='Le nouveau PIN doit contenir 4 à 8 chiffres.';return;}button.disabled=true;msg.textContent='Mise à jour…';try{const r=await fetch(API_ORIGIN+'/.netlify/functions/player-account',{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+state.playerToken},body:JSON.stringify({action:'changePin',currentPin,newPin})});const d=await r.json();if(!r.ok)throw Error(d.error||'Impossible de modifier le PIN');e.target.reset();msg.textContent='Code PIN modifié avec succès.';}catch(err){msg.textContent=err.message;}finally{button.disabled=false;}});
+// Paramètres > Mon profil : photo, nom/pseudo (1×/2 semaines), compagnon, Sensi (Joueurs).
+function updateSettingsProfileOptions(){
+ const logged=!!state.playerToken,self=window.MOU_SELF&&window.MOU_SELF(),member=!!(self&&self.accountType==='member');
+ const show=(id,v)=>{const el=$(id);if(el)el.hidden=!v;};
+ show('#setProfileTitle',logged);show('#setPhotoBtn',logged);show('#setNameBtn',logged);show('#setCompanionBtn',logged);show('#setSensiBtn',logged&&!member);
+ if(!logged){const w=$('#nameChangeWrap');if(w)w.hidden=true;}
+}
+$('#setPhotoBtn')&&($('#setPhotoBtn').onclick=()=>{closeSettings();tab('profile');setTimeout(()=>$('#profilePhoto')&&$('#profilePhoto').click(),140);});
+$('#setCompanionBtn')&&($('#setCompanionBtn').onclick=()=>{closeSettings();if(window.MOU_COMPANION_OPEN)window.MOU_COMPANION_OPEN();});
+$('#setSensiBtn')&&($('#setSensiBtn').onclick=()=>{closeSettings();if(window.MOU_openSensi)window.MOU_openSensi();});
+$('#setNameBtn')&&($('#setNameBtn').onclick=()=>{const w=$('#nameChangeWrap');if(!w)return;w.hidden=!w.hidden;if(!w.hidden){const self=window.MOU_SELF&&window.MOU_SELF(),info=$('#nameChangeInfo'),nx=self&&self.nextNameChange?new Date(self.nextNameChange):null;if(info)info.textContent=(nx&&nx.getTime()>Date.now())?('Prochain changement possible le '+nx.toLocaleDateString('fr-FR')+'.'):'Tu peux changer ton pseudo maintenant (ensuite 1 fois toutes les 2 semaines).';}});
+$('#nameChangeForm')&&$('#nameChangeForm').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target),msg=$('#nameChangeMsg'),button=e.target.querySelector('button[type="submit"]');const pseudo=String(f.get('pseudo')||'').trim();button.disabled=true;msg.textContent='Mise à jour…';try{const r=await fetch(API_ORIGIN+'/.netlify/functions/player-account',{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+state.playerToken},body:JSON.stringify({action:'changeName',pseudo})});const d=await r.json();if(!r.ok)throw Error(d.error||'Changement impossible');msg.textContent='Pseudo mis à jour !';e.target.reset();await loadPlayerProfile();const info=$('#nameChangeInfo');if(info&&d.nextNameChange)info.textContent='Prochain changement possible le '+new Date(d.nextNameChange).toLocaleDateString('fr-FR')+'.';}catch(err){msg.textContent=err.message;}finally{button.disabled=false;}});
 
 if(state.playerToken)loadPlayerProfile();
 if(state.admin)renderAdmin();

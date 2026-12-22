@@ -3,7 +3,7 @@ const {queuePlayerEventNotification}=require('./notifications');
 const achievements=require('./achievements');
 const db=require('../../src/db/index.js');
 // Joueurs via la couche -> clés = NOMS de champ Airtable.
-const F={pseudo:'Pseudo Free Fire',displayPseudo:'Nom affiché MALAWY',uid:'ID Free Fire',status:'Statut inscription',photo:'Photo',lastSeen:'Dernière activité',circleSeen:'Dernière activité Cercle'};
+const F={pseudo:'Pseudo Free Fire',displayPseudo:'Nom affiché MALAWY',uid:'ID Free Fire',status:'Statut inscription',photo:'Photo',lastSeen:'Dernière activité',circleSeen:'Dernière activité Cercle',accountType:'Type de compte',city:'Ville',interests:'Centres intérêt'};
 // Relations via la couche -> clés = IDs de champ.
 const R={key:'fldv1Zlsgkl0YQDHR',from:'fldV969gNKryDledy',fromName:'fldZnm4SNGHBE04cz',to:'fldbn9UWoDNNZPpS6',toName:'fldsPztDNdzkcBdh6',status:'fldV1k5nClaf3CT9M',created:'fldXjv0WpwBUiBFW9',updated:'fldh9cgvKYYYfHnGh'};
 const out=(statusCode,data)=>({statusCode,headers:{'Content-Type':'application/json','Cache-Control':'no-store'},body:JSON.stringify(data)});
@@ -26,8 +26,25 @@ exports.handler=async event=>{
     for(const r of accepted){const f=fields(r);if(f[R.from]===me.id)myFriends.add(f[R.to]);if(f[R.to]===me.id)myFriends.add(f[R.from]);}
     const friendSets=new Map();
     for(const r of accepted){const f=fields(r),a=f[R.from],z=f[R.to];if(!friendSets.has(a))friendSets.set(a,new Set());if(!friendSets.has(z))friendSets.set(z,new Set());friendSets.get(a).add(z);friendSets.get(z).add(a);}
+    // Suggestions orientées par le rôle : un Joueur voit surtout des Joueurs (~80 %),
+    // un Membre surtout des Membres partageant sa ville ou ses centres d'intérêt.
+    const myF=fields(mine);
+    const myType=myF[F.accountType]==='member'?'member':'player';
+    const myCity=String(myF[F.city]||'').trim().toLowerCase();
+    let myInt=[];try{myInt=JSON.parse(myF[F.interests]||'[]');}catch{}myInt=(Array.isArray(myInt)?myInt:[]).map(s=>String(s).toLowerCase());
     const suggestions=players.filter(p=>p.id!==me.id&&!excluded.has(p.id)&&String(fields(p)[F.status]||'').toLocaleLowerCase('fr').includes('accept'))
-     .map(p=>{const f=fields(p),mutual=[...(friendSets.get(p.id)||[])].filter(id=>myFriends.has(id)).length,score=mutual*10;return{id:p.id,pseudo:f[F.pseudo]||'Joueur',photo:f[F.photo]||'',mutualFriends:mutual,reason:mutual?mutual+' ami(s) en commun':'À découvrir dans la communauté',score};})
+     .map(p=>{const f=fields(p),mutual=[...(friendSets.get(p.id)||[])].filter(id=>myFriends.has(id)).length;
+      const pType=f[F.accountType]==='member'?'member':'player';
+      let score=mutual*10,reason=mutual?mutual+' ami(s) en commun':'À découvrir dans la communauté';
+      if(myType==='member'){
+       if(pType==='member')score+=60;
+       const pcity=String(f[F.city]||'').trim().toLowerCase();
+       if(myCity&&pcity&&pcity===myCity){score+=40;if(!mutual)reason='Habite à '+(f[F.city]||'').trim();}
+       let pint=[];try{pint=JSON.parse(f[F.interests]||'[]');}catch{}
+       const shared=(Array.isArray(pint)?pint:[]).map(s=>String(s).toLowerCase()).filter(x=>myInt.includes(x));
+       if(shared.length){score+=shared.length*12;if(!mutual&&!(myCity&&pcity===myCity))reason=shared.length+' centre(s) d\'intérêt en commun';}
+      }else if(pType==='player'){score+=60;}
+      return{id:p.id,pseudo:f[F.displayPseudo]||f[F.pseudo]||'Joueur',photo:f[F.photo]||'',mutualFriends:mutual,reason,score};})
      .sort((a,b)=>b.score-a.score||a.pseudo.localeCompare(b.pseudo,'fr')).slice(0,12);
     return out(200,{players:suggestions});
    }

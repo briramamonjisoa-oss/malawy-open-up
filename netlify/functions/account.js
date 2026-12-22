@@ -76,7 +76,8 @@ exports.handler = async (event) => {
         'Nom affiché MALAWY': pseudo, 'Pseudo Free Fire': pseudo, 'Prénom': String(x.firstName || '').slice(0, 40), 'Nom': String(x.lastName || '').slice(0, 40),
         'Genre': ['f', 'h', 'n'].includes(x.gender) ? x.gender : 'n', 'Date de naissance': bd, 'Ville': String(x.city || '').slice(0, 60),
         'Centres intérêt': JSON.stringify(interests), 'Bio': String(x.bio || '').slice(0, 300),
-        'Photo': /^https:\/\//i.test(x.photo || '') ? x.photo : '', 'Statut inscription': 'Accepté', 'Pseudo changé le': new Date().toISOString()
+        'Photo': /^https:\/\//i.test(x.photo || '') ? x.photo : '', 'Statut inscription': 'Accepté',
+        'Pseudo changé le': new Date().toISOString()
       };
       if (accountType === 'player') {
         const uid = String(x.uid || '').trim(); if (!/^[0-9]{5,40}$/.test(uid)) return json(400, { error: 'UID Free Fire invalide.' });
