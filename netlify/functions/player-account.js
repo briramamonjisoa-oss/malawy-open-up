@@ -80,7 +80,7 @@ exports.handler=async(event)=>{
    const identity={accountType,email:f['Email']||'',emailVerified:!!Number(f['Email vérifié']||0),firstName:f['Prénom']||'',lastName:f['Nom']||'',gender:f['Genre']||'',birthDate:f['Date de naissance']||'',city:f['Ville']||'',bio:f['Bio']||'',interests:Array.isArray(interests)?interests:[],memberSince:f['Pseudo changé le']||null,nameChangedAt:f['Pseudo changé le']||null,nextNameChange};
    let memberStats={views:0,friends:0,likes:0,stars:0};
    if(accountType==='member'){try{memberStats=await db.memberCounters(r.id);}catch{}}
-   return{statusCode:200,headers,body:JSON.stringify({id:r.id,pseudo,freeFirePseudo:f['Pseudo Free Fire']||'Joueur',playerId:f['ID Free Fire']||'',mode:f['Mode de combat']||'',photo:f.Photo||'',couleur:f['Couleur profil']||'',postLayout:['grid1','grid2','grid3'].includes(f['Disposition publications'])?f['Disposition publications']:'grid1',points:Number(f.Points)||0,wins:Number(f.Victoires)||0,losses:Number(f.Défaites)||0,matchesPlayed:(Number(f.Victoires)||0)+(Number(f.Défaites)||0),status:f['Statut inscription']||'',matches:history,tournamentSignups,...identity,memberStats,...companion,freeFireProfile:ff,freeFireSyncedAt:freeFire.syncedAt,freeFireSyncCached:freeFire.cached,freeFireSyncError:freeFire.error||null})};
+   return{statusCode:200,headers,body:JSON.stringify({id:r.id,pseudo,freeFirePseudo:f['Pseudo Free Fire']||'Joueur',playerId:f['ID Free Fire']||'',mode:f['Mode de combat']||'',photo:f.Photo||'',couleur:f['Couleur profil']||'',coverUrl:f['Couverture URL']||'',coverBlur:Number(f['Couverture flou']==null?3:f['Couverture flou'])||0,coverDim:Number(f['Couverture assombri']||0)||0,postLayout:['grid1','grid2','grid3'].includes(f['Disposition publications'])?f['Disposition publications']:'grid1',points:Number(f.Points)||0,wins:Number(f.Victoires)||0,losses:Number(f.Défaites)||0,matchesPlayed:(Number(f.Victoires)||0)+(Number(f.Défaites)||0),status:f['Statut inscription']||'',matches:history,tournamentSignups,...identity,memberStats,...companion,freeFireProfile:ff,freeFireSyncedAt:freeFire.syncedAt,freeFireSyncCached:freeFire.cached,freeFireSyncError:freeFire.error||null})};
   }
   if(event.httpMethod==='PATCH'){
    const session=verifyPlayer(event);if(!session)return{statusCode:401,headers,body:JSON.stringify({error:'Session joueur expirée. Reconnecte-toi.'})};
@@ -114,6 +114,15 @@ exports.handler=async(event)=>{
     if(!/^#[0-9a-fA-F]{6}$/.test(c))return{statusCode:400,headers,body:JSON.stringify({error:'Couleur invalide.'})};
     await db.updatePlayer(session.id,{'Couleur profil':c});
     return{statusCode:200,headers,body:JSON.stringify({success:true,couleur:c})};
+   }
+   if(x.cover!==undefined){
+    const cv=x.cover||{};
+    const url=typeof cv.url==='string'?cv.url.trim():'';
+    if(url&&!/^https:\/\//i.test(url))return{statusCode:400,headers,body:JSON.stringify({error:'Couverture invalide.'})};
+    const blur=Math.max(0,Math.min(12,Math.round(Number(cv.blur))||0));
+    const dim=Math.max(0,Math.min(80,Math.round(Number(cv.dim))||0));
+    await db.updatePlayer(session.id,{'Couverture URL':url,'Couverture flou':blur,'Couverture assombri':dim});
+    return{statusCode:200,headers,body:JSON.stringify({success:true,coverUrl:url,coverBlur:blur,coverDim:dim})};
    }
    if(typeof x.postLayout==='string'){
     if(!['grid1','grid2','grid3'].includes(x.postLayout))return{statusCode:400,headers,body:JSON.stringify({error:'Disposition invalide.'})};

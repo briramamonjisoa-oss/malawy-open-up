@@ -1,4 +1,4 @@
-const CACHE = 'malawy-v203';
+const CACHE = 'malawy-v205';
 
 const ASSETS = [
   '/',
@@ -37,6 +37,9 @@ const ASSETS = [
   '/companion-pets.js?v=cmp-1',
   '/companion/guide-map.js?v=cmp-2-roles',
   '/companion-ui.js?v=cmp-9-roles',
+  '/settings-page.js?v=settings-page-20261222-1',
+  '/profile-cover.js?v=cover-20261222-1',
+  '/overlay-guard.js?v=overlay-guard-20261222-1',
   '/manifest.webmanifest',
   '/icon.svg',
   '/assets/freefire-ranks-hd.webp'
@@ -110,6 +113,25 @@ self.addEventListener('fetch', event => {
 });
 
 
+
+// Déconnexion : l'app demande la purge de toute réponse privée mise en cache.
+// (Les appels /.netlify/functions/ ne sont déjà pas mis en cache, mais on nettoie par sûreté
+//  toute entrée résiduelle pour qu'aucun compte ne voie les données d'un autre.)
+self.addEventListener('message', event => {
+  if (!event.data || event.data.type !== 'MOU_CLEAR_PRIVATE') return;
+  event.waitUntil((async () => {
+    const names = await caches.keys();
+    for (const name of names) {
+      const cache = await caches.open(name);
+      const reqs = await cache.keys();
+      await Promise.all(reqs.map(req => {
+        const u = req.url || '';
+        if (u.includes('/.netlify/functions/') || /\/(player-account|friends|messages|notifications|profile-visits|stories|posts)/.test(u)) return cache.delete(req);
+        return Promise.resolve(false);
+      }));
+    }
+  })());
+});
 
 self.addEventListener('push', event => {
   let data = {};

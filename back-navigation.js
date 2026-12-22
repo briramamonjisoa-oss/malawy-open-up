@@ -86,12 +86,11 @@
     const sensiOv = document.querySelector('.mou-sensi-overlay.show');
     add('mou-sensi', sensiOv, () => sensiOv?.querySelector('[data-close]')?.click());
 
-    // Paramètres : une sous-page (formulaire) revient d'abord aux Paramètres, puis le menu se ferme.
-    const settings = document.getElementById('settingsMenu');
-    if (settings && !settings.hidden) {
-      const sub = ['nameChangeWrap', 'pinResetWrap'].map(id => document.getElementById(id)).find(w => w && !w.hidden);
-      if (sub) add('mou-settings-sub', sub, () => { sub.hidden = true; });
-      else add('mou-settings', settings, () => { const t = document.getElementById('settingsToggle'); if (t) t.click(); else settings.hidden = true; });
+    // Page Paramètres plein écran : une sous-page revient d'abord à la liste, puis la page se ferme.
+    // (MOU_SETTINGS_BACK gère lui-même les deux niveaux.)
+    if (window.MOU_SETTINGS_ACTIVE) {
+      const sp = document.getElementById('mouSettingsPage');
+      add('mou-settings', sp, () => { if (window.MOU_SETTINGS_BACK) window.MOU_SETTINGS_BACK(); });
     }
 
     document.querySelectorAll('[role="dialog"][aria-modal="true"]').forEach(dialog => {
@@ -193,6 +192,18 @@
       attributeFilter: ['hidden', 'class', 'style', 'aria-hidden', 'open']
     });
     window.addEventListener('mou:page-change', scan);
+  };
+
+  // Déconnexion : purge la pile d'overlays et réarme le garde d'historique pour que le
+  // retour Android ne rouvre jamais l'app connectée (reste sur l'écran de connexion).
+  window.MOU_RESET_BACK = function () {
+    try {
+      openLayers.clear();
+      ignoredClose.clear();
+      homeQuitAt = 0;
+      history.replaceState({ mouPage: 'home', mouBase: true }, '', '#home');
+      history.pushState({ mouPage: 'home', mouBackGuard: true, mouNavigationManaged: true }, '', '#home');
+    } catch (e) { /* no-op */ }
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });

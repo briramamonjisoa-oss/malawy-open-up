@@ -4,7 +4,9 @@ const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
 const CLOUDINARY_CLOUD_NAME='owc0mtlg';
 const CLOUDINARY_UPLOAD_PRESET='malawy_photos';
 // L'API vit sur le Worker Cloudflare, pas nécessairement sur l'origine de la page.
-const API_ORIGIN='https://malawy-open-up.briramamonjisoa.workers.dev';
+// En local (wrangler dev), on reste sur la même origine ; en prod/APK, le Worker Cloudflare.
+// (Même détection que access-forms.js, pour que le dev local et l'audit fonctionnent.)
+const API_ORIGIN=/^(localhost|127\.0\.0\.1|\[::1\]?)$/.test(location.hostname)?'':'https://malawy-open-up.briramamonjisoa.workers.dev';
 
 /* HASH photo viewer — shared gold/glass lightbox */
 (function initMalawyPhotoViewer(){
@@ -138,6 +140,8 @@ window.MOU_OPEN_PUBLIC_PLAYER=pseudo=>showPublicPlayer(pseudo);
 window.MOU_PLAYER_BY_NAME=pseudo=>state.players.find(x=>String(x.pseudo||'').toLowerCase()===String(pseudo||'').toLowerCase())||null;
 window.MOU_PLAYERS=()=>state.players||[];
 window.MOU_SELF=()=>state.player||null;
+window.MOU_IS_ADMIN=()=>!!state.admin;
+window.MOU_RELOAD_PROFILE=()=>{try{return loadPlayerProfile();}catch(e){}};
 window.MOU_FF_RANK_CARD=(code,pts,mode)=>freeFireRankCard(code,pts,mode);
 function showPublicPlayer(pseudo){
  const p=state.players.find(x=>String(x.pseudo||'').toLowerCase()===String(pseudo||'').toLowerCase());
@@ -292,6 +296,7 @@ function renderAccountProfile(p){
   const st=$('#profileStatus');if(st)st.textContent='Statut : '+(p.status||'');
  }
  try{if(window.MOU_NAV_SET_ROLE)window.MOU_NAV_SET_ROLE(member?'member':'player');}catch(e){}
+ try{if(window.MOU_APPLY_COVER)window.MOU_APPLY_COVER();}catch(e){}
 }
 async function loadPlayerProfile(options={}){
  if(!state.playerToken)return;
@@ -334,6 +339,8 @@ async function loadPlayerProfile(options={}){
   $('#profileAvatar').innerHTML=p.photo?'<img src="'+esc(p.photo)+'" alt="Photo joueur">':esc(p.pseudo.slice(0,1).toUpperCase());
   $('#profileMatches').innerHTML='<div class="item"><div><b>Statistiques cumulées</b><small>'+profilePlayed+' match(s) · '+(Number(p.wins)||0)+' victoire(s) · '+(Number(p.losses)||0)+' défaite(s)</small></div><strong>'+(Number(p.wins)||0)+'/'+profilePlayed+'</strong></div>'+p.matches.map(m=>'<div class="item"><div><b>'+esc(m.a)+' vs '+esc(m.b)+'</b><small>'+ (m.date?new Date(m.date).toLocaleDateString('fr-FR'):'')+'</small></div><strong>'+m.sa+' — '+m.sb+'</strong></div>').join('');
   renderAccountProfile(p);
+  if(ffCard&&p.accountType!=='member'&&!ffCard.hidden)ffCard.insertAdjacentHTML('beforeend','<button type="button" class="mou-ff-sensi" data-open-sensi><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-2px;margin-right:6px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>Trouver mon Sensi</button>');
+  try{updateSettingsProfileOptions();}catch(e){}
  }catch(e){if(options.silent&&state.player){console.warn('Actualisation du rang Free Fire impossible :',e.message);return;}if(state.playerToken&&navigator.onLine===false){console.warn('Session conservée hors ligne :',e.message);return;}if(state.playerToken&& !state.player){console.warn('Vérification de session impossible, accès conservé :',e.message);$('#gateMsg').textContent='Connexion au serveur impossible. Vérifie Internet puis réessaie.';document.body.classList.remove('access-locked');$('#accessGate').hidden=true;$('#playerLoginForm').hidden=true;$('#playerProfile').hidden=true;if(getSavedPage()==='profile')tab('home',false);return;}state.player=null;$('#playerProfile').hidden=true;$('#playerLoginForm').hidden=false;document.body.classList.add('access-locked');$('#accessGate').hidden=false;$('#gateMsg').textContent=e.message;}
 }
 window.addEventListener('mou:player-auth',async()=>{
@@ -401,7 +408,60 @@ $('#saveProfilePhoto').addEventListener('click',async()=>{
  try{msg.textContent='Envoi de la photo…';const photo=await uploadPhoto(file);const r=await fetch(API_ORIGIN+'/.netlify/functions/player-account',{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+state.playerToken},body:JSON.stringify({photo})});const d=await r.json();if(!r.ok)throw Error(d.error||'Enregistrement impossible');msg.textContent='Photo mise à jour !';await loadPlayerProfile();}
  catch(e){msg.textContent=e.message;}
 });
-$('#playerLogout').onclick=()=>{state.playerToken='';state.player=null;localStorage.removeItem('mou_player_token');$('#playerProfile').hidden=true;$('#playerLoginForm').hidden=false;$('#playerLoginForm').reset();document.body.classList.add('access-locked');$('#accessGate').hidden=false;$('#gateMsg').textContent='Déconnecté.';};
+// Déconnexion complète : nettoie TOUT (jetons, caches, état mémoire, push, session Firebase,
+// cache SW privé, historique de retour) pour qu'aucune donnée de l'ancien compte ne subsiste.
+function mouConfirm(title,msg){
+ return new Promise(resolve=>{
+  const bd=document.createElement('div');bd.style.cssText='position:fixed;inset:0;z-index:2147483646;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(0,0,0,.66);backdrop-filter:blur(6px)';
+  bd.innerHTML='<div role="dialog" aria-modal="true" style="max-width:360px;width:100%;background:linear-gradient(180deg,#1b1812,#0a090c);border:1px solid rgba(216,189,122,.25);border-radius:20px;padding:22px;color:#f3ead4;font-family:Inter,Arial,sans-serif"><b style="font-size:18px;color:#fff">'+esc(title)+'</b><p style="margin:10px 0 18px;color:#aaa295;font-size:14px;line-height:1.5">'+esc(msg||'')+'</p><div style="display:flex;gap:10px"><button type="button" data-no style="flex:1;padding:12px;border-radius:12px;border:1px solid #51452f;background:transparent;color:#ddd;font-weight:800;cursor:pointer">Annuler</button><button type="button" data-yes style="flex:1;padding:12px;border-radius:12px;border:0;background:linear-gradient(145deg,#e67a7a,#c23b3b);color:#fff;font-weight:900;cursor:pointer">Se déconnecter</button></div></div>';
+  document.body.appendChild(bd);
+  const done=v=>{bd.remove();resolve(v);};
+  bd.addEventListener('click',e=>{if(e.target===bd||e.target.closest('[data-no]'))done(false);else if(e.target.closest('[data-yes]'))done(true);});
+ });
+}
+async function logoutEverything(){
+ if(!await mouConfirm('Se déconnecter ?','Tu devras te reconnecter pour accéder à ton compte.'))return;
+ const oldToken=state.playerToken,oldFcm=localStorage.getItem('mou_fcm_saved_token')||'';
+ // --- Démontage SYNCHRONE d'abord (jamais bloqué par le réseau) : aucune donnée ne subsiste. ---
+ // 1) Stockage local/session : jetons, caches, brouillons, état compagnon, préférences du compte.
+ try{
+  ['mou_player_token','mou_admin_token','mou_cache_data','mou_fcm_saved_token','mou_last_page','mou_presence_on'].forEach(k=>localStorage.removeItem(k));
+  Object.keys(localStorage).forEach(k=>{if(/^(mou_draft|mou_feed_draft|mou_companion|mou_cmp|mou_self|mou_profile|mou_story_draft)/i.test(k))localStorage.removeItem(k);});
+  sessionStorage.clear();
+ }catch(e){}
+ // 2) État en mémoire + arrêt des boucles (les refresh par compte se neutralisent, state.player=null).
+ state.playerToken='';state.player=null;state.token='';state.admin=false;
+ state.players=[];state.matches=[];state.teams=[];state.tournamentGroups=[];state.guildInfo=null;
+ try{window.dispatchEvent(new Event('mou:logout'));}catch(e){}
+ // 3) Historique de retour Android : empêcher de rouvrir l'app connectée.
+ try{pageHistory=[];}catch(e){}
+ try{if(window.MOU_RESET_BACK)window.MOU_RESET_BACK();}catch(e){}
+ // 4) Fermer la page Paramètres et revenir à l'écran de connexion.
+ try{const sp=document.getElementById('mouSettingsPage');if(sp)sp.classList.remove('open');document.body.classList.remove('mou-panel-open');window.MOU_SETTINGS_ACTIVE=false;}catch(e){}
+ try{if(window.MOU_APPLY_COVER)window.MOU_APPLY_COVER();}catch(e){}
+ const adminForm=$('#adminForm'),adminContent=$('#adminContent');if(adminContent)adminContent.hidden=true;if(adminForm){adminForm.hidden=false;try{adminForm.reset();}catch(e){}}
+ $('#playerProfile').hidden=true;$('#playerLoginForm').hidden=false;try{$('#playerLoginForm').reset();}catch(e){}
+ document.body.classList.add('access-locked');$('#accessGate').hidden=false;
+ const gm=$('#gateMsg');if(gm)gm.textContent='Déconnecté.';
+ tab('home',false);
+ // --- Nettoyages best-effort EN ARRIÈRE-PLAN (non bloquants) : push, Firebase, cache SW privé. ---
+ (async()=>{
+  try{
+   if('serviceWorker'in navigator&&'PushManager'in window){
+    const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();
+    if(sub){const info=sub.toJSON();
+     try{await fetch(API_ORIGIN+'/.netlify/functions/notifications',{method:'POST',headers:{'Content-Type':'application/json',...(oldToken?{Authorization:'Bearer '+oldToken}:{})},body:JSON.stringify({action:'unsubscribe',endpoint:info.endpoint})});}catch(e){}
+     try{await sub.unsubscribe();}catch(e){}}
+   }
+   if(oldToken&&oldFcm){try{await fetch(API_ORIGIN+'/.netlify/functions/notifications',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+oldToken},body:JSON.stringify({action:'unsubscribe-fcm',fcmToken:oldFcm})});}catch(e){}}
+   try{if(window.MalawyAndroid&&typeof window.MalawyAndroid.clearFcmToken==='function')window.MalawyAndroid.clearFcmToken();}catch(e){}
+  }catch(e){}
+  try{if(window.MOU_FB&&typeof window.MOU_FB.signOut==='function')window.MOU_FB.signOut();}catch(e){}
+  try{if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({type:'MOU_CLEAR_PRIVATE'});}catch(e){}
+ })();
+}
+window.MOU_LOGOUT=logoutEverything;
+$('#playerLogout').onclick=()=>logoutEverything();
 
 const settingsMenu=$('#settingsMenu'),settingsToggle=$('#settingsToggle');
 function closeSettings(){settingsMenu.hidden=true;settingsToggle.setAttribute('aria-expanded','false');}
@@ -416,11 +476,17 @@ $('#settingsLogout').onclick=()=>{closeSettings();if(state.playerToken)$('#playe
 $('#pinResetForm').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target),msg=$('#pinResetMsg'),button=e.target.querySelector('button[type="submit"]');const currentPin=String(f.get('currentPin')||''),newPin=String(f.get('newPin')||'');if(!/^[0-9]{4,8}$/.test(newPin)){msg.textContent='Le nouveau PIN doit contenir 4 à 8 chiffres.';return;}button.disabled=true;msg.textContent='Mise à jour…';try{const r=await fetch(API_ORIGIN+'/.netlify/functions/player-account',{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+state.playerToken},body:JSON.stringify({action:'changePin',currentPin,newPin})});const d=await r.json();if(!r.ok)throw Error(d.error||'Impossible de modifier le PIN');e.target.reset();msg.textContent='Code PIN modifié avec succès.';}catch(err){msg.textContent=err.message;}finally{button.disabled=false;}});
 // Paramètres > Mon profil : photo, nom/pseudo (1×/2 semaines), compagnon, Sensi (Joueurs).
 function updateSettingsProfileOptions(){
- const logged=!!state.playerToken,self=window.MOU_SELF&&window.MOU_SELF(),member=!!(self&&self.accountType==='member');
+ const logged=!!state.playerToken;
+ // MOU_SELF() ne doit jamais faire échouer l'affichage : un compte Joueur (UID+PIN, sans
+ // account_type ou 'player') ne doit JAMAIS être pris pour un Membre.
+ let member=false;try{const self=window.MOU_SELF&&window.MOU_SELF();member=!!(self&&self.accountType==='member');}catch(e){member=false;}
  const show=(id,v)=>{const el=$(id);if(el)el.hidden=!v;};
  show('#setProfileTitle',logged);show('#setPhotoBtn',logged);show('#setNameBtn',logged);show('#setCompanionBtn',logged);show('#setSensiBtn',logged&&!member);
  if(!logged){const w=$('#nameChangeWrap');if(w)w.hidden=true;}
+ try{if(window.MOU_SETTINGS_REFRESH)window.MOU_SETTINGS_REFRESH();}catch(e){}
 }
+// Raccourci « Trouver mon Sensi » (tuile Profil Free Fire + page Paramètres).
+document.addEventListener('click',e=>{if(e.target.closest('[data-open-sensi]')){e.preventDefault();if(window.MOU_openSensi)window.MOU_openSensi();}});
 $('#setPhotoBtn')&&($('#setPhotoBtn').onclick=()=>{closeSettings();tab('profile');setTimeout(()=>$('#profilePhoto')&&$('#profilePhoto').click(),140);});
 $('#setCompanionBtn')&&($('#setCompanionBtn').onclick=()=>{closeSettings();if(window.MOU_COMPANION_OPEN)window.MOU_COMPANION_OPEN();});
 $('#setSensiBtn')&&($('#setSensiBtn').onclick=()=>{closeSettings();if(window.MOU_openSensi)window.MOU_openSensi();});

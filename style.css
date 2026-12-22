@@ -639,6 +639,7 @@ html.mou-session-checking body{overflow:hidden}
 .feed-modal-card{position:relative;z-index:1;width:min(540px,100%);max-height:90dvh;overflow:auto;padding:24px;border-radius:22px;background:#17151e;border:1px solid #ffffff25}.feed-close{position:absolute;right:13px;top:8px;border:0;background:none;color:inherit;font-size:30px}
 #feedComposerForm textarea{display:block;width:100%;min-height:130px;padding:13px;border-radius:12px;background:#0c0b10;color:inherit;border:1px solid #51465f}.feed-photo-label{display:inline-block;margin:12px 0;padding:9px;border:1px solid #625078;border-radius:10px}#feedPreview{max-width:100%;max-height:220px;object-fit:contain;border-radius:12px}
 .feed-floating{position:fixed;right:20px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:9000;width:56px;height:56px;border:0;border-radius:50%;background:linear-gradient(135deg,#a77bff,#6338b5);color:white;font-size:32px;box-shadow:0 8px 28px #6d43b966}
+.mou-ff-sensi{display:inline-flex;align-items:center;margin:14px 0 2px;padding:11px 16px;border-radius:12px;border:1px solid var(--lime,#d8bd7a);background:transparent;color:var(--lime,#d8bd7a);font-weight:800;cursor:pointer}
 #feedConnectivity{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:11000;padding:11px 16px;border-radius:12px;background:#48271f;color:#ffe0d4;font-size:13px;max-width:calc(100% - 24px)}#feedConnectivity.online{background:#173b2a;color:#d5ffe5}
 
 /* Community post moderation */

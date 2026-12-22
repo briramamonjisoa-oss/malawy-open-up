@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HASH — profil avec couverture plein écran</title>
+<style>
+  :root{--gold:#e2ca91;--gold2:#c9972e;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:#050506;color:#f3ead4;font-family:Arial,Helvetica,sans-serif;}
+  .phone{position:relative;max-width:400px;height:760px;margin:12px auto;border:1px solid rgba(226,202,145,.25);border-radius:24px;overflow:hidden;background:#000;}
+  /* couverture fixe en fond */
+  .cover{position:absolute;inset:0;z-index:0;background:
+     radial-gradient(circle at 30% 25%,rgba(255,140,40,.55),transparent 45%),
+     radial-gradient(circle at 75% 35%,rgba(226,202,145,.45),transparent 40%),
+     radial-gradient(circle at 50% 80%,rgba(120,40,160,.45),transparent 50%),
+     linear-gradient(160deg,#2a1608,#0b0b0d 70%);
+     transform:scale(1.08);transition:filter .3s;}
+  .cover::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05) 0%,rgba(0,0,0,.35) 55%,rgba(0,0,0,.75) 100%);}
+  .cover .art{position:absolute;left:50%;top:16%;transform:translateX(-50%);width:230px;height:230px;opacity:.9;}
+  .scroller{position:absolute;inset:0;z-index:1;overflow-y:auto;scrollbar-width:none;}
+  .scroller::-webkit-scrollbar{display:none;}
+  .spacer{height:330px;}
+  /* carte verre dépoli */
+  .glass{margin:0 14px;padding:16px 16px 18px;border-radius:24px;background:rgba(20,18,14,.38);
+    backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);
+    border:1px solid rgba(255,255,255,.22);box-shadow:0 10px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.18);}
+  .ghead{display:flex;align-items:center;gap:10px;}
+  .ghead .name{flex:1;font-weight:900;font-size:18px;letter-spacing:.02em;color:#fff;}
+  .ic{width:34px;height:34px;display:grid;place-items:center;border-radius:12px;color:#fff;cursor:pointer;}
+  .ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+  .grow{display:flex;align-items:center;gap:16px;margin-top:14px;}
+  .ava{flex:none;width:86px;height:86px;border-radius:50%;border:3px solid rgba(255,255,255,.75);background:radial-gradient(circle at 40% 35%,#2a2112,#000);display:grid;place-items:center;color:var(--gold);font-weight:900;font-size:36px;box-shadow:0 6px 18px rgba(0,0,0,.4);}
+  .handle{font-size:14px;color:#f1e9d8;margin-bottom:8px;}
+  .stats{display:flex;justify-content:space-between;}
+  .stats div{text-align:left;}
+  .stats b{display:block;font-size:22px;color:#fff;}
+  .stats span{font-size:12px;color:#d8cfbd;}
+  .bio{margin-top:14px;font-size:14px;line-height:1.6;color:#f3ead4;}
+  .bio .k{color:#cfc5b0;font-size:13px;}
+  .bio .l{display:flex;align-items:center;gap:8px;}
+  .bio svg{width:16px;height:16px;flex:none;fill:none;stroke:var(--gold);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+  .bio a{color:#9fc4ff;text-decoration:none;}
+  .acts{display:flex;gap:8px;margin-top:14px;}
+  .acts button{flex:1;padding:11px;border-radius:14px;font-weight:800;font-size:13px;cursor:pointer;}
+  .acts .p{border:0;background:linear-gradient(145deg,var(--gold),var(--gold2));color:#1a1206;}
+  .acts .s{border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;}
+  /* publications sous la carte */
+  .posts{margin:16px 14px 30px;padding:12px;border-radius:20px;background:rgba(10,10,12,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.1);}
+  .posts h3{margin:2px 4px 10px;font-size:12px;letter-spacing:.14em;color:var(--gold);}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;}
+  .grid i{aspect-ratio:1/1;border-radius:9px;display:block;}
+  /* réglage flou (pour l'aperçu) */
+  .ctrl{max-width:400px;margin:0 auto 22px;display:flex;align-items:center;gap:10px;padding:0 14px;font-size:12px;color:#8f8775;}
+  .ctrl input{flex:1;}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="cover" id="cover">
+    <svg class="art" viewBox="0 0 200 200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbf0c9"/><stop offset=".55" stop-color="#c9972e"/><stop offset="1" stop-color="#8e6618"/></linearGradient></defs>
+      <path d="M58 40h22v120H58zM120 40h22v120h-22zM80 88h40v22H80z" fill="url(#g)" opacity=".85"/>
+      <path d="M100 66l7 22 22 7-22 7-7 22-7-22-22-7 22-7Z" fill="#fff6d2" opacity=".9"/></svg>
+  </div>
+  <div class="scroller">
+    <div class="spacer"></div>
+    <div class="glass">
+      <div class="ghead">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></div>
+        <div class="name">ᴄɪᴀ ɪsᴀɢɪ</div>
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 21a2 2 0 0 0 4 0"/></svg></div>
+        <div class="ic"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></div>
+      </div>
+      <div class="grow">
+        <div class="ava">H</div>
+        <div style="flex:1">
+          <div class="handle">@cia_isagi</div>
+          <div class="stats"><div><b>128</b><span>Amis</span></div><div><b>2,4k</b><span>Vues</span></div><div><b>598</b><span>J'aime</span></div></div>
+        </div>
+      </div>
+      <div class="bio">
+        <div class="k">Joueur Free Fire</div>
+        <div class="l"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>Antananarivo, Madagascar</div>
+        <div class="l"><svg viewBox="0 0 24 24"><path d="M3 7h18v10H3z"/><path d="M7 12h4M9 10v4M16 11v.01M18 13v.01"/></svg>Guilde CIA · Clash Squad</div>
+        <div class="l"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.6 0l3-3a4 4 0 0 0-5.6-5.6l-1 1"/><path d="M14 10a4 4 0 0 0-5.6 0l-3 3a4 4 0 0 0 5.6 5.6l1-1"/></svg><a href="#" onclick="return false">tiktok.com/@cia_isagi</a></div>
+      </div>
+      <div class="acts"><button class="p">Ajouter en ami</button><button class="s">Message</button></div>
+    </div>
+    <div class="posts">
+      <h3>PUBLICATIONS</h3>
+      <div class="grid">
+        <i style="background:linear-gradient(135deg,#5a4418,#111)"></i><i style="background:linear-gradient(135deg,#145a48,#111)"></i><i style="background:linear-gradient(135deg,#2a123a,#111)"></i>
+        <i style="background:linear-gradient(135deg,#5a1818,#111)"></i><i style="background:linear-gradient(135deg,#18365a,#111)"></i><i style="background:linear-gradient(135deg,#4a5a18,#111)"></i>
+        <i style="background:linear-gradient(135deg,#3a2a12,#111)"></i><i style="background:linear-gradient(135deg,#123a3a,#111)"></i><i style="background:linear-gradient(135deg,#3a123a,#111)"></i>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="ctrl">Flou de la couverture <input type="range" min="0" max="12" value="3" id="blur"><span id="bv">3 px</span></div>
+<script>
+  const c=document.getElementById('cover'),b=document.getElementById('blur'),bv=document.getElementById('bv');
+  function set(){c.style.filter='blur('+b.value+'px)';bv.textContent=b.value+' px';}
+  b.oninput=set;set();
+</script>
+</body>
+</html>

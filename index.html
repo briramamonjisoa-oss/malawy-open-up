@@ -72,21 +72,20 @@
    </form>
 
    <form id="forgotForm" class="form access-form mou-auth-form" hidden>
-    <label class="mou-auth-field" data-forgot-step="email"><span>ADRESSE E-MAIL</span><input name="email" type="email" inputmode="email" autocomplete="username" placeholder="exemple@gmail.com"></label>
-    <div data-forgot-step="reset" hidden>
-     <label class="mou-auth-field"><span>CODE REÇU PAR E-MAIL</span><input name="code" inputmode="numeric" maxlength="6" placeholder="6 chiffres"></label>
-     <label class="mou-auth-field"><span>NOUVEAU MOT DE PASSE</span><input name="newPassword" type="password" minlength="8" autocomplete="new-password" placeholder="8 caractères minimum"></label>
-    </div>
-    <button class="primary mou-auth-submit" type="submit" id="mouForgotSubmit">Recevoir un code</button>
+    <label class="mou-auth-field"><span>ADRESSE E-MAIL</span><input name="email" type="email" inputmode="email" autocomplete="username" placeholder="exemple@gmail.com"></label>
+    <button class="primary mou-auth-submit" type="submit" id="mouForgotSubmit">Envoyer le lien de réinitialisation</button>
     <p id="forgotMsg" class="message mou-auth-message" aria-live="polite"></p>
     <p class="mou-auth-create"><button type="button" id="mouForgotBack">‹ Revenir à la connexion</button></p>
    </form>
 
    <form id="playerSignupForm" class="form access-form mou-auth-form" hidden autocomplete="on">
-    <p class="access-note" style="margin:0 0 10px">Inscription <b>Joueur</b> : entre ton UID Free Fire. Ta demande est vérifiée automatiquement. Les notifications sont demandées pour recevoir la confirmation.</p>
+    <p class="access-note" style="margin:0 0 10px">Inscription <b>Joueur</b> : entre ton UID Free Fire. Ta demande est vérifiée automatiquement.</p>
     <label class="mou-auth-field"><span>UID FREE FIRE</span><input name="playerId" required maxlength="40" inputmode="numeric" pattern="[0-9]{5,40}" autocomplete="username" placeholder="Entre ton UID Free Fire"></label>
     <label class="mou-auth-field"><span>PHOTO DE PROFIL · OBLIGATOIRE</span><input name="photo" type="file" accept="image/*" required></label>
     <label class="mou-auth-field"><span>CRÉE TON CODE PIN</span><input name="pin" type="password" required minlength="4" maxlength="8" inputmode="numeric" pattern="[0-9]{4,8}" autocomplete="new-password" placeholder="4 à 8 chiffres"></label>
+    <label class="mou-auth-field mou-signup-notif" style="flex-direction:row;align-items:flex-start;gap:10px;cursor:pointer"><input type="checkbox" id="mouSignupEnableNotifications" required style="width:auto;margin-top:3px;flex:none"><span><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-2px;margin-right:4px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>Je veux <b>recevoir les notifications</b> de HASH <i>(obligatoire)</i></span></label>
+    <p id="mouSignupNotificationStatus" class="access-note" aria-live="polite">Coche la case pour activer les notifications avant d’envoyer ta demande.</p>
+    <p class="access-note">Les notifications sont obligatoires pour recevoir la confirmation de vérification et les alertes de HASH.</p>
     <button class="primary mou-auth-submit" type="submit">Vérifier et créer mon compte Joueur <span aria-hidden="true">↗</span></button>
     <p id="signupMsg" class="message mou-auth-message" aria-live="polite"></p>
     <p class="mou-auth-create"><button type="button" id="showLogin">‹ Revenir à la connexion</button></p>
@@ -429,8 +428,9 @@
 <script defer src="/uid-copy.js?v=uid-1"></script>
 <script defer src="/app.js?v=accounts-refonte-20261222-1"></script>
 <script defer src="/ui-controls.js"></script>
-<script defer src="/access-forms.js?v=email-accounts-20261218-1"></script>
-<script defer src="/signup-wizard.js?v=wizard-2"></script>
+<script defer src="/firebase-auth.js?v=fb-1"></script>
+<script defer src="/access-forms.js?v=firebase-accounts-20261222-1"></script>
+<script defer src="/signup-wizard.js?v=wizard-3-firebase"></script>
 <script defer src="/members-ui.js?v=members-1"></script>
 <script defer src="/admin-access.js"></script>
 <script defer src="/admin-dashboard.js?v=20261115-2"></script>
@@ -447,8 +447,11 @@
 <script defer src="/sensi-ui.js?v=sensi-4-multigame"></script>
 <script defer src="/player-profile-ui.js?v=pp-6-member"></script>
 <script defer src="/profile-plus.js?v=pp-1"></script>
+<script defer src="/profile-cover.js?v=cover-20261222-1"></script>
+<script defer src="/overlay-guard.js?v=overlay-guard-20261222-1"></script>
 <script defer src="/system-notif.js?v=sys-1"></script>
 <script defer src="/mute-ui.js?v=mute-1"></script>
+<script defer src="/settings-page.js?v=settings-page-20261222-1"></script>
 <script defer src="/companion-pets.js?v=cmp-1"></script>
 <script defer src="/companion/guide-map.js?v=cmp-2-roles"></script>
 <script defer src="/companion-ui.js?v=cmp-9-roles"></script>

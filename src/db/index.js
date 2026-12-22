@@ -70,7 +70,11 @@ const PLAYER_COLS = {
   'Ville': 'city',
   'Centres intérêt': 'interests_json',
   'Bio': 'bio',
-  'Pseudo changé le': 'name_changed_at'
+  'Pseudo changé le': 'name_changed_at',
+  'Firebase UID': 'firebase_uid',
+  'Couverture URL': 'cover_url',
+  'Couverture flou': 'cover_blur',
+  'Couverture assombri': 'cover_dim'
 };
 const PUSH_COLS = {
   'Endpoint': 'endpoint',
@@ -938,6 +942,11 @@ async function findPlayerByEmail(email) {
   const row = await d1().prepare('SELECT * FROM players WHERE lower(email) = lower(?)').bind(String(email)).first();
   return rowToRecord(row, PLAYER_COL_TO_FIELD);
 }
+async function findPlayerByFirebaseUid(uid) {
+  if (backend() !== 'd1' || !uid) return null;
+  const row = await d1().prepare('SELECT * FROM players WHERE firebase_uid = ?').bind(String(uid)).first();
+  return rowToRecord(row, PLAYER_COL_TO_FIELD);
+}
 async function isPseudoTaken(pseudo, exceptId) {
   if (backend() !== 'd1' || !pseudo) return false;
   const row = await d1().prepare('SELECT airtable_id FROM players WHERE (lower(display_pseudo) = lower(?) OR lower(pseudo_free_fire) = lower(?)) AND airtable_id != ? LIMIT 1')
@@ -1010,7 +1019,7 @@ module.exports = {
   // premium — paiements
   createPremiumPayment, getPremiumPaymentByReference, getPremiumPaymentById, listPremiumPayments, updatePremiumPayment,
   // comptes — e-mail / pseudo / codes / limites
-  findPlayerByEmail, isPseudoTaken, createEmailCode, getLatestEmailCode, bumpEmailCodeAttempt, deleteEmailCodes, incrAuthAttempt,
+  findPlayerByEmail, findPlayerByFirebaseUid, isPseudoTaken, createEmailCode, getLatestEmailCode, bumpEmailCodeAttempt, deleteEmailCodes, incrAuthAttempt,
   // profil Membre — compteurs
   memberCounters,
   // joueurs

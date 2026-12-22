@@ -26,8 +26,9 @@ const PLAYERS = [
 ];
 
 for (const p of PLAYERS) {
-  const cols = ['airtable_id', 'display_pseudo', 'pseudo_free_fire', 'status', 'account_type', 'email', 'email_verified', 'name_changed_at', 'city', 'interests_json', 'bio', 'points', 'wins', 'losses'];
-  const vals = [q(p.id), q(p.pseudo), q(p.pseudo), q('Accepté'), q(p.type), q(p.email), '1', q(now), q('Antananarivo'), q(JSON.stringify(['Jeux', 'Musique', 'Sport'])), q('Compte de test HASH.'), '120', '5', '3'];
+  // tour_done=1 : on audite l'UI en régime établi, pas la visite guidée d'accueil (one-shot).
+  const cols = ['airtable_id', 'display_pseudo', 'pseudo_free_fire', 'status', 'account_type', 'email', 'email_verified', 'name_changed_at', 'city', 'interests_json', 'bio', 'points', 'wins', 'losses', 'tour_done'];
+  const vals = [q(p.id), q(p.pseudo), q(p.pseudo), q('Accepté'), q(p.type), q(p.email), '1', q(now), q('Antananarivo'), q(JSON.stringify(['Jeux', 'Musique', 'Sport'])), q('Compte de test HASH.'), '120', '5', '3', '1'];
   if (p.type === 'player') { cols.push('uid_free_fire'); vals.push(q(p.uid)); }
   const sql = 'INSERT OR REPLACE INTO players (' + cols.join(',') + ') VALUES (' + vals.join(',') + ');';
   console.log('Insertion', p.id, '(' + p.type + ')…');

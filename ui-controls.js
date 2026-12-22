@@ -10,6 +10,8 @@
   if(!el) return;
   if(el.closest('#settingsToggle')) {
    event.preventDefault(); event.stopImmediatePropagation();
+   // La vraie page Paramètres plein écran (settings-page.js) remplace l'ancien menu déroulant.
+   if(window.MOU_SETTINGS_OPEN) { window.MOU_SETTINGS_OPEN(); return; }
    if(menu?.hidden) open(); else close();
    const reset = $('#pinResetWrap'); if(reset) reset.hidden = !localStorage.getItem('mou_player_token');
    return;

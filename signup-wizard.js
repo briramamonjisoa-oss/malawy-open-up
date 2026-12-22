@@ -125,13 +125,12 @@
         <button type="button" class="msw-card" data-type="player"><span class="ic">${svg('player')}</span><span><b>Joueur</b><small>Free Fire, tournois, guilde, sensi</small></span></button>
         <button type="button" class="msw-card" data-type="member"><span class="ic">${svg('member')}</span><span><b>Membre</b><small>Partager, discuter, rencontrer, découvrir</small></span></button>
       </div><div class="msw-grow"></div><div class="msw-err" data-err></div><button type="button" class="msw-next" data-next>Continuer</button>`,
-    email: () => `<h2>Ton <em>adresse e-mail</em></h2><p class="msw-sub">On t'envoie un code pour vérifier que c'est bien toi.</p>
+    email: () => `<h2>Ton <em>adresse e-mail</em></h2><p class="msw-sub">On t'enverra un lien pour vérifier que c'est bien toi.</p>
       <label>E-MAIL</label><input data-f="email" type="email" inputmode="email" autocomplete="email" placeholder="exemple@gmail.com" value="${esc(state.email)}">
-      <div class="msw-grow"></div><div class="msw-err" data-err></div><button type="button" class="msw-next" data-next>Recevoir le code</button>`,
-    code: () => `<h2>Entre le <em>code</em></h2><p class="msw-sub">Envoyé à <b style="color:#fff">${esc(state.email)}</b>. Il expire dans 10 minutes.</p>
-      <div class="msw-code" data-code>${Array.from({ length: 6 }).map(() => '<input inputmode="numeric" maxlength="1">').join('')}</div>
-      <p class="msw-hint">Pas reçu ? Regarde dans les spams ou <button type="button" data-resend disabled>renvoyer le code</button>.</p>
-      <div class="msw-grow"></div><div class="msw-err" data-err></div><button type="button" class="msw-next" data-next>Vérifier</button>`,
+      <div class="msw-grow"></div><div class="msw-err" data-err></div><button type="button" class="msw-next" data-next>Continuer</button>`,
+    verify: () => `<h2>Vérifie ta <em>boîte mail</em></h2><p class="msw-sub">On a envoyé un lien de vérification à <b style="color:#fff">${esc(state.email)}</b>. Ouvre-le, puis reviens ici.</p>
+      <p class="msw-hint">Pas reçu ? Regarde dans les <b>spams</b>, ou <button type="button" data-resend disabled>renvoyer l'e-mail</button>.</p>
+      <div class="msw-grow"></div><div class="msw-err" data-err></div><button type="button" class="msw-next" data-next>J'ai cliqué sur le lien</button>`,
     pass: () => `<h2>Choisis un <em>mot de passe</em></h2><p class="msw-sub">Au moins 8 caractères. Il te servira pour te connecter.</p>
       <label>MOT DE PASSE</label><div class="msw-eye"><input data-f="pw" type="password" placeholder="••••••••" autocomplete="new-password"><button type="button" data-eye>${svg('eye')}</button></div>
       <div class="msw-meter"><i data-meter></i></div>
@@ -171,7 +170,8 @@
   // L'assistant e-mail ne sert qu'aux MEMBRES. Un Joueur est redirigé vers l'ancienne
   // fiche d'inscription (UID Free Fire + PIN + photo, vérifiée), cf. showPlayerSignup().
   function buildOrder() {
-    state.order = ['type', 'email', 'code', 'pass', 'name', 'about', 'interests', 'photo', 'done'];
+    // Membre : e-mail → mot de passe (crée le compte Firebase + envoie le lien) → vérification → profil.
+    state.order = ['type', 'email', 'pass', 'verify', 'name', 'about', 'interests', 'photo', 'done'];
   }
   function showPlayerSignup() {
     close();
@@ -223,10 +223,7 @@
 
   function afterRender(name, sec) {
     if (name === 'type' && state.type) sec.querySelector('[data-type="' + state.type + '"]')?.classList.add('sel');
-    if (name === 'code') {
-      sec.querySelector('[data-code] input')?.focus();
-      startResendTimer(sec);
-    }
+    if (name === 'verify') startResendTimer(sec);
     if (name === 'about') {
       if (state.gender) sec.querySelector('[data-g="' + state.gender + '"]')?.classList.add('on');
       if (state.birthDate) sec.querySelector('[data-f="bd"]').value = state.birthDate;
@@ -282,17 +279,27 @@
       }
       else if (name === 'email') {
         const v = fv('[data-f="email"]'); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return err('Adresse e-mail invalide.');
-        state.email = v; lock(true); await send('send-code'); state.resendAt = Date.now() + 45000;
-      }
-      else if (name === 'code') {
-        const c = codeDigits(); if (c.length !== 6) return err('Entre les 6 chiffres.');
-        lock(true); const r = await api('verify-code', { email: state.email, code: c, purpose: 'signup' });
-        state.verifiedToken = r.verifiedToken;
+        state.email = v;
       }
       else if (name === 'pass') {
         const a = fv('[data-f="pw"]'), b = fv('[data-f="pw2"]');
         if (a.length < 8) return err('8 caractères minimum.'); if (a !== b) return err('Les deux mots de passe ne sont pas identiques.');
         state.password = a;
+        if (!window.MOU_FB) return err('Service d’inscription indisponible. Réessaie plus tard.');
+        if (!state.idToken) { // crée le compte Firebase + envoie le lien de vérification
+          lock(true);
+          const u = await window.MOU_FB.signUp(state.email, a);
+          state.idToken = u.idToken; state.refreshToken = u.refreshToken; state.firebaseUid = u.localId;
+          try { await window.MOU_FB.sendVerify(state.idToken); } catch (e) {}
+          state.resendAt = Date.now() + 45000;
+        }
+      }
+      else if (name === 'verify') {
+        lock(true);
+        const fresh = await window.MOU_FB.signIn(state.email, state.password);
+        const verified = await window.MOU_FB.isVerified(fresh.idToken);
+        if (!verified) return err('Pas encore vérifié. Ouvre le lien reçu par e-mail (ou les spams), puis réessaie.');
+        state.idToken = fresh.idToken; state.refreshToken = fresh.refreshToken || state.refreshToken;
       }
       else if (name === 'name') {
         const fn = fv('[data-f="fn"]'), ps = fv('[data-f="ps"]');
@@ -341,16 +348,15 @@
     if (!r.ok || d.error) throw new Error(d.error || 'Erreur serveur (' + r.status + ').');
     return d;
   }
-  const send = () => api('send-code', { email: state.email, purpose: 'signup' });
-
   async function doSignup() {
+    // L'ID token Firebase peut avoir expiré depuis l'étape de vérification : on le rafraîchit.
+    try { const fresh = await window.MOU_FB.signIn(state.email, state.password); if (fresh && fresh.idToken) state.idToken = fresh.idToken; } catch (e) {}
     const payload = {
-      verifiedToken: state.verifiedToken, accountType: state.type, password: state.password,
+      idToken: state.idToken, accountType: 'member',
       firstName: state.firstName, lastName: state.lastName, pseudo: state.pseudo,
       gender: state.gender, birthDate: state.birthDate, city: state.city,
       interests: state.interests, bio: state.bio || '', photo: state.photo || ''
     };
-    if (state.type === 'player') payload.uid = state.uid;
     const d = await api('signup', payload);
     if (!d.token) throw new Error('Le serveur n\'a pas renvoyé de session. Réessaie.');
     localStorage.setItem('mou_player_token', d.token);
@@ -380,15 +386,15 @@
     if (!btn) return;
     const tick = () => {
       const left = Math.ceil((state.resendAt - Date.now()) / 1000);
-      if (left > 0) { btn.disabled = true; btn.textContent = 'renvoyer le code (' + left + ' s)'; }
-      else { btn.disabled = false; btn.textContent = 'renvoyer le code'; clearInterval(resendTimer); }
+      if (left > 0) { btn.disabled = true; btn.textContent = 'renvoyer l\'e-mail (' + left + ' s)'; }
+      else { btn.disabled = false; btn.textContent = 'renvoyer l\'e-mail'; clearInterval(resendTimer); }
     };
     tick(); resendTimer = setInterval(tick, 1000);
   }
   async function resendCode(btn) {
-    if (btn.disabled) return;
+    if (btn.disabled || !state.idToken || !window.MOU_FB) return;
     btn.disabled = true; clearErr();
-    try { await send(); state.resendAt = Date.now() + 45000; startResendTimer(cur); }
+    try { await window.MOU_FB.sendVerify(state.idToken); state.resendAt = Date.now() + 45000; startResendTimer(cur); }
     catch (e) { err(e.message); }
   }
 
@@ -408,7 +414,7 @@
   // ------------------------- Ouverture / fermeture -------------------------
   function open() {
     ensureDom();
-    Object.assign(state, { i: 0, type: null, email: '', verifiedToken: '', gender: null, photo: '', firstName: '', lastName: '', pseudo: '', interests: [], password: '', bio: '', uid: '', created: false });
+    Object.assign(state, { i: 0, type: null, email: '', idToken: '', refreshToken: '', firebaseUid: '', gender: null, photo: '', firstName: '', lastName: '', pseudo: '', interests: [], password: '', bio: '', created: false });
     buildOrder();
     if (track) track.innerHTML = ''; cur = null;
     ov.classList.add('open');
