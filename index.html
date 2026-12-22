@@ -10,7 +10,7 @@
    recharge UNE fois → plus jamais d'ancien app.js coincé en cache. Hors-ligne : on ne touche
    à rien (on réessaiera en ligne). */
 (function(){try{
-  var BUILD='209';
+  var BUILD='210';
   if(localStorage.getItem('mou_web_build')===BUILD)return;
   if(navigator.onLine===false)return;
   localStorage.setItem('mou_web_build',BUILD);
@@ -457,7 +457,7 @@
 <script defer src="/messages-ui.js?v=voice-notes-20261125-1"></script>
 <script>(function(){var p=document.getElementById("messages"),s=p&&p.querySelector(".mou-messages-shell");if(p)p.classList.add("mou-flow-chat");if(s)s.classList.add("mou-flow-chat");})();</script><script defer src="/flow-messenger.js?v=voice-option-removed-20261125-1"></script>
 <script defer src="/stories-presence-ui.js?v=11"></script>
-<script defer src="/profile-hub.js?v=no-inline-logout-20261125-3"></script>
+<script defer src="/profile-hub.js?v=member-aware-20261223-1"></script>
 <script defer src="/guild-management.js?v=official-guild-dashboard-photo-20261125-2"></script>
 <script defer src="/navbar-v2.js?v=meniscus-6-member"></script>
 <script defer src="/sensi-ui.js?v=sensi-4-multigame"></script>

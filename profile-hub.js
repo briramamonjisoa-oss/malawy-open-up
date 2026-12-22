@@ -21,6 +21,20 @@
     const logout = $('#playerLogout', profile);
     const presence = $('#mouPresenceSettings', friends);
 
+    // Profil adapté au type de compte : un MEMBRE n'a ni Free Fire, ni guilde, ni historique de
+    // matchs, ni section photo (gérée dans Paramètres). On montre « À propos » (bio/ville/centres
+    // d'intérêt) et ses stats de membre à la place. La photo est retirée des deux profils (Paramètres).
+    const self = (window.MOU_SELF && window.MOU_SELF()) || null;
+    const member = !!(self && self.accountType === 'member');
+    const memberStats = $('#memberStats', profile);
+    const memberAbout = $('#memberAbout', profile);
+    const tile = (key, icon, b, small, extra) => `<button type="button" data-profile-open="${key}"><span>${icon}</span><b>${b}</b><small>${small}</small><i>›</i>${extra || ''}</button>`;
+    const netTile = tile('network', '♧', 'Mon réseau', 'Amis et demandes', '<em id="mouProfileFriendCount">0</em>');
+    const presTile = tile('presence', '◉', 'Présence', 'Confidentialité et joueurs en ligne');
+    const gridButtons = member
+      ? netTile + tile('about', '✦', 'À propos', 'Bio, ville, centres d\'intérêt') + presTile
+      : tile('game', '◈', 'Profil Free Fire', 'Rangs, guilde et statistiques') + netTile + presTile + tile('history', '⌁', 'Historique', 'Matchs et résultats') + '<button type="button" data-guild-management-open><span>♜</span><b>Ma guilde</b><small>Chef, officiers et membres</small><i>›</i></button>';
+
     const shell = document.createElement('div');
     shell.id = 'mouProfileHub';
     shell.innerHTML = `
@@ -29,14 +43,7 @@
         <div class="mou-profile-identity-copy"><span class="mou-profile-kicker">ESPACE PERSONNEL</span><h2 id="mouProfileHubName"></h2><p id="mouProfileHubUid"></p><span class="mou-profile-status" id="mouProfileHubStatus"></span></div>
       </div>
       <div class="mou-profile-score" id="mouProfileScore"></div>
-      <div class="mou-profile-grid">
-        <button type="button" data-profile-open="game"><span>◈</span><b>Profil Free Fire</b><small>Rangs, guilde et statistiques</small><i>›</i></button>
-        <button type="button" data-profile-open="network"><span>♧</span><b>Mon réseau</b><small>Amis et demandes</small><i>›</i><em id="mouProfileFriendCount">0</em></button>
-        <button type="button" data-profile-open="presence"><span>◉</span><b>Présence</b><small>Confidentialité et joueurs en ligne</small><i>›</i></button>
-        <button type="button" data-profile-open="history"><span>⌁</span><b>Historique</b><small>Matchs et résultats</small><i>›</i></button>
-        <button type="button" data-profile-open="photo"><span>◎</span><b>Photo de profil</b><small>Modifier mon image</small><i>›</i></button>
-        <button type="button" data-guild-management-open><span>♜</span><b>Ma guilde</b><small>Chef, officiers et membres</small><i>›</i></button>
-      </div>
+      <div class="mou-profile-grid">${gridButtons}</div>
       <div class="mou-profile-modal" id="mouProfileModal" hidden>
         <div class="mou-profile-modal-card" role="dialog" aria-modal="true" aria-labelledby="mouProfileModalTitle">
           <header><button type="button" id="mouProfileBack" aria-label="Retour au profil">‹</button><div><span class="mou-profile-kicker">HASH</span><h2 id="mouProfileModalTitle">Mon espace</h2></div><button type="button" id="mouProfileClose" aria-label="Fermer">×</button></header>
@@ -115,7 +122,9 @@
     document.head.appendChild(style);
 
     const scoreHost = $('#mouProfileScore', shell);
-    if (stats) { stats.querySelectorAll('article').forEach(card=>scoreHost.appendChild(card)); stats.remove(); }
+    // Score du haut : Membre = ses stats (vues/amis/j'aime/étoiles) ; Joueur = points/victoires/défaites.
+    const statsSource = member ? memberStats : stats;
+    if (statsSource) { statsSource.querySelectorAll('article').forEach(card=>scoreHost.appendChild(card)); statsSource.remove(); }
     const content = $('#mouProfileModalContent', shell);
     const modal = $('#mouProfileModal', shell);
     const title = $('#mouProfileModalTitle', shell);
@@ -124,10 +133,11 @@
       network: {title:'Mon réseau', nodes:[friends]},
       presence: {title:'Présence en ligne', nodes:[presence]},
       history: {title:'Historique des matchs', nodes:[historyHeading,history]},
-      photo: {title:'Photo de profil', nodes:[photoLabel,savePhoto,photoMsg]}
+      photo: {title:'Photo de profil', nodes:[photoLabel,savePhoto,photoMsg]},
+      about: {title:'À propos', nodes:[memberAbout]}
     };
     const anchors = new Map();
-    const managedNodes = [identityLegacy,freeFire,friends,photoLabel,savePhoto,photoMsg,historyHeading,history].filter(Boolean);
+    const managedNodes = [identityLegacy,freeFire,friends,photoLabel,savePhoto,photoMsg,historyHeading,history,memberAbout].filter(Boolean);
     managedNodes.forEach(n=>{
       if(n && !anchors.has(n)){
         const marker=document.createComment('profile-panel-anchor');
